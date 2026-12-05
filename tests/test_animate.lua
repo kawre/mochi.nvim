@@ -109,6 +109,62 @@ T["clock"]["a flush asked for is drawn at once, animations or not"] = function()
 	eq(get("drawn"), "two")
 end
 
+T["clock"]["a forced flush also drains jobs already held for the next frame"] = function()
+	run([[
+		animate.manual = false
+		animate.run({ duration = 10000, update = function() end })
+		ran = false
+		held = animate.hold_for_frame(function()
+			ran = true
+		end)
+		reactive.flush()
+	]])
+	eq(get("held"), true)
+	eq(get("ran"), true)
+end
+
+T["clock"]["stopping the last animation closes the clock timer at once"] = function()
+	run([[
+		animate.manual = false
+		animate.vrr = true
+		local timers = {}
+		local orig_new_timer = vim.uv.new_timer
+		vim.uv.new_timer = function(...)
+			local t = orig_new_timer(...)
+			timers[#timers + 1] = t
+			return t
+		end
+		local function live_timers()
+			local n = 0
+			for _, t in ipairs(timers) do
+				if not t:is_closing() then
+					n = n + 1
+				end
+			end
+			return n
+		end
+		local stop = animate.run({
+			duration = 10000,
+			next = function()
+				return 500
+			end,
+			update = function() end,
+		})
+		while_running = live_timers()
+		ran = false
+		held = animate.hold_for_frame(function()
+			ran = true
+		end)
+		stop()
+		after = live_timers()
+		vim.uv.new_timer = orig_new_timer
+	]])
+	eq(get("while_running"), 1)
+	eq(get("after"), 0)
+	eq(get("held"), true)
+	eq(get("ran"), true)
+end
+
 T["clock"]["nothing waits for a clock that does not tick soon"] = function()
 	run([[
 		animate.manual = false

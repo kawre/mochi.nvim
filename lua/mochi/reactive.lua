@@ -400,6 +400,15 @@ function M.cancel_flush(job)
 end
 
 local forced = false
+local forced_drains = {}
+
+--- Registers a callback to run after a forced `flush`, so jobs held past an
+--- earlier scheduled flush are written before `flush` returns.
+---@package
+---@param fn function
+function M.on_forced_flush(fn)
+	forced_drains[#forced_drains + 1] = fn
+end
 
 --- Runs everything pending now instead of waiting for the scheduled flush.
 --- What it commits is written before it returns, animations or not.
@@ -459,6 +468,15 @@ flush = function()
 		jobs, job_order = {}, {}
 		for _, job in ipairs(pending) do
 			local ok, err = xpcall(job, debug.traceback)
+			if not ok then
+				report(err)
+			end
+		end
+	end
+
+	if forced and #forced_drains > 0 then
+		for _, drain in ipairs(forced_drains) do
+			local ok, err = xpcall(drain, debug.traceback)
 			if not ok then
 				report(err)
 			end

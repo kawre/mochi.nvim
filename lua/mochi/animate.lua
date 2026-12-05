@@ -96,6 +96,19 @@ local schedule
 local in_tick = false
 local deferred, deferred_order = {}, {} -- jobs waiting for the next tick
 
+local function flush_deferred()
+	if #deferred_order == 0 then
+		return
+	end
+	local jobs = deferred_order
+	deferred, deferred_order = {}, {}
+	for _, job in ipairs(jobs) do
+		job()
+	end
+end
+
+reactive.on_forced_flush(flush_deferred)
+
 --- How long until `animation` could look different, or nil when it can change
 --- on any tick.
 ---@param animation mochi.animation
@@ -161,23 +174,24 @@ schedule = function(wait)
 	-- wake before the change they are waiting for.
 	vim.uv.update_time()
 	due = now() + wait
+	local current_timer = timer
 	timer:stop()
 	timer:start(wait, 0, function()
 		-- A tick slower than the interval would otherwise queue up more ticks
 		-- than the main loop can ever run.
-		if ticking then
+		if ticking or timer ~= current_timer then
 			return
 		end
 		ticking = true
 		vim.schedule(function()
 			ticking = false
-			if not timer then
+			if timer ~= current_timer then
 				return
 			end
 			local current = now()
 			M.tick(current - last_tick)
 			last_tick = current
-			if timer then
+			if timer == current_timer then
 				schedule(next_wait())
 			end
 		end)
@@ -266,11 +280,7 @@ function M.tick(ms)
 	reactive.flush()
 
 	-- What waited for this frame goes with it.
-	local jobs = deferred_order
-	deferred, deferred_order = {}, {}
-	for _, job in ipairs(jobs) do
-		job()
-	end
+	flush_deferred()
 	in_tick = false
 
 	if next(active) == nil then
@@ -324,7 +334,14 @@ function M.run(opts)
 	local animation = { elapsed = 0, opts = opts, ease = ease_of(opts) }
 
 	local function stop()
+		if not active[animation] then
+			return
+		end
 		active[animation] = nil
+		if not in_tick and next(active) == nil then
+			stop_clock()
+			flush_deferred()
+		end
 	end
 
 	-- Without a duration there is nothing to wait for, so it must not take a tick.
