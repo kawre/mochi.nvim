@@ -153,9 +153,10 @@ copy, on purpose: design each screen for what the user asked for. Groups such as
 background.
 
 Look at what you built, not only at its text: `Mochi.devkit.screenshot`
-writes a PNG of the UI as Neovim draws it. Show it to the user when the first
-screen stands, and ask whether it is going the right way, unless they said not
-to ask; `design.md` says when and how.
+writes a PNG of the UI as Neovim draws it. Always take and inspect the PNG
+yourself before finishing (even in autonomous runs or when told not to ask);
+also show it to the user when the first screen stands and ask whether it is
+going the right way unless they said not to ask. `design.md` says when and how.
 
 ## Start from a recipe
 
@@ -439,20 +440,32 @@ In the check script (see the full helper in `recipes.md`, last recipe):
 5. **Drive interactions:** send keys with
    `vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("j<CR>", true, false, true), "tx", false)`,
    flush and dump again. Use `vim.wait(ms, function() return false end)` to
-   check timers, toasts or animations. In headless `-c 'luafile ...'` scripts,
-   `nvim_feedkeys` does not fire `CursorMoved`, so test `snap = true` and
-   `on_hover` with `vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })`
-   (or `view:snap_cursor()` for `snap` alone), and test clicks with
-   `view:click({ line = row, wincol = col }, "single" | "double")` (1-based
-   `line` and `wincol`, as `getmousepos()` returns). To test live resizes
-   headlessly, change `vim.o.columns, vim.o.lines`, fire
-   `vim.api.nvim_exec_autocmds("VimResized", {})` so `Mochi.window` resizes the
-   float and the view lays out for it, then flush.
+   check timers, toasts or animations. In headless `-c 'luafile ...'` scripts:
+   - `nvim_feedkeys` does not fire `CursorMoved`, so test `snap = true` and
+     `on_hover` with `vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })`
+     (or `view:snap_cursor()` for `snap` alone), and test clicks with
+     `view:click({ line = row, wincol = col }, "single" | "double")` (1-based
+     `line` and `wincol`, as `getmousepos()` returns).
+   - `handle.focus({ insert = true })` on an `m.input` schedules `:startinsert`
+     for when Neovim returns to the input loop, so an immediate `nvim_feedkeys`
+     from Lua will not be in Insert mode yet: trigger focus through a mapped
+     key (e.g. `nvim_feedkeys("/hello<Esc>", "tx", false)`) or send `"i"` before
+     the typed text.
+   - To test live resizes headlessly, change `vim.o.columns, vim.o.lines`, fire
+     `vim.api.nvim_exec_autocmds("VimResized", {})` so `Mochi.window` resizes
+     the float and the view lays out for it, then flush. Consecutive
+     `VimResized` events are throttled by `Mochi.view.RESIZE_MS` (40ms), so
+     wait ~60ms before asserting a second resize in the same script.
 6. **Verify cleanup:** send the close key (such as `q`), then check that no
    `Mochi.views` remain open, `Mochi.animate.count() == 0`, and no `vim.uv`
-   timers leaked. If the UI used `m.loader` or `m.animated`, wait one frame
-   (`vim.wait(30, function() return false end)`) before counting `vim.uv`
-   timers, since the shared animation clock closes itself on its next tick.
+   timers leaked.
+7. **Take a screenshot and inspect the PNG:** text dumps catch clipping and
+   overflow, not contrast, surface hierarchy, or color clashes (for example
+   overlapping `m.canvas` colors). Run `Mochi.devkit.screenshot({ script = ...,
+   out = ..., png = true, columns = 120, lines = 38, wait = 500 })` (pass
+   `args = { "-u", "NONE", "--cmd", "set rtp+=." }` in a plugin repo without
+   user config), open the generated PNG, and check it against `design.md`'s
+   checklist — do this even when running autonomously without asking the user.
 
 For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
 `Mochi.devkit.inspect()`) opens the live element tree and box model inspector.
@@ -463,8 +476,11 @@ For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
   other keys with `Mochi.view(win, { press_key = { "<CR>", "<Space>" } })`, or
   none with `press_key = false`. A component's `m.use_key("<CR>", ...)` takes it
   over while mounted. Do not bind `<CR>` to `view:press()` yourself.
-- **`width` is the content box.** Padding and border are added around it, as
-  in CSS `box-sizing: content-box`. `width = 8, padding = { 0, 2 }` takes 12 cells.
+- **`width` and `height` are the content box.** Padding and border are added
+  around both, as in CSS `box-sizing: content-box`. `width = 8, padding = { 0, 2 }`
+  takes 12 columns; `height = 10, padding = { 1, 0 }` takes 12 rows (and a
+  border adds 2 more to each axis). Do not set `height = view:rows()` together
+  with vertical `padding` on the same root box, or the bottom rows will clip.
 - **`text_overflow` needs the text cut off.** As in CSS, it marks single-line
   text where its width is cut off: give `white_space = "nowrap"` and
   `overflow_x = "hidden"`, or `"clip"` for a box whose width is fixed.
@@ -484,9 +500,13 @@ For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
   `cargo build --release` when there is no release). `:checkhealth mochi`
   reports whether it loads.
 - Neovim 0.10 or newer.
-- **Closing a window does not stop its view.** Timers and `m.on_cleanup`
-  callbacks keep running, and `view:unmount()` alone leaves the view registered
-  in `Mochi.views`: call `view:destroy()`, then `win:close()`.
+- **Closing a window does not stop its view (and `Mochi.window` maps `q` to
+  `close` by default).** Timers and `m.on_cleanup` callbacks keep running, and
+  `view:unmount()` alone leaves the view registered in `Mochi.views`: call
+  `view:destroy()`, then `win:close()`. On every window that hosts a view
+  (including modals), pass `keys = { q = false }` (or bind `q` to your teardown
+  function) and wire `win:on("WinClosed", cleanup, { win = true })` so pressing
+  `q` or `:q` never closes the window while leaving its view alive.
 - **`m.each` rows keep what they were made with.** Read `item()` inside a
   function child, or a row shows its first value after the item changes.
 - **`nowrap` text pushes the rest of its row out.** Give its box
