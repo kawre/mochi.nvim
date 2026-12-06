@@ -77,8 +77,8 @@ local T = new_set({
 		pre_case = function()
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.o.lines, child.o.columns = 30, 100
+			-- Nothing of mochi loaded: a recipe runs as it would in a fresh Neovim.
 			child.lua([[
-				require("mochi")
 				reactive = require("mochi.reactive")
 
 				function screen_text()
@@ -173,6 +173,8 @@ for _, block in ipairs(blocks("docs/recipes.md")) do
 	T["recipe: " .. block.heading] = function()
 		local shows = SHOWS[block.heading]
 		assert(shows, "recipe '" .. block.heading .. "' has no line in SHOWS")
+		-- A recipe that uses `Mochi` before `require("mochi")` fails here.
+		eq(child.lua_get("Mochi == nil"), true)
 		child.lua([[
 			printed = ""
 			print = function(...) printed = printed .. table.concat({ ... }, " ") .. "\n" end
@@ -231,6 +233,26 @@ T["every recipe is in the skill's table, by its heading"] = function()
 			or table_text:find("| " .. block.heading .. ";", 1, true)
 			or table_text:find("; " .. block.heading .. " |", 1, true)
 		eq({ block.heading, listed ~= nil }, { block.heading, true })
+	end
+end
+
+-- `Mochi.window` closes on `q`, and `:close` closes it too: either way the
+-- view must go, or it stays in `Mochi.views` with its timers.
+T["the short examples leave no view after q or :close"] = function()
+	local examples = {
+		["Minimal example"] = recipe_in("scripts/skill.md", "Minimal example"),
+		["List moved with keys"] = recipe("List moved with keys"),
+	}
+	for name, code in pairs(examples) do
+		for _, close in ipairs({ "q", ":close<CR>" }) do
+			run(code)
+			eq({ name, close, child.lua_get("vim.tbl_count(Mochi.views)") }, { name, close, 1 })
+			child.lua(("Mochi.devkit.check().feed(%q)"):format(close))
+			eq(
+				{ name, close, child.lua_get("Mochi.devkit.check().leaks().views") },
+				{ name, close, 0 }
+			)
+		end
 	end
 end
 
@@ -376,6 +398,7 @@ end
 
 T["a full-screen window fills the editor width and height"] = function()
 	child.lua([[
+		require("mochi")
 		Mochi.window({ position = "float", width = 0, height = 0, border = "none", enter = true })
 		w, h = vim.api.nvim_win_get_width(0), vim.api.nvim_win_get_height(0)
 		cols, lines, cmdh = vim.o.columns, vim.o.lines, vim.o.cmdheight
