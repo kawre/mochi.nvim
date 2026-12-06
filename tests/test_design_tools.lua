@@ -294,6 +294,29 @@ T["screenshot"]["enables termguicolors under -u NONE so dim works"] = function()
 	eq(r.page:find("color:#7f7f7f", 1, true) ~= nil, true)
 end
 
+T["screenshot"]["types the keys once what the script scheduled has drawn"] = function()
+	local r = shoot({
+		script = script([[
+			local m = require("mochi")
+			local count = m.signal(0)
+			local win = Mochi.window({ width = 20, height = 4, enter = true })
+			local view = Mochi.view(win)
+			view:render(m.block("loading"))
+			-- Comes in a step at a time, the way an entrance animation does.
+			vim.defer_fn(function()
+				view:render(m.block("almost"))
+				vim.defer_fn(function()
+					view:render(m.block({ "count ", count }))
+					win:map("n", "j", function() count(count() + 1) end)
+				end, 100)
+			end, 100)
+		]]),
+		keys = "jj",
+		wait = 100,
+	})
+	eq(table.concat(r.text, "\n"):find("count 2", 1, true) ~= nil, true)
+end
+
 T["screenshot"]["reports an error in the script"] = function()
 	local r = shoot({ script = script([[error("broken on purpose")]]) })
 	eq(#r.errors, 1)

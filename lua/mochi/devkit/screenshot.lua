@@ -13,7 +13,7 @@ local uv = vim.uv or vim.loop
 ---@field png? string|boolean also write a PNG, through a headless Chromium or Firefox: a path, or `true` for `out` with `.png`
 ---@field columns? integer width of the screen (100)
 ---@field lines? integer height of the screen (30)
----@field keys? string keys to type after the script, as `nvim_input` takes them
+---@field keys? string keys to type after the script, as `nvim_input` takes them, once what the script scheduled has drawn: the screen has been still for 150 ms, or 2 s have passed
 ---@field wait? integer ms to wait after the script and the keys, for timers and animations (300)
 ---@field args? string[] arguments for the child after `--embed`: none loads the user's config; `{ "-u", "NONE", "--cmd", "set rtp+=." }` loads a plugin repository alone
 ---@field font_size? integer px, for the page (16)
@@ -216,13 +216,6 @@ local function browser(choice, html, png, width, height)
 	return nil, "no Chromium or Firefox to take the PNG; open the page instead"
 end
 
---- Runs `opts.script` in a child Neovim and writes what its screen shows.
----
---- ```lua
---- Mochi.devkit.screenshot({ script = "/tmp/open_ui.lua", out = "/tmp/ui.html", png = true })
---- ```
----@param opts mochi.devkit.screenshot.opts
----@return mochi.devkit.screenshot.result
 --- Run in the child before the script: an image backend that only notes where
 --- each image goes, so the page can draw it there. The terminal's own drawing
 --- never reaches a screenshot.
@@ -252,6 +245,17 @@ local RECORD_IMAGES = [[
 	}
 ]]
 
+--- How long the screen stays still before `keys` are typed, and the longest
+--- they wait for that, for a UI that never stops moving.
+local KEYS_STILL_MS, KEYS_MOST_MS = 150, 2000
+
+--- Runs `opts.script` in a child Neovim and writes what its screen shows.
+---
+--- ```lua
+--- Mochi.devkit.screenshot({ script = "/tmp/open_ui.lua", out = "/tmp/ui.html", png = true })
+--- ```
+---@param opts mochi.devkit.screenshot.opts
+---@return mochi.devkit.screenshot.result
 local function screenshot(opts)
 	assert(opts and opts.script, "screenshot: `script` is required")
 	local script = vim.fn.fnamemodify(opts.script, ":p")
@@ -274,6 +278,7 @@ local function screenshot(opts)
 	local defaults = { fg = 0xffffff, bg = 0x000000 }
 	local errors = {} ---@type string[]
 	local flushes = 0
+	local last_flush = uv.hrtime()
 	local replies = {} ---@type table<integer, boolean>
 	local results = {} ---@type table<integer, any>
 
@@ -317,6 +322,7 @@ local function screenshot(opts)
 					end
 				elseif name == "flush" then
 					flushes = flushes + 1
+					last_flush = uv.hrtime()
 				end
 			end
 		end
@@ -382,6 +388,15 @@ local function screenshot(opts)
 		wait_for(request("nvim_set_option_value", "termguicolors", true, {}))
 		wait_for(request("nvim_command", "luafile " .. vim.fn.fnameescape(script)), 30000)
 		if opts.keys then
+			-- A UI opened on the next turn of the loop, or rows that come in one
+			-- after another, are not there yet when the script returns: keys
+			-- typed now would land on what is under them.
+			local start = uv.hrtime()
+			vim.wait(KEYS_MOST_MS, function()
+				local now = uv.hrtime()
+				return (now - start) / 1e6 >= KEYS_STILL_MS
+					and (now - last_flush) / 1e6 >= KEYS_STILL_MS
+			end, 5)
 			wait_for(request("nvim_input", opts.keys))
 		end
 		vim.wait(opts.wait or 300, function()
