@@ -3,3 +3,6 @@ contact_links:
   - name: Documentation
     url: https://github.com/kawre/mochi.nvim/tree/master/docs
     about: Guides, recipes and the API reference.
+  - name: Questions and ideas
+    url: https://github.com/kawre/mochi.nvim/discussions
+    about: How do I build something with mochi? Share what you made.
