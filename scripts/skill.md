@@ -500,13 +500,12 @@ For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
   `cargo build --release` when there is no release). `:checkhealth mochi`
   reports whether it loads.
 - Neovim 0.10 or newer.
-- **Closing a window does not stop its view (and `Mochi.window` maps `q` to
-  `close` by default).** Timers and `m.on_cleanup` callbacks keep running, and
-  `view:unmount()` alone leaves the view registered in `Mochi.views`: call
-  `view:destroy()`, then `win:close()`. On every window that hosts a view
-  (including modals), pass `keys = { q = false }` (or bind `q` to your teardown
-  function) and wire `win:on("WinClosed", cleanup, { win = true })` so pressing
-  `q` or `:q` never closes the window while leaving its view alive.
+- **Closing a window does not stop its view.** Timers and `m.on_cleanup`
+  callbacks keep running, and `view:unmount()` alone leaves the view registered
+  in `Mochi.views`: call `view:destroy()`, then `win:close()`. `Mochi.window`
+  closes on `q` by default, and `:q` closes it too, so on every window that
+  hosts a view, modals included, destroy the view on
+  `win:on("WinClosed", cleanup, { win = true })`.
 - **`m.each` rows keep what they were made with.** Read `item()` inside a
   function child, or a row shows its first value after the item changes.
 - **`nowrap` text pushes the rest of its row out.** Give its box
