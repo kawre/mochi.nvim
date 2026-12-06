@@ -764,7 +764,9 @@ function mochi.view.components.progress(props: mochi.view.progress)
   -> mochi.element
 ```
 
-A bar that shows fractions of a cell, so it can move smoothly.
+A bar that shows fractions of a cell, so it can move smoothly. With a
+`width` in cells it is that wide; without one it fills the room it gets,
+so a bar beside labels needs no counting of cells.
 
 ## mochi.view.fixed
 

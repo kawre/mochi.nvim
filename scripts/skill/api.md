@@ -263,7 +263,8 @@ end)
   `"orbit"`, `"ripple"`, `"shade"`, `"snake"`, `"hourglass"`, `"moon"`,
   `"moon_alt"`, `"bloom"`, `"fill"`, `"flip"`, `"grow"`, `"poppy"`,
   `"quadrant"`, `"sand"`, `"sprout"`, `"twinkle"`), `m.progress(props)` is a
-  bar.
+  bar. Without a `width` it fills what is left of its row, so bars beside
+  labels of other lengths line up with no counting of cells.
 - `m.canvas({ width, height, display = "block", draw = function(ctx) ... end })`
   draws directly onto a 2D cell grid (`ctx.width`, `ctx.height`, `ctx:clear`,
   `ctx:set`, `ctx:text`, `ctx:fill`, `ctx:line`, `ctx:rect`). **`display`

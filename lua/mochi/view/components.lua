@@ -17,29 +17,52 @@ end
 
 ---@class mochi.view.progress
 ---@field value number|fun(): number from 0 to 1
----@field width integer|fun(): integer cells
+---@field width? integer|fun(): integer|mochi.length cells; left out, the bar fills the room it gets, such as what is left of a flex row
 ---@field style? mochi.factory.element.style|fun(): mochi.factory.element.style? color of the bar
 ---@field track? mochi.factory.element.style|fun(): mochi.factory.element.style? background behind it
+---@field grow? number when it fills: its share of the room left in a flex row, 1 by default
+---@field min_width? integer when it fills: the fewest cells it takes
+---@field max_width? integer when it fills: the most cells it takes
 
---- A bar that shows fractions of a cell, so it can move smoothly.
+--- A bar that shows fractions of a cell, so it can move smoothly. With a
+--- `width` in cells it is that wide; without one it fills the room it gets,
+--- so a bar beside labels needs no counting of cells.
 ---@param props mochi.view.progress
 function M.progress(props)
 	local m = require("mochi")
 	local value, width = props.value, props.width
 
+	local function read(v)
+		if type(v) == "function" then
+			return v()
+		end
+		return v
+	end
+
+	if type(width) ~= "number" and type(width) ~= "function" then
+		-- A canvas is told the width it was laid out at. The track fills its cells,
+		-- and as its own style shows behind the bar, the last eighth's included.
+		return m.canvas({
+			display = "block",
+			style = props.track,
+			width = width,
+			height = 1,
+			grow = props.grow or 1,
+			basis = 0,
+			min_width = props.min_width or 0,
+			max_width = props.max_width,
+			draw = function(ctx)
+				ctx:clear(" ", read(props.track))
+				ctx:text(0, 0, M.bar(read(value), ctx.width), read(props.style))
+			end,
+		})
+	end
+
 	return m.inline({
 		style = props.track,
 		width = width,
 		m.inline(function()
-			local current = value
-			if type(current) == "function" then
-				current = current()
-			end
-			local cells = width
-			if type(cells) == "function" then
-				cells = cells()
-			end
-			return M.bar(current, cells)
+			return M.bar(read(value), read(width))
 		end, props.style),
 	})
 end

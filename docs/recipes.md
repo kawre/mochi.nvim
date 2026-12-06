@@ -550,7 +550,8 @@ them and `<CR>` presses.
 
 `m.animated` is a number that moves to what you write to it, and reads like a
 signal, so it goes straight to a `value`. Create it inside `m.component` so the
-animation stops cleanly when the view is destroyed.
+animation stops cleanly when the view is destroyed. With no `width`, the bar
+takes the room the percentage leaves.
 
 ```lua
 local m = require("mochi")
@@ -561,7 +562,7 @@ local Bar = m.component(function()
 
   return m.flex({
     gap = 1,
-    m.progress({ value = value, width = 30, style = "DiffAdd", track = "CursorLine" }),
+    m.progress({ value = value, style = "DiffAdd", track = "CursorLine" }),
     m.inline(function()
       return ("%d%%"):format(math.floor(value() * 100 + 0.5))
     end),
