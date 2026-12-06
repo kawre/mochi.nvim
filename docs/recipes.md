@@ -1287,6 +1287,29 @@ Run it against the user's Neovim config with
 `nvim --headless -c 'luafile check.lua' -c 'qa!'` (or with
 `-u NONE --cmd 'set rtp+=.'` inside the plugin's own folder).
 
+Headless Neovim differs from a terminal in a few ways the script has to allow
+for:
+
+- **`nvim_feedkeys` fires no `CursorMoved`,** and `snap` only moves the cursor
+  onto a button on `CursorMoved`: `nvim_feedkeys("jjj")` lands three rows down,
+  button or not. Send one key at a time and fire
+  `vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })` after
+  each, which also runs `on_hover` (or `view:snap_cursor()` for `snap` alone).
+  Clicks are `view:click({ line = row, wincol = col }, "single" | "double")`,
+  1-based, as `getmousepos()` gives them.
+- **Insert mode comes late.** `handle.focus({ insert = true })` on an `m.input`
+  starts Insert mode when Neovim next waits for input, so keys sent at once
+  from Lua are not typed yet: focus it with a key (`"/hello<Esc>"` in one
+  `nvim_feedkeys`) or send `i` first. A `Mochi.picker({ esc = "close" })`
+  closes on the `InsertLeave` that ends each `nvim_feedkeys` call: keep the
+  default `esc = "normal"`, or send the picker's keys in one call; a second
+  call starts in Normal mode, so begin it with `i`.
+- **Resizes:** set `vim.o.columns, vim.o.lines`, fire
+  `vim.api.nvim_exec_autocmds("VimResized", {})` and flush. Resizes are
+  handled at most every `Mochi.view.RESIZE_MS` (40 ms), so wait about 60 ms
+  before checking a second one.
+- **Timers and animations** need time: `vim.wait(ms, function() return false end)`.
+
 ```lua
 local m = require("mochi")
 local reactive = require("mochi.reactive")
