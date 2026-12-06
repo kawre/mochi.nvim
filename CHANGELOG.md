@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.12.0](https://github.com/kawre/mochi.nvim/compare/v0.11.0...v0.12.0) (2026-12-06)
+
+
+### Features
+
+* **devkit:** screenshot draws m.image images where they would go ([#106](https://github.com/kawre/mochi.nvim/issues/106)) ([f6881b7](https://github.com/kawre/mochi.nvim/commit/f6881b7aacedfad9cacf93bb2c7f47e8b2bda2d4))
+* **picker:** support dim option on float pickers ([#93](https://github.com/kawre/mochi.nvim/issues/93)) ([1d844f0](https://github.com/kawre/mochi.nvim/commit/1d844f0420cc57c0253bc53520cb53f7b3a9a4af))
+* **playground:** start a new playground file with the README's example ([#98](https://github.com/kawre/mochi.nvim/issues/98)) ([033bf1c](https://github.com/kawre/mochi.nvim/commit/033bf1cbaedfca61f876ef1c32cada1e6e9baf42))
+
+
+### Bug Fixes
+
+* **animate:** stop clock immediately on last stop() and drain held jobs on forced flush ([#90](https://github.com/kawre/mochi.nvim/issues/90)) ([00b5b0f](https://github.com/kawre/mochi.nvim/commit/00b5b0f259f2b913d3a73aec87de97cef9563ae0))
+* **ci:** document the Actions policy the labeler needs ([#107](https://github.com/kawre/mochi.nvim/issues/107)) ([8524d22](https://github.com/kawre/mochi.nvim/commit/8524d2287a668f06b3fb277987aa52df0d212e98))
+* **ci:** leave release pull requests unlabeled ([#108](https://github.com/kawre/mochi.nvim/issues/108)) ([051c5bf](https://github.com/kawre/mochi.nvim/commit/051c5bf90553c472ec25c9d7512a170ee26c8a00))
+* **devkit:** screenshot types its keys once the UI the script scheduled has drawn ([#105](https://github.com/kawre/mochi.nvim/issues/105)) ([58ad31e](https://github.com/kawre/mochi.nvim/commit/58ad31e1064155eaf187d398aeec34dce10be7c3))
+* **grid:** min_width lets a fraction column be narrower than its content ([#112](https://github.com/kawre/mochi.nvim/issues/112)) ([8020bda](https://github.com/kawre/mochi.nvim/commit/8020bda2492b75dd0a366413c66c343735f92296))
+* **use_key:** accept a list of modes in opts.mode ([#95](https://github.com/kawre/mochi.nvim/issues/95)) ([5cc4db4](https://github.com/kawre/mochi.nvim/commit/5cc4db40259526549fcd4b76a93e4a20c9b4e262))
+* **util,devkit:** give Track role a background and enable termguicolors in screenshot ([#92](https://github.com/kawre/mochi.nvim/issues/92)) ([1fbee98](https://github.com/kawre/mochi.nvim/commit/1fbee98e62569849c845400dc82a3578a0162957))
+
 ## [0.11.0](https://github.com/kawre/mochi.nvim/compare/v0.10.0...v0.11.0) (2026-12-05)
 
 
