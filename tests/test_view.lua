@@ -4049,6 +4049,9 @@ T["destroy"]["reopening a window preserves its new contents and releases its old
 	run([[
 		reactive.flush()
 		released = vim.wait(5000, function()
+			-- A compiled trace keeps the closures it ran as constants, and with
+			-- them what they hold, until the traces are flushed.
+			jit.flush()
 			collectgarbage("collect")
 			return weak[1] == nil
 		end, 10)
@@ -4070,6 +4073,9 @@ T["destroy"]["destroy drops its pending commit without waiting for a flush"] = f
 	-- As above: what was scheduled before the destroy runs first.
 	run([[
 		released = vim.wait(5000, function()
+			-- A compiled trace keeps the closures it ran as constants, and with
+			-- them what they hold, until the traces are flushed.
+			jit.flush()
 			collectgarbage("collect")
 			return weak[1] == nil
 		end, 10)
