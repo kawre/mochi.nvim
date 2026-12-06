@@ -16,6 +16,42 @@ works, for reference only. It is not a design: do not take its layout, its
 colors, its symbols or its words as the way a UI should look. Design each
 screen for what the user asked for, from the ideas below.
 
+## 0. Agree on a style first
+
+A UI can be good in more than one way, and which way is the user's taste, not
+yours. Before the first screen, offer these styles, one line each, and let the
+user choose. Recommend the one that fits what they asked for, first.
+
+| Style | What it looks like | Fits |
+| --- | --- | --- |
+| **Calm** | Shades instead of lines: cards on a surface, muted text, one accent, light motion. The rest of this guide describes it. | dashboards and tools used all day |
+| **Framed** | Panels in rounded borders with their titles on the border, like lazygit or btop. One background, compact, structure from lines. | many panes that show a lot at once |
+| **Native** | Looks like Neovim itself: the colorscheme's own groups, no filled backgrounds, so it suits a transparent terminal; almost no motion. | small popups, menus, anything that should feel built in |
+| **Bold** | A showpiece: a large header (an ASCII-art title or big numbers), filled blocks and badges, entrances and numbers that count up. | a start screen or a board people look at more than they work in |
+
+Ask once, together with any other question you have before building (such as
+installing mochi, see the skill). Skip the question when the user already
+described the look, named a style, or said not to ask; without someone to ask,
+pick the one that fits and say which you picked when you hand the UI over.
+Keep the choice where you keep what the user prefers, if you keep anything
+between sessions, and do not ask again.
+
+Every style keeps sections 2 to 8: one accent, an order of importance,
+symbols with meaning, keys where they are used. What changes:
+
+- **Framed:** borders around panels are the structure, in `MochiBorder`, with
+  the title on the border (`title = " Logs "`). Use two backgrounds, the window
+  and the raised selection, and less space: no blank row between panels, the
+  focused panel's border in `MochiAccent`.
+- **Native:** leave section 1's palette out. Text in `Normal`, `Comment`,
+  `Title`, `Special` and `Directory`, the selection in `CursorLine` or
+  `Visual`, borders in `FloatBorder` and titles in `FloatTitle`, no `bg` of
+  your own. Motion only where something waits (a spinner), nothing on open.
+- **Bold:** fill more: a header block on `MochiSurface` or in the accent,
+  badges for every state, numbers large and counting up on open, rows coming
+  in one after another. Still one accent, and still nothing that moves
+  without a reason after the entrance.
+
 ## 1. Start from a palette, not from single groups
 
 Groups such as `Title` and `Comment` only color text, so a UI built from them
@@ -259,6 +295,9 @@ you keep what the user prefers, if you keep anything between sessions. Without
 someone to ask, as in a run of its own, look at the picture and carry on.
 
 ## Before you call it done
+
+The list is for Calm; where the style chosen in section 0 says otherwise, the
+style wins.
 
 Render it headlessly with the check script and read the frame and its
 highlights, then take a screenshot and look at it:

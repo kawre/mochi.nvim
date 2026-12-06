@@ -148,6 +148,12 @@ view:render(m.block({
 
 ## Design it
 
+Before the first screen, agree on a style with the user: `design.md` section 0
+offers four (Calm, Framed, Native, Bold) with one line each. Ask once, with
+any other question you have before building, unless they already described
+the look or said not to ask; without someone to ask, pick the one that fits
+and say which.
+
 Before you design a screen, read `design.md`: how to make a UI functional and
 striking rather than pale. It starts every UI from the `Mochi*` groups,
 a palette mixed from the colorscheme (several background shades, one accent, a
