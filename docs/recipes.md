@@ -1243,7 +1243,9 @@ local function inspect(label)
         print("WARN: clipped vertically (" .. #lines .. " > " .. rows .. ")")
       end
       for i, line in ipairs(lines) do
-        local dw = vim.fn.strdisplaywidth(line)
+        local dw = vim.api.nvim_win_call(w, function()
+          return vim.fn.strdisplaywidth(line)
+        end)
         local flag = dw > cols and ("  <-- OVERFLOW (" .. dw .. " > " .. cols .. ")") or ""
         print(string.format("%2d | %s%s", i, line, flag))
       end
