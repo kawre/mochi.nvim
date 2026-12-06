@@ -536,7 +536,7 @@ end
 
 -- What the skill names must exist and be public, or an agent calls what is
 -- not there, or what the next release takes away.
-local SKILL_TEXT = { "scripts/skill.md", "docs/recipes.md" }
+local SKILL_TEXT = { "scripts/skill.md", "scripts/skill/api.md", "docs/recipes.md" }
 
 T["every view method the skill names is public"] = function()
 	local source = read("lua/mochi/view/init.lua")

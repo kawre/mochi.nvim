@@ -485,12 +485,12 @@ local function backticked(text)
 	return names
 end
 
-T["facts the skill repeats match the code"] = function()
+T["facts the skill's api.md repeats match the code"] = function()
 	-- The props read once, as the props of every element say them.
 	local props = read("lua/mochi/factory/element.lua")
 		:match("Read once, when the element mounts:(.-)\n%-%-%-@class")
 		:gsub("\n%-%-%-", " ")
-	local skill = read("scripts/skill.md")
+	local skill = read("scripts/skill/api.md")
 	eq(
 		backticked(
 			skill:match(
