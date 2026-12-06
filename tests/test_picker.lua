@@ -1015,4 +1015,32 @@ T["layouts"]["windows of the caller's own"] = function()
 	eq(child.lua_get("floats()"), 0)
 end
 
+T["layouts"]["dim dims floats under the picker and restores them on close"] = function()
+	child.lua([[
+		vim.o.termguicolors = true
+		vim.api.nvim_set_hl(0, "Normal", { fg = "#ffffff", bg = "#000000" })
+		under = Mochi.window({ width = 0.8, height = 0.8, backdrop = false, enter = true, zindex = 60, text = { "bg" } })
+		own_ns = vim.api.nvim_get_hl_ns({ winid = under.win })
+		picker = Mochi.picker({
+			items = { { label = "alpha", value = 1 }, { label = "beta", value = 2 } },
+			dim = 0.5,
+			on_select = function(v) picked = v end,
+		})
+		reactive.flush()
+		under_ns = vim.api.nvim_get_hl_ns({ winid = under.win })
+		under_fg = vim.api.nvim_get_hl(under_ns, { name = "Normal", link = false }).fg
+		prompt_ns = vim.api.nvim_get_hl_ns({ winid = picker.input_win })
+		prompt_z = vim.api.nvim_win_get_config(picker.input_win).zindex
+		under_z = vim.api.nvim_win_get_config(under.win).zindex
+		picker:close()
+		restored_ns = vim.api.nvim_get_hl_ns({ winid = under.win })
+		under:close()
+	]])
+	eq(child.lua_get("under_ns ~= own_ns and under_ns > 0"), true)
+	eq(child.lua_get("under_fg"), 0x7f7f7f)
+	eq(child.lua_get("prompt_ns ~= under_ns"), true)
+	eq(child.lua_get("prompt_z > under_z"), true)
+	eq(child.lua_get("restored_ns"), child.lua_get("own_ns"))
+end
+
 return T
