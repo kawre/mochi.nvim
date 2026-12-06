@@ -469,15 +469,19 @@ In the check script (see the full helper in `recipes.md`, last recipe):
    timers leaked.
 7. **Final visual pass with a PNG screenshot:** use steps 1–6 (text frames,
    overflow/clipping, highlights, interactions, and cleanup) as your main
-   iteration loop. Once those pass, run `Mochi.devkit.screenshot({ script = ...,
-   out = ..., png = true, columns = 120, lines = 38, wait = 500 })` (pass
-   `args = { "-u", "NONE", "--cmd", "set rtp+=." }` in a plugin repo without
-   user config) as a final visual check for contrast, surface hierarchy, and
+   iteration loop. Once those pass, run
+   `require("mochi"); Mochi.devkit.screenshot({ script = ..., out = ..., png = true, columns = 120, lines = 38, wait = 500 })`
+   (pass `args = { "-u", "NONE", "--cmd", "set rtp+=." }` in a plugin repo
+   without user config) as a final visual check for contrast, surface hierarchy, and
    color clashes (such as overlapping `m.canvas` colors). Keep it to 1–3 key
    views (main screen, `80x24`, and one modal if present — do not screenshot
    every tab or intermediate tweak), open the PNGs to check against
    `design.md`'s checklist, and only re-shoot a view if you fix a visual issue
    in it. Do this even when running autonomously without asking the user.
+   The child Neovim has none of the user's state under `-u NONE` (no
+   `oldfiles`, no git repository, no data of theirs): let the UI take its data
+   as an argument, and have the screenshot script open it with a fixed sample,
+   so the PNG shows a full screen rather than empty states.
 
 For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
 `Mochi.devkit.inspect()`) opens the live element tree and box model inspector.
@@ -525,6 +529,10 @@ For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
   nested layout (such as a card in a two-column flex row or a `"1fr"` grid
   column), give the card `min_width = 0` (or `overflow_x = "hidden"`) too:
   without it, a long line widens its column and the columns come out unequal.
+- **Text at both ends of a row** (a title on the left, a clock on the right):
+  `m.flex({ justify = "between", m.block({ title, white_space = "nowrap", overflow_x = "hidden", text_overflow = "ellipsis", grow = 1, basis = 0 }), m.block({ clock, white_space = "nowrap" }) })`.
+  Without `nowrap`, two blocks side by side wrap each other's text. To push a
+  single line to the right, put it in `m.flex({ justify = "end", ... })`.
 - **Vertical margins collapse, as in CSS.** A first child's `margin_top`
   passes through a parent with no top padding or border, so in a root with
   `height = view:rows()` it pushes the whole root down: the buffer gets one

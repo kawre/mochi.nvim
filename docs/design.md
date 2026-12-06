@@ -168,6 +168,11 @@ knows, next to `n new` that nobody can find. Split the keys by what they are:
   (`" l "` in `MochiKey`) and one plain space follows it before the label:
   `[ l ] Logs`, never `[ l ]Logs` with the label against the chip. Between
   two chip-and-label pairs, leave two spaces or a `gap = 2`.
+- **Chips on rows one under another do not touch.** Two filled chips in the
+  same column on neighbouring rows run together into one bar of color, and
+  the keys stop reading as keys. In a list of actions, give the rows a
+  `gap = 1`, or show the key as text (`MochiTitle` or `MochiKeyLabel`, no
+  background) and keep the filled chip for the selected row.
 
 A bar of keys at the bottom is only for a tool with many keys that are not
 obvious, such as an editor of its own, and even there in muted text with the
