@@ -43,6 +43,8 @@ T["effect"]["a live source releases a disposed subscriber"] = function()
 		weak[1] = effect
 		r.dispose(effect)
 	end
+	-- A compiled trace keeps the closures it ran as constants until flushed.
+	jit.flush()
 	collectgarbage("collect")
 	eq(weak[1] == nil, true)
 	eq(source(), 0)
