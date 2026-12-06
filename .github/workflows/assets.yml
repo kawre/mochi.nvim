@@ -57,7 +57,7 @@ jobs:
       # The oldest macOS the engine runs on, rather than the runner's.
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.REF }}
       # The commit must be the release's: its Cargo.toml says the version.
@@ -94,7 +94,7 @@ jobs:
           local version = require("mochi.config").version
           assert(load_engine().version == version and "v" .. version == vim.env.TAG)
           LUA
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: engine-${{ matrix.asset }}
           path: out/*
@@ -105,14 +105,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.REF }}
       # The skill folder as it is, for agents and apps that take a zip.
       - run: |
           mkdir -p out
           (cd skills && zip -qr ../out/mochi-skill.zip mochi)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: skill
           path: out/*
@@ -124,7 +124,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: out
           merge-multiple: true

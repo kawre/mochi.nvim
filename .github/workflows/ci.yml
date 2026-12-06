@@ -54,7 +54,7 @@ jobs:
             echo "Waiting for $earlier earlier run(s) on master"
             sleep 15
           done
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Check release metadata
@@ -85,7 +85,7 @@ jobs:
             echo "$generated"
             exit 1
           fi
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
@@ -141,8 +141,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: JohnnyMorganz/stylua-action@v4
+      - uses: actions/checkout@v7
+      - uses: JohnnyMorganz/stylua-action@v5
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           version: 2.5.2
@@ -162,14 +162,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: rhysd/action-setup-vim@v1
         with:
           neovim: true
           version: stable
       # lua-language-server at the version of the Makefile, as the Docs
       # workflow uses it.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .tests/luals
           key: luals-${{ hashFiles('Makefile') }}
@@ -182,7 +182,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -198,9 +198,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The engine built from the same sources before: no toolchain, no build.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: engine
         with:
           path: target/release/libmochi_core.so
@@ -211,7 +211,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
       - if: steps.engine.outputs.cache-hit != 'true'
         run: cargo build --release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mochi_core-${{ runner.os }}-${{ runner.arch }}
           path: target/release/libmochi_core.so
@@ -224,7 +224,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       # The test binaries link against LuaJIT, Neovim provides it otherwise.
@@ -239,7 +239,7 @@ jobs:
     outputs:
       matrix: ${{ steps.list.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The newest patch of every release line from `min_nvim` in
       # lua/mochi/config.lua up, and nightly.
       - id: list
@@ -284,8 +284,8 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: mochi_core-Linux-X64
           path: target/release
@@ -311,8 +311,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: mochi_core-Linux-X64
           path: target/release
@@ -323,7 +323,7 @@ jobs:
       - run: google-chrome --version
       - run: nvim -u NONE -l tests/browser/compare.lua
       - run: make test_lua BROWSER=1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: browser-comparison-report
@@ -337,10 +337,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: mochi_core-Linux-X64
           path: target/release
@@ -350,7 +350,7 @@ jobs:
           neovim: true
           version: stable
       # LuaCov in .tests/rocks, installed once for each version of the Makefile.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: rocks
         with:
           path: .tests/rocks
@@ -359,11 +359,11 @@ jobs:
       # constants than LuaJIT allows in a function. LuaCov is plain Lua and
       # runs in Neovim's LuaJIT.
       - if: steps.rocks.outputs.cache-hit != 'true'
-        uses: leafo/gh-actions-lua@v11
+        uses: leafo/gh-actions-lua@v13
         with:
           luaVersion: "5.1.5"
       - if: steps.rocks.outputs.cache-hit != 'true'
-        uses: leafo/gh-actions-luarocks@v5
+        uses: leafo/gh-actions-luarocks@v6
       # The headers cluacov builds against.
       - if: steps.rocks.outputs.cache-hit != 'true'
         run: sudo apt-get update && sudo apt-get install -y libluajit-5.1-dev
@@ -387,11 +387,11 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coverage-lua
           path: .tests/coverage/lua.lcov
-      - uses: codecov/codecov-action@v5
+      - uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: .tests/coverage/lua.lcov
@@ -405,7 +405,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
@@ -434,11 +434,11 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coverage-rust
           path: .tests/coverage/rust.lcov
-      - uses: codecov/codecov-action@v5
+      - uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: .tests/coverage/rust.lcov
@@ -454,8 +454,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: mochi_core-Linux-X64
           path: target/release
@@ -486,10 +486,10 @@ jobs:
     timeout-minutes: 20
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: mochi_core-Linux-X64
           path: target/release
