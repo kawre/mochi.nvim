@@ -5,7 +5,7 @@ creates its own window and view, and runs as it is with `:luafile` or `:lua`. Co
 
 The blocks are run by `tests/test_skill_examples.lua`, so they do what they
 say. The common patterns come first, and the ones with a trap, which cost time
-the first time, follow. For a whole app in one file, read `skills/mochi/example.lua`.
+the first time, follow. The skill's `example.lua` shows a whole app in one file.
 
 Contents: full-screen app · card with a title · list moved with keys ·
 buttons focused with keys · a list with a details panel · toast · live data from a timer · pages that slide ·
@@ -128,7 +128,11 @@ local List = m.component(function(props)
 end)
 
 local win = Mochi.window({ width = 30, height = 6, border = "rounded", enter = true })
-Mochi.view(win, { hide_cursor = true }):render(List({
+local view = Mochi.view(win, { hide_cursor = true })
+win:on("WinClosed", function()
+  view:destroy()
+end, { win = true })
+view:render(List({
   items = { "Files", "Git", "Docker" },
   on_select = function(item)
     vim.notify("open " .. item)
@@ -742,6 +746,8 @@ folders and build output, and stop at a limit so a large tree cannot hold up
 the editor.
 
 ```lua
+require("mochi")
+
 local SKIP = { [".git"] = true, node_modules = true, target = true }
 
 local function files(limit)

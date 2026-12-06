@@ -3,7 +3,7 @@
 -- How the skills and the commands of the Claude Code plugin fit together:
 -- a skill is named after its folder and starts with the plugin's name, so it is
 -- clear in any agent; Claude Code gets `/plugin:verb` from a command that names
--- the skill, and the skill is hidden from its menu.
+-- the skill.
 
 local new_set = MiniTest.new_set
 local eq = MiniTest.expect.equality
@@ -59,16 +59,8 @@ T["every command has a description, takes arguments and names a skill that exist
 	end
 end
 
-T["a skill hidden from the menu of Claude Code has a command that names it"] = function()
-	for dir, meta in pairs(skills) do
-		if meta["user-invocable"] == "false" then
-			local named = false
-			for _, command in pairs(commands) do
-				named = named or command.body:find("the " .. dir .. " skill", 1, true) ~= nil
-			end
-			eq(named, true)
-		end
-	end
+T["the Claude Code build command uses the portable skill"] = function()
+	eq(commands.build.body:find("the mochi skill", 1, true) ~= nil, true)
 end
 
 return T

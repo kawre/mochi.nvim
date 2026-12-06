@@ -14,11 +14,11 @@ There is no code to copy here, on purpose: the code in the recipes and the
 reference is for reference only, not a design. Design each screen for what
 the user asked for, from the ideas below.
 
-## 0. Agree on a style first
+## 0. Choose a style
 
-A UI can be good in more than one way, and which way is the user's taste, not
-yours. Before the first screen, offer these styles, one line each, and let the
-user choose. Recommend the one that fits what they asked for, first.
+Follow the user's direction or the surrounding UI. For a new screen, choose
+a style that fits the request. Offer a choice when the decision would
+materially change the result and the request gives no direction.
 
 | Style | What it looks like | Fits |
 | --- | --- | --- |
@@ -27,12 +27,6 @@ user choose. Recommend the one that fits what they asked for, first.
 | **Native** | Looks like Neovim itself: the colorscheme's own groups, no filled backgrounds, so it suits a transparent terminal; almost no motion. | small popups, menus, anything that should feel built in |
 | **Bold** | A showpiece: a large header (an ASCII-art title or big numbers), filled blocks and badges, entrances and numbers that count up. | a start screen or a board people look at more than they work in |
 | **Vivid** | Playful and colorful: several hues from the colorscheme, each with a job, filled color badges and chips, colored icons and bars on dark cards. | start screens, showcases, anything meant to be fun to look at |
-
-Ask once, together with any other question you have before building. Skip the question when the user already
-described the look, named a style, or said not to ask; without someone to ask,
-pick the one that fits and say which you picked when you hand the UI over.
-Keep the choice where you keep what the user prefers, if you keep anything
-between sessions, and do not ask again.
 
 Every style keeps sections 2 to 8: an order of importance, symbols with
 meaning, keys where they are used, and one accent except in Vivid. What
@@ -270,7 +264,7 @@ Beauty is what makes a fast UI pleasant, not a replacement for one:
   centered column of readable width, unless its content needs the room. Check both with the script in *Check a UI
   without looking at it* (`vim.o.columns, vim.o.lines = 80, 24`, then 160, 45).
 
-## 9. Look at it, and ask
+## 9. Visual verification
 
 A frame of text tells you what is on the screen, not how it looks: whether the
 shades are far enough apart, whether the accent is the only thing that
@@ -281,14 +275,15 @@ window, border and color, as a page, and as a PNG when Chromium or Firefox is
 installed:
 
 ```sh
-nvim --headless -c 'lua require("mochi"); local r = Mochi.devkit.screenshot({ script = "/tmp/open_ui.lua", out = "/tmp/ui.html", png = true, keys = "jj", wait = 500 }); print(r.png or r.html, vim.inspect(r.errors))' -c 'qa!'
+nvim --headless -u NONE -i NONE --cmd 'set rtp^=/path/to/mochi.nvim' \
+  -c 'lua require("mochi"); local r = Mochi.devkit.screenshot({ script = "/tmp/open_ui.lua", out = "/tmp/ui.html", png = true, keys = "jj", wait = 500, args = { "-u", "NONE", "-i", "NONE", "--cmd", "set rtp^=/path/to/mochi.nvim", "--cmd", "set rtp+=." } }); print(r.png or r.html, vim.inspect(r.errors))' \
+  -c 'qa!'
 ```
 
-`script` opens the UI as the user would (`require("ui.dash").open()`). The
-child loads the user's config; in a plugin repository without one, pass
-`args = { "-u", "NONE", "--cmd", "set rtp+=." }`, and start the outer `nvim`
-with the same `-u NONE --cmd 'set rtp+=.'` so it finds mochi too. `keys` are typed after it,
-and `wait` gives timers and animations time to run. Use the headless text check
+`script` opens the UI as the user would (`require("ui.dash").open()`). Run
+from the UI project. The explicit `args` keep the child independent of the
+user's config. `keys` are typed after opening, and `wait` gives timers and
+animations time to run. Use the headless text check
 script while iterating on layout and behavior, and reserve PNG screenshots for
 the final visual pass: capture 1–3 key views (main screen, `80x24`, and one
 modal if present — not every tab or intermediate tweak), open the PNGs to judge
@@ -296,20 +291,9 @@ against the checklist at the end, and re-shoot only a view you change. Icons
 need a Nerd Font installed for the browser to draw them; a box in their place
 is the font, not the UI.
 
-Then show it to the user, at most at two moments: when the first screen
-stands, and after a change to how the whole UI looks. Not after every tweak.
-Send the picture, say in a sentence what you aimed for, and ask whether it is
-going the right way, with a way to stop the questions:
-
-> Here is the first screen: a card per service, the selection in the accent.
-> Is this the direction you want? (Say "don't ask" and I will carry on without
-> checking in.)
-
-Skip the question when the user already said not to ask, to just build it, or
-to work without stopping, here or in their agent instructions (`AGENTS.md`,
-`CLAUDE.md`). Once they opt out, do not ask again, and keep the opt-out where
-you keep what the user prefers, if you keep anything between sessions. Without
-someone to ask, as in a run of its own, look at the picture and carry on.
+If image capture is unavailable, inspect the headless frame and highlights.
+Share the screenshot when it helps the user review a new screen or a
+substantial visual change.
 
 ## Before you call it done
 

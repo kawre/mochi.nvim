@@ -106,9 +106,9 @@ Then ask for an interface:
 /mochi:build build me a docker manager that shows my containers with live resource usage, lets me restart or stop them and follow their logs
 ```
 
-The agent looks at your Neovim config first. It asks before it installs
-mochi.nvim, and before it turns off another plugin that already does the same
-job. It also checks its own work by rendering the UI headlessly.
+The agent checks its work in an isolated headless Neovim. For config
+integration, it checks for conflicts with existing commands, mappings, and
+startup hooks. It asks before installing Mochi or disabling an existing feature.
 
 Other agents, such as Codex, Cursor, Gemini CLI and GitHub Copilot, read the
 same skill format. Install it with:

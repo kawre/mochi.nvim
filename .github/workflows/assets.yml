@@ -112,6 +112,12 @@ jobs:
       - run: |
           mkdir -p out
           (cd skills && zip -qr ../out/mochi-skill.zip mochi)
+      - name: Validate the packaged Agent Skill
+        run: |
+          extracted=$(mktemp -d)
+          unzip -q out/mochi-skill.zip -d "$extracted"
+          pipx run --spec 'git+https://github.com/agentskills/agentskills.git@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref' \
+            skills-ref validate "$extracted/mochi"
       - uses: actions/upload-artifact@v7
         with:
           name: skill
