@@ -292,6 +292,26 @@ T["white_space"]["wraps inside flex and grid"] = function()
 	eq(lines(), { "aaaa c", "bbbb" })
 end
 
+T["white_space"]["min_width = 0 keeps a long line from widening its fraction column"] = function()
+	local long = string.rep("word ", 10)
+	local function column(props)
+		return ([[m.block(vim.tbl_extend("force", %s, {
+			m.block({ %q, white_space = "nowrap", overflow_x = "hidden", text_overflow = "…" }),
+		}))]]):format(props, long)
+	end
+	local function render(props)
+		run(([[view:render(m.block({ width = 20,
+			m.grid({ columns = { "1fr", "1fr" }, %s, m.block({ min_width = 0, "right" }) }),
+		}))]]):format(column(props)))
+		child.lua("reactive.flush()")
+		return lines()[1]
+	end
+	-- As CSS: with `min_width = 0` the columns share the width, cut to fit.
+	eq(render("{ min_width = 0 }"), "word word…right")
+	-- Without it the line is the column's minimum, as in CSS too.
+	eq(vim.fn.strdisplaywidth(render("{}")) > 20, true)
+end
+
 T["white_space"]["presses work on every line of a span"] = function()
 	run([[
 		pressed = nil

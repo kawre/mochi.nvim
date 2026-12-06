@@ -392,9 +392,18 @@ impl Strategy for Grid {
                         },
                     )
                     .width,
-                // As CSS's automatic minimum, which a scroll container does
-                // not have: zero, unless it has a width of its own.
-                min: if item.unit.style(tree).extra().scrolls
+                // As CSS: an item of auto width with a `min_width` of its own
+                // gives that, so `min_width = 0` lets a fraction track be
+                // narrower than a long line in it. Otherwise the automatic
+                // minimum, which a scroll container does not have: zero,
+                // unless it has a width of its own.
+                min: if let Some(min_width) = (item.unit.style(tree).width == Length::Auto)
+                    .then(|| item.unit.style(tree).extra().min_width.resolve(space.width))
+                    .flatten()
+                {
+                    let style = item.unit.style(tree);
+                    min_width + style.margin.horizontal() + style.inner().horizontal()
+                } else if item.unit.style(tree).extra().scrolls
                     && item.unit.style(tree).width == Length::Auto
                 {
                     0
@@ -543,7 +552,7 @@ impl Strategy for Grid {
 #[cfg(test)]
 mod tests {
     use super::super::testing::*;
-    use crate::engine::style::{Align, Direction, Display, Distribute, Length, Track};
+    use crate::engine::style::{Align, Direction, Display, Distribute, Length, Track, WhiteSpace};
     use crate::engine::tree::{Index, Tree};
 
     fn cell(tree: &mut Tree, id: u32, value: &str) -> Index {
@@ -606,6 +615,43 @@ mod tests {
         measure(&mut tree, root, 13);
 
         assert_eq!(rect(&tree, b).3, 2);
+    }
+
+    #[test]
+    fn a_min_width_lets_a_fraction_be_narrower_than_its_content() {
+        let mut tree = Tree::default();
+        let (a, b) = (cell(&mut tree, 1, "abcdefghijkl"), cell(&mut tree, 2, ""));
+        tree.node_mut(a).style.extra_mut().white_space = Some(WhiteSpace::Nowrap);
+        let root = grid(&mut tree, vec![Track::Fr(1.0), Track::Fr(1.0)], &[a, b]);
+
+        // Without one, the line is the item's minimum and widens its track.
+        measure(&mut tree, root, 10);
+        assert_eq!(rect(&tree, a).2, 12);
+
+        // As CSS `min-width: 0`: the tracks share the width, the line overflows.
+        tree.node_mut(a).style.extra_mut().min_width = Length::Cells(0);
+        tree.mark_dirty(root);
+        measure(&mut tree, root, 10);
+        assert_eq!(rect(&tree, a).2, 5);
+        assert_eq!(rect(&tree, b), (5, 0, 5, 1));
+    }
+
+    #[test]
+    fn a_min_width_counts_the_padding_around_it() {
+        let mut tree = Tree::default();
+        let (a, b) = (cell(&mut tree, 1, "abcdefghijkl"), cell(&mut tree, 2, ""));
+        let style = &mut tree.node_mut(a).style;
+        style.extra_mut().white_space = Some(WhiteSpace::Nowrap);
+        style.extra_mut().min_width = Length::Cells(6);
+        style.padding.left = 1;
+        style.padding.right = 1;
+        let root = grid(&mut tree, vec![Track::Fr(1.0), Track::Fr(1.0)], &[a, b]);
+
+        measure(&mut tree, root, 12);
+
+        // A share of 6 is less than 6 cells and the padding.
+        assert_eq!(rect(&tree, a).2, 8);
+        assert_eq!(rect(&tree, b), (8, 0, 4, 1));
     }
 
     #[test]
