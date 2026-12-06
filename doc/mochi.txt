@@ -2419,6 +2419,10 @@ mochi.picker.opts.count                              *mochi.picker.opts.count*
     boolean?
     show how many match, true by default
 
+mochi.picker.opts.dim                                  *mochi.picker.opts.dim*
+    (boolean|number)?
+    dims everything under the float picker, floats included: `true`, or how dark from 0 to 1
+
 mochi.picker.opts.height                            *mochi.picker.opts.height*
     number?
     rows of the list, or a fraction of the editor: 15 by default, 0.4 above or below
