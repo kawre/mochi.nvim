@@ -135,7 +135,7 @@ numbers so they line up.
   centered in the window both ways, as every start screen does: a flex with
   `direction = "column"`, `justify = "center"`, `align = "center"` and the
   window's height, around a block with a width capped at what the content needs
-  (`math.min(100, view:width() - 4)`). Stretching three cards across 200
+  (`math.min(100, view:columns() - 4)`). Stretching three cards across 200
   columns leaves them far apart and the eye travelling. Fill the window only
   when the content is that big: a long list, a log, a diff, a file tree, or
   more cards than fit in the centered width.

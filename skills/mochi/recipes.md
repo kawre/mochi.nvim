@@ -717,7 +717,7 @@ view:render(m.flex({
   end,
   m.block({
     width = function()
-      return math.min(56, view:width() - 4)
+      return math.min(56, view:columns() - 4)
     end,
     column,
   }),
