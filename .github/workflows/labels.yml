@@ -14,6 +14,8 @@ permissions:
 
 jobs:
   label:
+    # Release PRs touch every area; they keep only release-please's own label.
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/labeler@v5
