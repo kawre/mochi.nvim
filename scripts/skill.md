@@ -152,11 +152,12 @@ visible state and motion, with a checklist to finish with. It has no code to
 copy, on purpose: design each screen for what the user asked for. Groups such as `Title` and `Comment` alone give flat text on one
 background.
 
-Look at what you built, not only at its text: `Mochi.devkit.screenshot`
-writes a PNG of the UI as Neovim draws it. Always take and inspect the PNG
-yourself before finishing (even in autonomous runs or when told not to ask);
-also show it to the user when the first screen stands and ask whether it is
-going the right way unless they said not to ask. `design.md` says when and how.
+Iterate on layout and interactions with the headless text check script first.
+Once the screen stands, use `Mochi.devkit.screenshot` as a final visual check
+(1–3 key PNGs, not every tab or intermediate tweak) and inspect them yourself
+before finishing (even in autonomous runs or when told not to ask); also show
+the PNG to the user when the first screen stands and ask whether it is going
+the right way unless they said not to ask. `design.md` says when and how.
 
 ## Start from a recipe
 
@@ -466,13 +467,17 @@ In the check script (see the full helper in `recipes.md`, last recipe):
 6. **Verify cleanup:** send the close key (such as `q`), then check that no
    `Mochi.views` remain open, `Mochi.animate.count() == 0`, and no `vim.uv`
    timers leaked.
-7. **Take a screenshot and inspect the PNG:** text dumps catch clipping and
-   overflow, not contrast, surface hierarchy, or color clashes (for example
-   overlapping `m.canvas` colors). Run `Mochi.devkit.screenshot({ script = ...,
+7. **Final visual pass with a PNG screenshot:** use steps 1–6 (text frames,
+   overflow/clipping, highlights, interactions, and cleanup) as your main
+   iteration loop. Once those pass, run `Mochi.devkit.screenshot({ script = ...,
    out = ..., png = true, columns = 120, lines = 38, wait = 500 })` (pass
    `args = { "-u", "NONE", "--cmd", "set rtp+=." }` in a plugin repo without
-   user config), open the generated PNG, and check it against `design.md`'s
-   checklist — do this even when running autonomously without asking the user.
+   user config) as a final visual check for contrast, surface hierarchy, and
+   color clashes (such as overlapping `m.canvas` colors). Keep it to 1–3 key
+   views (main screen, `80x24`, and one modal if present — do not screenshot
+   every tab or intermediate tweak), open the PNGs to check against
+   `design.md`'s checklist, and only re-shoot a view if you fix a visual issue
+   in it. Do this even when running autonomously without asking the user.
 
 For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
 `Mochi.devkit.inspect()`) opens the live element tree and box model inspector.

@@ -224,10 +224,13 @@ nvim --headless -c 'lua require("mochi"); local r = Mochi.devkit.screenshot({ sc
 child loads the user's config; in a plugin repository without one, pass
 `args = { "-u", "NONE", "--cmd", "set rtp+=." }`, and start the outer `nvim`
 with the same `-u NONE --cmd 'set rtp+=.'` so it finds mochi too. `keys` are typed after it,
-and `wait` gives timers and animations time to run. Open the PNG and judge it
-against the checklist at the end, then change what does not hold and take
-another. Icons need a Nerd Font installed for the browser to draw them; a box
-in their place is the font, not the UI.
+and `wait` gives timers and animations time to run. Use the headless text check
+script while iterating on layout and behavior, and reserve PNG screenshots for
+the final visual pass: capture 1–3 key views (main screen, `80x24`, and one
+modal if present — not every tab or intermediate tweak), open the PNGs to judge
+against the checklist at the end, and re-shoot only a view you change. Icons
+need a Nerd Font installed for the browser to draw them; a box in their place
+is the font, not the UI.
 
 Then show it to the user, at most at two moments: when the first screen
 stands, and after a change to how the whole UI looks. Not after every tweak.
