@@ -503,7 +503,7 @@ view:render(m.block({
     right = 0,
     style = "StatusLine",
     padding = { 0, 1 },
-    "a archive    d delete    ? help",
+    "3 new    synced 2 min ago",
   }),
 }))
 
@@ -613,7 +613,6 @@ column[#column + 1] = m.block({ "Actions", style = "MochiMuted", padding_top = 1
 for _, a in ipairs(actions) do
   column[#column + 1] = Action(a)
 end
--- No line for the keys everyone knows (j/k, q, <Esc>, <CR>): see design.md.
 
 -- A few rows are a column of their own width, centered in the window both ways.
 view:render(m.flex({

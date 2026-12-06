@@ -48,7 +48,7 @@ local SHOWS = {
 	["Border that lights up"] = "content",
 	["Popup over a dimmed screen"] = "Restart",
 	["Animated progress bar"] = "%",
-	["Footer pinned to the bottom"] = "? help",
+	["Footer pinned to the bottom"] = "synced",
 	["A start screen centered in the window"] = "Welcome back",
 	["A picker to find a file"] = "README.md",
 	["Open on startup without a file"] = "Good morning",
@@ -377,7 +377,7 @@ T["the footer is on the last row of the window, and height = full does not put i
 	local lines = child.lua_get("view_lines()")
 	local function footer_row(rows)
 		for i, line in ipairs(rows) do
-			if line:find("? help", 1, true) then
+			if line:find("synced", 1, true) then
 				return i
 			end
 		end
