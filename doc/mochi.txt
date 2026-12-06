@@ -733,7 +733,8 @@ mochi.devkit.check.leaks()                        *mochi.devkit.check.leaks()*
 mochi.devkit.check.track_timers()          *mochi.devkit.check.track_timers()*
     function mochi.devkit.check.track_timers()
     From now on, counts the `vim.uv` timers made, so `leaks()` can say which
-    were not closed. Call it before the UI opens.
+    were not closed. Call it before the UI opens. Timers that other plugins
+    make are not counted, so a config with plugins of its own still reads 0.
 
 ==============================================================================
 mochi.devkit.check.dump_opts                    *mochi.devkit.check.dump_opts*
@@ -764,7 +765,7 @@ mochi.devkit.check.leaks.animations      *mochi.devkit.check.leaks.animations*
 
 mochi.devkit.check.leaks.timers              *mochi.devkit.check.leaks.timers*
     integer?
-    `vim.uv` timers made since `track_timers()` and not closed; nil without it
+    `vim.uv` timers made since `track_timers()`, not by other plugins, and not closed; nil without it
 
 mochi.devkit.check.leaks.views                *mochi.devkit.check.leaks.views*
     integer
