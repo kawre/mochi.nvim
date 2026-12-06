@@ -72,7 +72,7 @@ function mochi.playground.open(opts?: mochi.playground.opts)
 ```
 
 Opens a file of the playground in a tab, with a preview below it, and runs
-it. Saving a playground file runs it into the preview: switching to one
+it. A file that does not exist yet is made with the README's example in it. Saving a playground file runs it into the preview: switching to one
 only makes it the one `run` runs, so nothing runs before it is saved.
 
 ### mochi.playground.run()
