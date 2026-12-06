@@ -103,6 +103,53 @@ T["the skill stays under 500 lines"] = function()
 	eq(lines <= 500, true)
 end
 
+-- The frontmatter as the Agent Skills specification has it
+-- (https://agentskills.io/specification), checked as `skills-ref validate`
+-- checks it, so the skill loads in every agent that follows it.
+T["the skill's frontmatter follows the Agent Skills specification"] = function()
+	local text = read("skills/mochi/SKILL.md")
+	local front = text:match("^%-%-%-\n(.-)\n%-%-%-\n")
+	assert(front, "SKILL.md starts with no frontmatter")
+	-- Top-level keys start a line; the keys of `metadata` are indented.
+	local fields, nested = {}, {}
+	for line in (front .. "\n"):gmatch("([^\n]*)\n") do
+		local indent, key, value = line:match("^(%s*)([%w_-]+):%s*(.*)$")
+		if key and indent == "" then
+			fields[key] = value
+		elseif key then
+			nested[key] = value
+		end
+	end
+	local allowed = {
+		name = true,
+		description = true,
+		license = true,
+		compatibility = true,
+		metadata = true,
+		["allowed-tools"] = true,
+		-- Claude Code's own, outside the specification: it hides the skill
+		-- from the `/` menu, where `/mochi:build` stands for it.
+		["user-invocable"] = true,
+	}
+	for key in pairs(fields) do
+		eq({ key, allowed[key] == true }, { key, true })
+	end
+	-- The name: lowercase letters, digits and single hyphens, at most 64,
+	-- the name of its folder.
+	local name = fields.name
+	eq(#name >= 1 and #name <= 64, true)
+	eq(name:match("^[a-z0-9]+[a-z0-9-]*$") ~= nil and not name:find("--", 1, true), true)
+	eq(name:sub(-1) ~= "-", true)
+	eq(name, "mochi")
+	eq(vim.fn.isdirectory("skills/" .. name), 1)
+	-- What it does and when to use it, at most 1024 characters.
+	eq(#fields.description >= 1 and #fields.description <= 1024, true)
+	-- `metadata` maps strings to strings.
+	for key, value in pairs(nested) do
+		eq({ key, value:match("^\"[^\"]*\"") ~= nil }, { key, true })
+	end
+end
+
 -- An agent believes the skill's list of tags: a tag it leaves out, as
 -- `m.input` was, reads as one that does not exist.
 T["the skill names every function of require('mochi')"] = function()
@@ -421,8 +468,14 @@ end
 
 -- The text of the skill written by hand: what it names has to be there, as an
 -- agent writes code from it.
-local HAND_WRITTEN =
-	{ "scripts/skill.md", "docs/recipes.md", "docs/design.md", "scripts/skill/example.lua" }
+local HAND_WRITTEN = {
+	"scripts/skill.md",
+	"scripts/skill/api.md",
+	"scripts/skill/setup.md",
+	"docs/recipes.md",
+	"docs/design.md",
+	"scripts/skill/example.lua",
+}
 
 T["every name the skill's own text uses exists"] = function()
 	local m = require("mochi")
@@ -485,12 +538,12 @@ local function backticked(text)
 	return names
 end
 
-T["facts the skill repeats match the code"] = function()
+T["facts the skill's api.md repeats match the code"] = function()
 	-- The props read once, as the props of every element say them.
 	local props = read("lua/mochi/factory/element.lua")
 		:match("Read once, when the element mounts:(.-)\n%-%-%-@class")
 		:gsub("\n%-%-%-", " ")
-	local skill = read("scripts/skill.md")
+	local skill = read("scripts/skill/api.md")
 	eq(
 		backticked(
 			skill:match(

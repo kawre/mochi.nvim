@@ -35,12 +35,14 @@ local function blocks(path)
 	return out
 end
 
--- What each recipe must show once it has run. A new recipe needs a line here.
+-- What each recipe must show once it has run, or a function that says
+-- whether it did. A new recipe needs a line here.
 local SHOWS = {
 	["Full-screen app"] = "My app",
 	["Card with a title"] = "Projects",
 	["List moved with keys"] = "Docker",
 	["Buttons focused with keys"] = "Files",
+	["A list with a details panel"] = "M .github/workflows/labels.yml",
 	["Toast"] = "press s to save",
 	["Live data from a timer"] = "It is ",
 	["Pages that slide"] = "Overview",
@@ -62,7 +64,12 @@ local SHOWS = {
 	["Rows that come and go"] = "apples",
 	["A toast that slides in"] = "press s to save",
 	["Colors from the colorscheme"] = "passing",
-	["Check a UI without looking at it"] = "count: 3",
+	-- It closes the UI at the end, so what it shows is in what it printed.
+	["Check a UI without looking at it"] = function()
+		local printed = child.lua_get("printed")
+		return printed:find("=== after +++", 1, true) ~= nil
+			and printed:find("count: 3", 1, true) ~= nil
+	end,
 }
 
 local T = new_set({
@@ -166,8 +173,16 @@ for _, block in ipairs(blocks("docs/recipes.md")) do
 	T["recipe: " .. block.heading] = function()
 		local shows = SHOWS[block.heading]
 		assert(shows, "recipe '" .. block.heading .. "' has no line in SHOWS")
+		child.lua([[
+			printed = ""
+			print = function(...) printed = printed .. table.concat({ ... }, " ") .. "\n" end
+		]])
 		run(block.code)
-		eq(child.lua_get("screen_text()"):find(shows, 1, true) ~= nil, true)
+		if type(shows) == "function" then
+			eq(shows(), true)
+		else
+			eq(child.lua_get("screen_text()"):find(shows, 1, true) ~= nil, true)
+		end
 	end
 end
 
@@ -192,8 +207,35 @@ T["every recipe is in the contents"] = function()
 	end
 end
 
+T["the details panel follows the selected row"] = function()
+	run(recipe("A list with a details panel"))
+	child.lua([[check = Mochi.devkit.check(); check.feed("")]])
+	eq(child.lua_get([[marked("MochiAccent")]])[1], "9606e64")
+	eq(child.lua_get("screen_text()"):find("A CONTRIBUTING.md", 1, true), nil)
+	child.lua([[check.feed("j"); check.feed("j")]])
+	eq(child.lua_get("screen_text()"):find("A CONTRIBUTING.md", 1, true) ~= nil, true)
+	eq(child.lua_get([[marked("MochiSelectedBar")]]), { "▎" })
+	-- Nothing it draws is wider than its window.
+	for _, line in ipairs(child.lua_get([[check.dump({ print = false })]])) do
+		eq(line:find("OVERFLOW", 1, true), nil)
+	end
+end
+
+-- An agent finds a recipe through the table in SKILL.md, by its heading.
+T["every recipe is in the skill's table, by its heading"] = function()
+	local skill = read("scripts/skill.md")
+	local table_text = skill:match("| You are building |.-\n\n")
+	for _, block in ipairs(blocks("docs/recipes.md")) do
+		local cell = "| " .. block.heading .. " |"
+		local listed = table_text:find(cell, 1, true)
+			or table_text:find("| " .. block.heading .. ";", 1, true)
+			or table_text:find("; " .. block.heading .. " |", 1, true)
+		eq({ block.heading, listed ~= nil }, { block.heading, true })
+	end
+end
+
 T["the list moves its selection with j and k"] = function()
-	run(blocks("docs/recipes.md")[3].code)
+	run(recipe("List moved with keys"))
 	eq(child.lua_get([[marked("Visual")]]), { "Files" })
 	child.type_keys("j")
 	eq(child.lua_get([[marked("Visual")]]), { "Git" })
@@ -234,7 +276,7 @@ T["the start screen is centered, and the cursor keeps to the rows that do someth
 end
 
 T["a key focuses its button, and <CR> presses the focused one"] = function()
-	run(blocks("docs/recipes.md")[4].code)
+	run(recipe("Buttons focused with keys"))
 	child.lua("pressed = nil; vim.notify = function(msg) pressed = msg end")
 	child.type_keys("g")
 	eq(child.lua_get([[marked("Visual")]]), { "Git g" })
@@ -243,7 +285,7 @@ T["a key focuses its button, and <CR> presses the focused one"] = function()
 end
 
 T["a toast shows and clears itself, an older one does not clear a newer, and q cleans up its timer"] = function()
-	run(blocks("docs/recipes.md")[5].code)
+	run(recipe("Toast"))
 	child.type_keys("s")
 	eq(child.lua_get("screen_text()"):find("Saved", 1, true) ~= nil, true)
 	-- a second toast 1 s into the first one's 1.5 s: the first timer was reset, the second stays
@@ -260,7 +302,7 @@ T["a toast shows and clears itself, an older one does not clear a newer, and q c
 end
 
 T["the timer stops and the view unregisters on destroy, and does not when only the window closes"] = function()
-	local code = blocks("docs/recipes.md")[6].code
+	local code = recipe("Live data from a timer")
 	run(code)
 	eq(child.lua_get("timers()"), 1)
 	-- what the text warns about: closing the window leaves the view running
@@ -275,7 +317,7 @@ T["the timer stops and the view unregisters on destroy, and does not when only t
 end
 
 T["pages slide with l and h"] = function()
-	run(blocks("docs/recipes.md")[7].code)
+	run(recipe("Pages that slide"))
 	child.type_keys("l")
 	child.lua("vim.wait(600, function() return false end)")
 	eq(child.lua_get("screen_text()"):find("Details", 1, true) ~= nil, true)
@@ -285,7 +327,7 @@ T["pages slide with l and h"] = function()
 end
 
 T["a reactive border_style switches its border highlight in place"] = function()
-	run(blocks("docs/recipes.md")[9].code)
+	run(recipe("Border that lights up"))
 	eq(#child.lua_get([[marked("FloatBorder")]]) > 0, true)
 	eq(#child.lua_get([[marked("Title")]]), 0)
 	child.type_keys("t")
@@ -536,7 +578,7 @@ end
 
 -- What the skill names must exist and be public, or an agent calls what is
 -- not there, or what the next release takes away.
-local SKILL_TEXT = { "scripts/skill.md", "docs/recipes.md" }
+local SKILL_TEXT = { "scripts/skill.md", "scripts/skill/api.md", "docs/recipes.md" }
 
 T["every view method the skill names is public"] = function()
 	local source = read("lua/mochi/view/init.lua")

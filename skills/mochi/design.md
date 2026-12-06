@@ -10,11 +10,9 @@ a border around everything, and never moves. It comes alive with backgrounds
 in several shades, one accent color, a clear order of what matters, symbols
 that carry meaning, and motion that shows what changed.
 
-There is no code to copy here, on purpose. The code in the rest of the skill,
-in `recipes.md`, `example.lua` and the reference, is there to show how the API
-works, for reference only. It is not a design: do not take its layout, its
-colors, its symbols or its words as the way a UI should look. Design each
-screen for what the user asked for, from the ideas below.
+There is no code to copy here, on purpose: the code in the recipes and the
+reference is for reference only, not a design. Design each screen for what
+the user asked for, from the ideas below.
 
 ## 0. Agree on a style first
 
@@ -30,8 +28,7 @@ user choose. Recommend the one that fits what they asked for, first.
 | **Bold** | A showpiece: a large header (an ASCII-art title or big numbers), filled blocks and badges, entrances and numbers that count up. | a start screen or a board people look at more than they work in |
 | **Vivid** | Playful and colorful: several hues from the colorscheme, each with a job, filled color badges and chips, colored icons and bars on dark cards. | start screens, showcases, anything meant to be fun to look at |
 
-Ask once, together with any other question you have before building (such as
-installing mochi, see the skill). Skip the question when the user already
+Ask once, together with any other question you have before building. Skip the question when the user already
 described the look, named a style, or said not to ask; without someone to ask,
 pick the one that fits and say which you picked when you hand the UI over.
 Keep the choice where you keep what the user prefers, if you keep anything
@@ -144,7 +141,7 @@ numbers so they line up.
   do. Borders are for cards, and a card's border is in `MochiBorder`, a shade
   close to the background, never in the text color.
 - **Cards** have a header row: an icon and the title on the left, a count or a
-  badge on the right (`m.flex({ justify = "between", ... })`), then content.
+  badge on the right (text at both ends of a row, in `api.md`), then content.
 - **Columns** use the grid: `m.grid({ columns = { "1fr", "1fr", "1fr" }, gap =
   { 0, 2 } })` shares the width of the column the cards sit in.
 - **Rows** in a list have the same shape: a fixed-width column for the state,

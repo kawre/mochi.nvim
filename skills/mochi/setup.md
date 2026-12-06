@@ -6,8 +6,7 @@ go, and which plugins may already do what the user asked for.
 
 ## Install mochi.nvim
 
-Offer to add it with the plugin manager the config already uses, and wait for
-the user's yes before changing their config:
+With each plugin manager:
 
 - **lazy.nvim**: `{ "kawre/mochi.nvim", version = "*" }`. lazy.nvim runs
   `build.lua` by itself, which downloads the release engine.
@@ -23,7 +22,7 @@ or builds it with `cargo build --release` when there is none.
 
 ## Check that it loads
 
-With the user's config, so plugins load (no `-u NONE`):
+Without `-u NONE`:
 
 ```sh
 nvim --headless -c 'lua local ok, err = pcall(function() require("mochi"); require("mochi.core") end); print(ok and "OK" or err)' -c q
@@ -35,25 +34,20 @@ the user to run `nvim -l build.lua` in the plugin's folder (or
 
 ## Where the files go
 
-Never into an unrelated project the agent happens to be working in:
+What *Before you build* step 2 leaves out:
 
-- **A UI for the user's own Neovim** (a dashboard, a git or docker UI, a menu,
-  a launcher), even when asked from another repository: the module in
-  `<config>/lua/ui/<name>.lua`, where `<config>` is `vim.fn.stdpath("config")`,
-  following a namespace the config already has, such as `lua/custom/`. Register
-  a command or a key in `<config>/plugin/<name>.lua`, which Neovim loads by
-  itself, or where the config keeps its keys or its lazy specs, so the user can
-  open it at once.
-- **A Neovim plugin** (the workspace has `lua/<plugin>/`): under
-  `lua/<plugin>/ui/<name>.lua`, as the repository is laid out, with commands
-  where the plugin defines its own.
+- **In the user's config**, follow a namespace it already has instead of
+  `lua/ui/`, such as `lua/custom/`. Register the command or key in
+  `<config>/plugin/<name>.lua`, which Neovim loads by itself, or where the
+  config keeps its keys or its lazy specs, so the user can open it at once.
+- **In a plugin**, follow the repository's layout, with commands where the
+  plugin defines its own.
 - **A one-off script**, only when the user asks for one: where they say, with
   `:luafile <path>` to run it.
 
 ## Plugins that may already do it
 
-Look in the config, without starting Neovim, for a plugin that does what the
-user asked for. Some examples, not a list to match: judge by what it does.
+Some examples, not a list to match: judge by what it does.
 
 - A start screen or dashboard: `alpha-nvim`, `dashboard-nvim`, `mini.starter`,
   `vim-startify`, or the `dashboard` of `snacks.nvim`.
@@ -72,5 +66,4 @@ both open on `VimEnter`, or bind the same key, fight. Offer the user:
 - **Keep both**, with what to change so they do not collide, such as another
   key, or a command to open yours.
 
-Never uninstall a plugin or delete its config yourself. Afterwards, say exactly
-what you changed and how to undo it.
+Afterwards, say exactly what you changed and how to undo it.

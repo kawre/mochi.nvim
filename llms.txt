@@ -26,7 +26,7 @@ Start with the skill, then the topic of the API you need.
 - [docs/api/image.md](docs/api/image.md): Images in views, and the backends that draw them.
 - [docs/api/layout.md](docs/api/layout.md): `Mochi.layout`: windows arranged in boxes.
 - [docs/api/misc.md](docs/api/misc.md): Logging, lists with methods, colors from the colorscheme, and utilities.
-- [docs/api/devkit.md](docs/api/devkit.md): Tools for working on mochi.nvim: the inspector, the stress test and the playground.
+- [docs/api/devkit.md](docs/api/devkit.md): Tools for working on mochi.nvim: the inspector, a check of a UI without a screen, screenshots, the stress test and the playground.
 - [docs/api/internals.md](docs/api/internals.md): What the view, the engine and the object system use inside. Plugins built on mochi.nvim do not need these.
 
 ## Engine

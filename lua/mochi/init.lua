@@ -12,7 +12,7 @@ local M = {}
 ---@field animate mochi.animate animations, the clock and easings
 ---@field log mochi.logger notifications for the user: `Mochi.log(...)`
 ---@field util mochi.util colors from the colorscheme, highlight groups, throttling
----@field devkit mochi.devkit the inspector and screenshots of a UI
+---@field devkit mochi.devkit the inspector, a check of a UI without a screen, and screenshots of it
 ---@field playground mochi.playground a file and a live preview of it, side by side
 ---@field package factory mochi.factory
 ---@field window mochi.window floats and splits: `Mochi.window(opts)`

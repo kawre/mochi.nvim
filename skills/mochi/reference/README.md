@@ -23,5 +23,5 @@ signatures and types, from the LuaCATS annotations in `lua/`.
   Classes: `mochi.layout`, `mochi.layout.box`, `mochi.layout.config`, `mochi.layout.widget`, `mochi.layout.window`
 - [misc.md](misc.md): Logging, lists with methods, colors from the colorscheme, and utilities.
   Classes: `mochi.list`, `mochi.logger`, `mochi.palette`, `mochi.palette.opts`, `mochi.util`
-- [devkit.md](devkit.md): Tools for working on mochi.nvim: the inspector, the stress test and the playground.
-  Classes: `mochi.devkit`, `mochi.devkit.screenshot.opts`, `mochi.devkit.screenshot.result`, `mochi.playground`, `mochi.playground.opts`
+- [devkit.md](devkit.md): Tools for working on mochi.nvim: the inspector, a check of a UI without a screen, screenshots, the stress test and the playground.
+  Classes: `mochi.devkit`, `mochi.devkit.check`, `mochi.devkit.check.dump_opts`, `mochi.devkit.check.leaks`, `mochi.devkit.screenshot.opts`, `mochi.devkit.screenshot.result`, `mochi.playground`, `mochi.playground.opts`

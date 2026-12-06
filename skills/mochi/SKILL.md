@@ -24,8 +24,8 @@ inside a plugin repository, skip 1 and 3 and test with `-u NONE` as
 **Verify** shows. `setup.md` has the details of each step.
 
 1. **Is `mochi.nvim` installed?** If not, say so, offer to add it with the
-   plugin manager the config uses (lazy.nvim: `{ "kawre/mochi.nvim", version = "*" }`),
-   and **wait for a yes before installing or writing UI code**. Once it is in,
+   plugin manager the config uses (the line for each is in `setup.md`), and
+   **wait for a yes before installing or writing UI code**. Once it is in,
    check that the plugin and its engine load (`setup.md`).
 2. **Where do the files go?** A UI for the user's own Neovim goes in
    `<config>/lua/ui/<name>.lua` with a command or key to open it, even when
@@ -82,406 +82,130 @@ view:render(m.block({
 
 ## Design it
 
-Before the first screen, agree on a style with the user: `design.md` section 0
-offers five (Calm, Framed, Native, Bold, Vivid) with one line each. Ask once, with
-any other question you have before building, unless they already described
-the look or said not to ask; without someone to ask, pick the one that fits
-and say which.
-
-Before you design a screen, read `design.md`: how to make a UI functional and
-striking rather than pale. It starts every UI from the `Mochi*` groups,
-a palette mixed from the colorscheme (several background shades, one accent, a
-color per state), and covers the order of importance, layout, symbols,
-visible state and motion, with a checklist to finish with. It has no code to
-copy, on purpose: design each screen for what the user asked for. Groups such as `Title` and `Comment` alone give flat text on one
-background.
-
-Iterate on layout and interactions with the headless text check script first.
-Once the screen stands, use `Mochi.devkit.screenshot` as a final visual check
-(1–3 key PNGs, not every tab or intermediate tweak) and inspect them yourself
-before finishing (even in autonomous runs or when told not to ask); also show
-the PNG to the user when the first screen stands and ask whether it is going
-the right way unless they said not to ask. `design.md` says when and how.
+Read `design.md` before the first screen; its section 0 is the style
+question above.
 
 ## Start from a recipe
 
-**All code in this skill is for reference only:** `recipes.md`,
-`example.lua`, the examples here and in the reference show how the API works.
-They are not designs. Do not let their layout, colors, symbols or words decide
-how your UI looks; that comes from `design.md` and what the user asked for.
+**All code in this skill is for reference only:** it shows how the API
+works, not how a UI looks. Take the mechanism from a recipe and the look from
+`design.md` and what the user asked for. Do not assemble a mechanism from
+props one at a time: find its recipe in `recipes.md` (each runs as it is) and
+change it. `example.lua` is a whole app in one file: read it once before
+building one.
 
-Use the recipes for how to build a piece, not for how it looks. Do not
-assemble a mechanism from props one at a time: find the pattern in
-`recipes.md` and change it: full-screen app, card with a title, list moved with
-keys, buttons focused with keys, toast, live data from a timer, pages that
-slide, a line that ends in an ellipsis, a border that lights up, a popup over a
-dimmed screen, an animated bar, and a script that checks a UI without a
-screen. Each is complete and runs as it is. The ones with a trap are worth
-reading before you build something like them: a footer pinned to the bottom,
-a start screen centered in the window,
-fullscreen for one panel, a popup that changes its parent, a line cursor and a
-range of lines, a canvas animation inside a layout, live data from a command,
-entrances one after another, and colors from the colorscheme. `example.lua` is
-a whole app in one file: read it once before building one.
-
-## Elements
-
-`m.<tag>(props, style?)` builds an element. `props` is a table: its list part
-holds the children and its keys are props. Shorthands: `m.inline("text")`,
-`m.inline("text", "HlGroup")`, `m.block("text")`.
-
-| Tag | What it is |
+| You are building | Recipe (`## ` heading in `recipes.md`) |
 | --- | --- |
-| `m.block` | Starts on a new line and takes the full width, like a CSS block |
-| `m.inline` | A run of text in the line, like a CSS inline span |
-| `m.button` | A block as wide as its content, interactive, pressed by `on_press` |
-| `m.flex` | Flexbox, a row by default, `direction = "column"` for a column |
-| `m.grid` | CSS grid, with `columns` and `rows` |
-| `m.code` | Code, colored by tree-sitter when given `lang` (`display = "block"` for a block) |
-| `m.newl` | An empty line |
-| `m.fragment` | Children without a box of their own |
-| `m.input` | A text input, edited with Vim's own keys (see Text input below) |
-| `m.canvas` | Cells you draw yourself, each frame (see Animation, loaders, canvas, images, picker) |
-| `m.image` | An image, where the terminal can show one |
+| A screen that covers the editor | Full-screen app |
+| A box with a header | Card with a title |
+| A list moved with `j`/`k`, `<CR>` on a row | List moved with keys |
+| A row of buttons with their own keys | Buttons focused with keys |
+| A list, and what the selected row holds beside it | A list with a details panel |
+| A message that comes and goes | Toast; A toast that slides in |
+| A clock, stats, anything on a timer | Live data from a timer |
+| Output of a shell command | Live data from a command |
+| Tabs or steps | Pages that slide |
+| A name or path cut to fit | One line that ends in an ellipsis |
+| The focused card stands out | Border that lights up |
+| A menu of actions over the UI | Popup over a dimmed screen |
+| A popup whose answer changes the screen under it | A popup that changes its parent |
+| Progress | Animated progress bar |
+| A status line at the bottom | Footer pinned to the bottom |
+| A start screen, a dashboard, a menu of a few rows | A start screen centered in the window; Open on startup without a file |
+| Find a file, pick an item | A picker to find a file |
+| One panel taking the whole screen | Fullscreen for one panel |
+| A cursor over lines of code, a range | A line cursor and a range of lines |
+| Drawing, a logo that moves | A canvas animation inside a layout |
+| Rows arriving on open, numbers counting up | Entrances one after another, and a number that counts up |
+| A section that opens and closes | A panel that opens and closes |
+| Rows added and removed | Rows that come and go |
+| Groups of your own from the colorscheme | Colors from the colorscheme |
+| The check script | Check a UI without looking at it |
 
-These are all the tags. Control flow and helpers (`m.each`, `m.show`,
-`m.component`, `m.loader`, `m.progress`, `m.animated`, `m.frames`, `m.use_key`,
-`m.use_view`) are below. Any other `m.` name, such as `m.vflex` or `m.text`, is
-an error.
+## The API at a glance
 
-Children can be strings, numbers, elements, lists of them, or **functions**
-(including signals). A function child is re-read when the signals it reads
-change, and only that part updates.
+`m.<tag>(props, style?)` builds an element: the list part of `props` holds
+its children, the keys are props (`m.block("text")` and
+`m.inline("text", "HlGroup")` for short). A child can be a string, a number,
+an element, a list, or a **function** (a signal too), re-read alone when the
+signals it reads change. Any prop can be a function the same way.
 
-Props (all of them are in `reference/elements.md` under `mochi.node.props`):
+`api.md` says how each part below is used, with examples: read its section
+for what you are about to use. `reference/` has every field and signature.
 
-- Box: `width`, `height`, `min_*`, `max_*` (cells, `"auto"`, `"fit"`, `"full"`),
-  `margin`, `padding` (one number, or CSS order such as `{ y, x }`),
-  `border` (`"single"`, `"rounded"`, `"double"`, `"heavy"`, `"half"`),
-  `border_style`, `border_sides`, `overflow`, `overflow_x`, `overflow_y`,
-  `text_overflow`, `white_space`.
-- Flex and grid: `direction`, `reverse`, `wrap`, `justify`,
-  `align`, `align_self`, `gap`, `grow`, `shrink`, `basis`, `columns`, `rows`,
-  `column`, `row`, `column_span`, `row_span`.
-- Position: `position` (`"static"`, `"relative"`, `"absolute"`, `"fixed"`),
-  `top`, `right`, `bottom`, `left`, `inset`, `z`, `overlay`.
-- Look: `style` is a highlight group name, or a table of attributes such as
-  `{ fg = "#ff0000", bold = true }`.
-- Interaction: `on_press`, `click` (`"single"`, `"double"`, `false`),
-  `on_hover(hovered)`, `interactive`, `snap`.
-- **Any prop can be a function**, re-read when the signals it reads change:
-  `style = function() return active() and "Visual" or nil end`.
-- Some props are read once, when the element mounts, and take no function:
-  `display`, `click`, `overlay`, `position = "fixed"`, `transition`,
-  `starting` and `leaving`.
-
-### Text input
-
-`m.input` is a box like any other, with the props of `m.block`, that turns
-into an editor when it is pressed (`<CR>` or a click). The user types with
-Vim's own keys: Insert mode, motions, registers, counts.
-
-```lua
-local name = m.signal("")
-
-m.block({
-  m.input({
-    value = name, -- a signal: it holds what is typed, and setting it changes the input
-    placeholder = "Your name",
-    border = "rounded",
-    width = 30,
-    focus_border_style = "MochiAccent",
-    on_submit = function(value) vim.notify("Hello, " .. value) end,
-  }),
-  m.block(function() return "Typed: " .. name() end),
-})
-```
-
-- `value` is a signal for an input you control, or a string to start from;
-  `default_value` starts it without one. `on_change(value)` follows each edit.
-- `on_submit(value)` runs on `<CR>`, `on_cancel(value)` on `<Esc>` or
-  `<C-c>`. `esc = "blur"` makes one `<Esc>` leave the input. By default it
-  goes to Normal mode inside it first.
-- `placeholder`, `mask = true` for a password, `max_length`, `disabled`, and
-  `white_space = "pre-wrap"` for several lines (`<C-CR>` submits there).
-- `focus_style`, `focus_border_style`, `placeholder_style`, `disabled_style`
-  and `cursor_style` style its states.
-- `auto_focus = true` focuses it when it mounts. `ref = function(handle) end`
-  gives a handle with `focus()`, `blur()`, `value()` and `set_cursor()`.
-
-Every prop is in `reference/elements.md` under `mochi.input.props`.
-
-## Styles and layout
-
-- `style` is a highlight group name or a table such as `{ fg = "#ff0000" }`.
-  Build your groups from the colorscheme, as `design.md` shows, so the UI
-  follows it; the recipes use groups every colorscheme has (`Title`,
-  `Comment`, `Visual`, `DiffAdd`) only to stay short.
-- A child's style adds to its parent's: a child that sets only `fg` keeps the
-  parent's `bg`; one that sets `bg` replaces it under its text.
-- A full-screen float is `width = 0, height = 0`: every column and the full
-  editor height (leaving the command line on Neovim 0.12+). Content taller than
-  the window is cut off at the bottom, so count rows; a border adds two rows
-  and two columns.
-- Reserve the size of what appears later with `m.show(when, content,
-  placeholder)`, so the layout does not jump.
-- Always render and inspect your UI headlessly after writing or changing it:
-  see *Verify and inspect your UI* below.
-
-## Reactivity
-
-```lua
-local count = m.signal(0)   -- create
-count()                     -- read (and subscribe, inside an effect or render)
-count(5)                    -- write
-count(function(n) return n + 1 end) -- update from the previous value
-
-local double = m.memo(function() return count() * 2 end) -- cached, derived
-m.effect(function() print(count()) end) -- runs again when count changes
-m.on_cleanup(function() ... end)        -- when the owner unmounts
-m.untrack(fn)                           -- read without subscribing
-```
-
-Updates are batched and applied on the next turn of the event loop. In tests,
-call `require("mochi.reactive").flush()` to apply them at once.
-
-## Components and control flow
-
-```lua
-local Todo = m.component(function(props)
-  local done = m.signal(false) -- state of its own, per instance
-  return m.button({
-    function() return (done() and "[x] " or "[ ] ") .. props.title() end,
-    on_press = function() done(not done()) end,
-  })
-end)
-
-view:render(m.block({
-  m.each(items, function(title) return Todo({ title = title }) end),
-  m.show(function() return #items() == 0 end, m.inline("nothing to do", "Comment")),
-}))
-```
-
-- `m.show(when, content, fallback?)` renders `content` while `when()` is truthy.
-- `m.each(list, render, { key = fn }?)` renders a keyed list and keeps the UI
-  of items that stay. The render callback receives item and one-based index
-  accessors. Read them in dynamic children or props to follow updates.
-- `m.motion.collapse(when, content, { duration? }?)` is like `show`, but the
-  height animates (`duration` in ms). A preset of `transition` (see Animation).
-- `m.motion.slide(key, render, { duration?, forward? }?)` slides between pages
-  as `key()` changes (`forward` is `fun(from, to): boolean`). Also a preset.
-- `m.use_view()` gives the view of the current component, and
-  `m.use_key(lhs, fn, opts?)` binds a key while the component is mounted.
-- `m.provide` / `m.inject` pass values down without props.
-- `Mochi.list(items)` wraps a plain table with list methods:
-  `Mochi.list(names):map(function(name) return m.block(name) end)` builds
-  children once. For a list that changes, use `m.each`, which keeps the rows
-  that stay.
-
-## Windows
-
-```lua
-local win = Mochi.window({
-  width = 0.5, height = 0.4, -- a fraction of the editor, or cells
-  border = "rounded",
-  enter = true,
-  dim = true, -- dim everything under the popup; or a number from 0 to 1
-})
-win:close()
-```
-
-`position` (such as `"current"`, `"bottom"`, `"right"`) and `relative` make
-splits and windows relative to others. `Mochi.window` also takes Neovim float
-options (`title`, `title_pos`, `footer`, `footer_pos`), `keys`, `wo` (for
-example `wo.winhighlight` mapping `FloatBorder` and `FloatTitle` to your
-theme's `Border` and `Title` groups so bordered modals match your palette
-instead of inheriting Neovim's default `FloatBorder`), and
-`win:on(event, cb, opts)` (`{ buf = true }` scopes to the window's buffer;
-`{ win = true }` scopes `WinClosed` to catch `:q`/`:close`; omitting `opts`
-registers a global autocmd). Update options dynamically via `win.opts.*` +
-`win:update()`.
-
-For multi-window layouts, call `Mochi.layout({ wins = { ... }, layout = { ... } })`
-and then `layout:show()` (and destroy every view before `layout:close()`).
-`mochi.overflow` has no `"scroll"` value: to scroll a long log or list
-natively with `j`/`k`/`G`/`gg`, render it in its own `Mochi.window`. See
-`reference/window.md` and `reference/layout.md`.
-
-## Animation, loaders, canvas, images, picker
-
-Any element animates its props as CSS transitions do:
-
-```lua
-m.show(open, function()
-  return m.block({
-    height = "auto",
-    overflow_y = "clip",
-    transition = { height = 150 },  -- ms; or { duration, easing, delay }
-    starting = { height = 0 },      -- as CSS @starting-style: where it enters from
-    leaving = { height = 0 },       -- where it goes before show/each unmounts it
-    content,
-  })
-end)
-```
-
-- `transition` is ms for every prop, or a table by prop, by family (`margin`,
-  `padding`, `inset`, `gap`) or `all`. Props in whole cells move: sizes,
-  `top`/`right`/`bottom`/`left`, margins, paddings, gaps. `height = "auto"` and
-  `width = "fit"` move to the content's size. Other props change at once.
-- Changing a prop (a signal) moves it from where it is now, even midway.
-- `starting` and `leaving` only act under `m.show` and `m.each`, and
-  `starting` not on their first run. Coming back while leaving turns around.
-  Either may be `fun(box)`: `starting` gets the space it enters
-  (`{ width, height }`), `leaving` its own box, as in
-  `leaving = function(box) return { position = "absolute", left = -box.width } end`.
-- `on_transition_end = function(prop) ... end` runs when a prop arrives.
-- `m.animated(value, opts)` is a number that animates towards each value
-  written to it. `m.frames(list, opts)` cycles through values. Create both
-  inside `m.component` so they dispose automatically on `view:destroy()`.
-- `m.loader(props)` is a spinner (`name`: `"dots"`, `"bounce"`, `"pulse"`,
-  `"orbit"`, `"ripple"`, `"shade"`, `"snake"`, `"hourglass"`, `"moon"`,
-  `"moon_alt"`, `"bloom"`, `"fill"`, `"flip"`, `"grow"`, `"poppy"`,
-  `"quadrant"`, `"sand"`, `"sprout"`, `"twinkle"`), `m.progress(props)` is a
-  bar.
-- `m.canvas({ width, height, display = "block", draw = function(ctx) ... end })`
-  draws directly onto a 2D cell grid (`ctx.width`, `ctx.height`, `ctx:clear`,
-  `ctx:set`, `ctx:text`, `ctx:fill`, `ctx:line`, `ctx:rect`). **`display`
-  defaults to `"inline"`**: pass `display = "block"` for a block surface. See
-  `reference/elements.md` (`mochi.canvas.props` / `mochi.canvas.context`).
-- `m.image({ data = png_bytes, width = 20, height?, alt? })` draws an image
-  over its box; `alt` (string, function or element) renders when terminal image
-  support is unavailable.
-- `Mochi.picker({ title, items = { { label, value } }, dim?, on_select })` is a
-  fuzzy picker (`dim = true` or `0..1` dims windows under a float picker).
-- `Mochi.animate.set_fps(n)` changes the frame rate (60 by default).
+| Area | What there is |
+| --- | --- |
+| Tags, all of them | `m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, `m.code`, `m.newl`, `m.fragment`, `m.input`, `m.canvas`, `m.image`. Any other `m.` name, such as `m.text`, `m.vflex` or `m.scope`, is an error. |
+| Props | box (`width`, `height`, `padding`, `margin`, `border`, `overflow`, `text_overflow`, `white_space`), flex and grid (`direction`, `justify`, `align`, `gap`, `grow`, `columns`), `position` and `inset`, `style`, `on_press`, `on_hover`, `snap` |
+| Keys and selection | a `snap` view of buttons, `m.use_key`, `win:map`: which to use is in `api.md` |
+| Text input | `m.input`: edited with Vim's own keys; `value` signal, `on_submit`, `placeholder` |
+| Reactivity | `m.signal`, `m.memo`, `m.effect`, `m.on_cleanup`, `m.untrack`; `scope` and `dispose` on `require("mochi.reactive")` |
+| Components | `m.component`, `m.each`, `m.show`, `m.use_view`, `m.use_key`, `m.provide`, `m.inject`, `Mochi.list` |
+| Windows | `Mochi.window` (floats, splits by `position`, `dim`), `Mochi.view`, `Mochi.layout` |
+| Motion | `transition`, `starting`, `leaving` on any element, `m.motion.collapse`, `m.motion.slide`, `m.animated`, `m.frames`, `Mochi.animate` |
+| Loaders | `m.loader` (spinners by `name`), `m.progress` |
+| Drawing | `m.canvas` (cells drawn each frame, `display = "block"`), `m.image` (with `alt`) |
+| Picker | `Mochi.picker({ title, items = { { label, value } }, on_select })` |
+| Colors | `Mochi.util.theme`, `Mochi.util.color`: see `design.md` |
 
 ## Verify and inspect your UI
 
 Never hand back a UI you have not rendered. Every view draws into a real
-buffer, so a headless check script sees the exact frame, its highlights and
-what keys do. Run it against the user's config, so plugins load:
-`nvim --headless -c 'luafile /tmp/check_ui.lua' -c 'qa!'` (in a plugin repo
-without a config: `-u NONE --cmd 'set rtp+=.'`; never `nvim -l`). The recipe
-*Check a UI without looking at it* has the whole script, and what headless
-Neovim does differently (keys that do not move `snap`, Insert mode that comes
-late, resizes).
+buffer, so a headless script sees the exact frame, its highlights and what
+keys do. Run it against the user's config, so plugins load:
+`nvim --headless -c 'luafile check.lua' -c 'qa!'` (in a plugin repo without
+a config: `-u NONE --cmd 'set rtp+=.'`; never `nvim -l`).
 
-1. **Size the screen:** `vim.o.columns, vim.o.lines = 100, 30`, and `80, 24`.
-2. **Print every view:** `require("mochi.reactive").flush()`, then each line of
-   each view in `Mochi.views`. Read it for borders, alignment, spacing and
-   truncation.
-3. **Catch clipping:** more lines than the window has rows, or a line wider
-   than it (`vim.fn.strdisplaywidth`).
-4. **Check highlights:** `view:highlights()` gives
-   `{ id, row, col, { end_col, hl_group } }` (0-based).
-5. **Drive it:** keys with `nvim_feedkeys(..., "tx", false)`, one at a time,
-   then flush and print again; clicks with `view:click({ line, wincol }, "single")`.
-6. **Check cleanup:** after the close key, no `Mochi.views` left,
-   `Mochi.animate.count() == 0`, no timers.
-7. **Look at it once it works:**
-   `require("mochi"); Mochi.devkit.screenshot({ script = ..., png = true, columns = 120, lines = 38, wait = 500 })`
-   writes a PNG; open it and check it against `design.md`'s list, even with no
-   one to show it to. One to three views (the main screen, `80x24`, a popup),
-   not every tweak. Its child Neovim has none of the user's data under
-   `-u NONE`, so have the script open the UI with a fixed sample.
+`Mochi.devkit.check()` reads it for you (`dump`, `feed`, `leaks`): the recipe
+*Check a UI without looking at it* is the whole script, and what headless
+Neovim does differently.
+
+1. Open it at `100x30` and at `80x24`, and read each dump for borders,
+   alignment, spacing, truncation and warnings.
+2. Drive it: every key it binds, then dump again.
+3. Close it: `leaks()` is all zero.
+4. Look at it once it works: a screenshot, as `design.md` section 9 says.
 
 In a live Neovim, `:Mochi inspect` shows the element tree and box model.
 
 ## Pitfalls
 
+The ones every UI meets. Those of one prop are in `api.md`, beside it.
+
 - **`<CR>` presses, like a click.** The view binds it to `view:press()`. Choose
   other keys with `Mochi.view(win, { press_key = { "<CR>", "<Space>" } })`, or
   none with `press_key = false`. A component's `m.use_key("<CR>", ...)` takes it
   over while mounted. Do not bind `<CR>` to `view:press()` yourself.
-- **`width` and `height` are the content box.** Padding and border are added
-  around both, as in CSS `box-sizing: content-box`. `width = 8, padding = { 0, 2 }`
-  takes 12 columns; `height = 10, padding = { 1, 0 }` takes 12 rows (and a
-  border adds 2 more to each axis). Do not set `height = view:rows()` together
-  with vertical `padding` on the same root box, or the bottom rows will clip.
-- **`text_overflow` needs the text cut off.** As in CSS, it marks single-line
-  text where its width is cut off: give `white_space = "nowrap"` and
-  `overflow_x = "hidden"`, or `"clip"` for a box whose width is fixed.
-  `hidden` on either axis cuts off both and lets a flex item shrink.
-- **`m.code({ lang = ... })` needs a tree-sitter parser for `lang`.** Without
-  one installed on the runtimepath, it falls back silently to plain text in the
-  `MochiCode` style.
-- **The API changes between releases** before 1.0. When code written for
-  another version does not work, `reference/migration.md` lists the breaking
-  changes of each release.
-- **Render once.** Change signals to update the UI. Do not call
-  `view:render()` again for every change.
-- **A view's window is drawn in `NormalFloat`**, through `MochiNormal`, even
-  when it is a split.
-- **The engine must be in place** (Neovim 0.10+): `:checkhealth mochi` says
-  whether it loads, and `setup.md` how to get it.
+- **`width` and `height` are the content box**, as in CSS
+  `box-sizing: content-box`: padding and border go around them.
+  `width = 8, padding = { 0, 2 }` takes 12 columns, and a border adds 2 to
+  each axis. So `height = view:rows()` with vertical padding on the same box
+  clips the bottom rows, and `width = "full"` with horizontal padding bleeds
+  past its parent: leave those boxes at `"auto"`.
 - **Closing a window does not stop its view.** Timers and `m.on_cleanup`
   callbacks keep running, and `view:unmount()` alone leaves the view registered
   in `Mochi.views`: call `view:destroy()`, then `win:close()`. `Mochi.window`
   closes on `q` by default, and `:q` closes it too, so on every window that
   hosts a view, modals included, destroy the view on
   `win:on("WinClosed", cleanup, { win = true })`.
-- **`m.each` rows keep what they were made with.** Read `item()` inside a
-  function child, or a row shows its first value after the item changes.
-- **`nowrap` text pushes the rest of its row out.** Give its box
-  `overflow_x = "hidden"` and `text_overflow`, with `grow = 1, basis = 0`. In a
-  nested layout (such as a card in a two-column flex row or a `"1fr"` grid
-  column), give the card `min_width = 0` (or `overflow_x = "hidden"`) too:
-  without it, a long line widens its column and the columns come out unequal.
-- **Text at both ends of a row** (a title on the left, a clock on the right):
-  `m.flex({ justify = "between", m.block({ title, white_space = "nowrap", overflow_x = "hidden", text_overflow = "ellipsis", grow = 1, basis = 0 }), m.block({ clock, white_space = "nowrap" }) })`.
-  Without `nowrap`, two blocks side by side wrap each other's text. To push a
-  single line to the right, put it in `m.flex({ justify = "end", ... })`.
-- **Vertical margins collapse, as in CSS.** A first child's `margin_top`
-  passes through a parent with no top padding or border, so in a root with
-  `height = view:rows()` it pushes the whole root down: the buffer gets one
-  line more than the window and the bottom row is cut off. Space the top with
-  the root's `padding_top`, not a child's `margin_top`.
-- **`width = "full"` plus horizontal `padding` overflows its container.**
-  Because `width` is `content-box`, `m.button({ width = "full", padding = { 0, 1 } })`
-  bleeds onto a parent's right border. Use `m.block` with default `width = "auto"`
-  for padded full-width rows.
-- **Timer callbacks run where most of the Neovim API is not allowed.** Wrap
-  them in `vim.schedule_wrap` before writing a signal.
-- **`snap = true` moves by columns.** `j`/`k` keep to the card the cursor is
-  in, and `h`/`l` cross to the nearest button in the card beside it, so cards
-  side by side need no keys of your own. After every frame a cursor on no
-  button moves onto the nearest one in sight, hovered: on open, and when
-  buttons come in later (loaded rows, an entrance). Do not move it there
-  yourself.
-- **Not every reactive helper is on `m`.** `scope` and `dispose` live on
-  `require("mochi.reactive")`; `m.scope(...)` is an error, as is any other
-  name `m` does not have.
-- **`position = "absolute"` is placed against the nearest `position = "relative"`
-  ancestor**, or the root when there is none, so give the card it belongs to
-  `position = "relative"`. Its origin is that box's border box: inside a
-  bordered parent, `top = 0` or `bottom = 0` sits on the border row (use `1`
-  for inside the border). An `absolute` box clears what is under it (including
-  its parent's background), so give it its own `style` when sitting on a
-  colored surface; and inside a shrink-to-fit `absolute` box (such as a toast),
-  cap text with `max_width` rather than `grow = 1, basis = 0` (which collapses
-  its intrinsic width to 0). `overlay = true` is for `position = "fixed"`;
-  `position = "absolute"` + `z` layers inside the buffer.
+- **A long line widens its column.** Text that must stay on one line gets
+  `white_space = "nowrap"`, `overflow_x = "hidden"` and `text_overflow = "…"`,
+  and the card or column around it `overflow_x = "hidden"`: `api.md`,
+  *Text that fits*.
+- **The API changes between releases** before 1.0. When code written for
+  another version does not work, `reference/migration.md` lists the breaking
+  changes of each release.
 
 ## Reference
 
-Generated from the annotations in the code: every class, field and function
-with its full signature. Read only the file for what you are working on;
-`reference/README.md` lists the classes in each.
+Read only the file for what you are working on.
 
 | File | What is in it |
 | --- | --- |
-| `recipes.md` | complete, tested patterns for the UIs asked for most |
-| `design.md` | how a UI should look and feel: the palette, layout, motion and a checklist |
-| `example.lua` | a whole app in one file |
 | `setup.md` | installing mochi, checking it loads, where files go, plugins that overlap |
-| `reference/elements.md` | `require("mochi")`, element constructors, every prop and its type |
-| `reference/reactive.md` | signals, memos, effects, scopes |
-| `reference/view.md` | `Mochi.view`, the cursor in it, the props of `m.code`, `m.loader`, `m.progress` |
-| `reference/window.md` | `Mochi.window` and its options, backdrop, dim |
-| `reference/animate.md` | `Mochi.animate`, easings |
-| `reference/picker.md` | `Mochi.picker` |
-| `reference/image.md` | images |
-| `reference/layout.md` | `Mochi.layout`, boxes of windows |
-| `reference/misc.md` | logging, `Mochi.list`, the palette and `Mochi.util` |
-| `reference/devkit.md` | the inspector, screenshots of a UI, and the stress test |
-| `reference/migration.md` | the breaking changes of each release, for code written against an older one |
+| `design.md` | how a UI should look and feel: styles, the palette, layout, keys, motion, screenshots and a checklist |
+| `recipes.md` | complete, tested patterns: the table above |
+| `example.lua` | a whole app in one file |
+| `api.md` | how each part is used, with examples, and the pitfalls of each |
+| `reference/` | generated from the code: every class, field and signature; `reference/README.md` lists the classes in each file |
+| `reference/migration.md` | the breaking changes of each release |

@@ -557,7 +557,7 @@ local TOPICS = {
 	{
 		file = "devkit",
 		title = "Devkit",
-		about = "Tools for working on mochi.nvim: the inspector, the stress test and the playground.",
+		about = "Tools for working on mochi.nvim: the inspector, a check of a UI without a screen, screenshots, the stress test and the playground.",
 		match = { "^mochi%.devkit", "^mochi%.playground" },
 	},
 	{
