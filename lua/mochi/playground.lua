@@ -7,6 +7,27 @@ local M = {
 	path = vim.fn.stdpath("data") .. "/mochi/lua/playground",
 }
 
+--- What a playground file starts with when it does not exist yet: the
+--- example of the README.
+local example = [[
+local m = require("mochi")
+
+local count = m.signal(0)
+
+Mochi.playground.preview:render(m.block({
+  padding = { 0, 1 },
+  m.block({ m.inline("Pressed "), m.inline(count, "Number"), m.inline(" times") }),
+  m.button({
+    "[ press me ]",
+    margin_top = 1,
+    style = "Special",
+    on_press = function()
+      count(count() + 1)
+    end,
+  }),
+}))
+]]
+
 --- Whether `file` is one of the playground's.
 ---@param file string
 local function in_playground(file)
@@ -35,7 +56,7 @@ end
 ---@field file? string file in the playground folder, `init.lua` by default
 
 --- Opens a file of the playground in a tab, with a preview below it, and runs
---- it. Saving a playground file runs it into the preview: switching to one
+--- it. A file that does not exist yet is made with the README's example in it. Saving a playground file runs it into the preview: switching to one
 --- only makes it the one `run` runs, so nothing runs before it is saved.
 ---@param opts? mochi.playground.opts
 function M.open(opts)
@@ -43,7 +64,11 @@ function M.open(opts)
 	M.file, M.shown = nil, nil
 
 	vim.fn.mkdir(M.path, "p")
-	vim.cmd.tabe(M.path .. "/" .. (opts.file or "init.lua"))
+	local path = M.path .. "/" .. (opts.file or "init.lua")
+	if not vim.uv.fs_stat(path) then
+		vim.fn.writefile(vim.split(example, "\n", { trimempty = true }), path)
+	end
+	vim.cmd.tabe(path)
 	vim.cmd.tcd(M.path)
 	local tab = vim.api.nvim_get_current_tabpage()
 

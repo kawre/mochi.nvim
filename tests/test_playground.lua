@@ -61,6 +61,22 @@ local function save(text)
 	]]):format(text))
 end
 
+T["a file that does not exist starts with the README's example"] = function()
+	run([[Mochi.playground.open()]])
+	local readme = table.concat(vim.fn.readfile("README.md"), "\n")
+	local example = readme:match("## 🧪 A taste of the API.-```lua\n(.-)\n```")
+	eq(child.lua_get("table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\\n')"), example)
+	eq(child.lua_get("preview()"), { " Pressed 0 times", "", " [ press me ]" })
+end
+
+T["a file that exists keeps what it has"] = function()
+	run([[
+		write("init.lua", "mine")
+		Mochi.playground.open()
+	]])
+	eq(child.lua_get("preview()"), { "mine" })
+end
+
 T["previews the file it opens"] = function()
 	run([[
 		write("a.lua", "from a")
