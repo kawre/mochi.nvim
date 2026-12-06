@@ -54,44 +54,47 @@ end
 --- Binds a key for as long as the calling component stays mounted.
 ---@param lhs string
 ---@param fn function
----@param opts? vim.keymap.set.Opts|{ mode?: string }
+---@param opts? vim.keymap.set.Opts|{ mode?: string|string[] }
 function M.use_key(lhs, fn, opts)
 	opts = vim.deepcopy(opts or {})
 	local mode = opts.mode or "n"
 	opts.mode = nil
 
+	local modes = type(mode) == "table" and mode or { mode }
 	local view = M.use_view()
 	local win = view.win
 
 	-- Components can overlap, such as pages during a slide, so the latest one wins
 	-- and the key goes back to the one before it when that unmounts, or to the
 	-- view's own press when it was a press key.
-	local id = mode .. " " .. lhs
-	local stack = view.key_stacks[id]
-	if not stack then
-		stack = {}
-		view.key_stacks[id] = stack
-		win:map(mode, lhs, function()
-			stack[#stack].fn()
-		end, opts)
-	end
+	for _, m in ipairs(modes) do
+		local id = m .. " " .. lhs
+		local stack = view.key_stacks[id]
+		if not stack then
+			stack = {}
+			view.key_stacks[id] = stack
+			win:map(m, lhs, function()
+				stack[#stack].fn()
+			end, opts)
+		end
 
-	local entry = { fn = fn, opts = opts }
-	table.insert(stack, entry)
+		local entry = { fn = fn, opts = opts }
+		table.insert(stack, entry)
 
-	reactive.on_cleanup(function()
-		for i, other in ipairs(stack) do
-			if other == entry then
-				table.remove(stack, i)
-				break
+		reactive.on_cleanup(function()
+			for i, other in ipairs(stack) do
+				if other == entry then
+					table.remove(stack, i)
+					break
+				end
 			end
-		end
 
-		if #stack == 0 then
-			view.key_stacks[id] = nil
-			win:unmap(mode, lhs)
-		end
-	end)
+			if #stack == 0 then
+				view.key_stacks[id] = nil
+				win:unmap(m, lhs)
+			end
+		end)
+	end
 end
 
 --- A number that animates towards the values written to it.
