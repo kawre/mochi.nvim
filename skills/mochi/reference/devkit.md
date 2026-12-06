@@ -25,6 +25,7 @@ function mochi.devkit.screenshot(opts: mochi.devkit.screenshot.opts)
 
 Runs a script in a child Neovim, the way a terminal shows it, and writes
 what its screen shows as a page, and as a PNG when a browser is installed.
+`m.image` images are on it too, over the cells they cover.
 
 ## mochi.devkit.screenshot.opts
 
