@@ -363,6 +363,33 @@ T["a label too long is cut before the suffix"] = function()
 	end
 end
 
+T["a suffix too long is cut without crushing the label or overflowing"] = function()
+	child.o.columns = 40
+	child.lua([[
+		local long_suffix = "A very long description that would otherwise crush the label and overflow the row"
+		p = Mochi.picker({
+			title = "Pick",
+			items = {
+				{ label = "cat", suffix = { { long_suffix, "Comment" } }, value = 1 },
+				{
+					label = "Extremely Long Package Name Beyond Half Width",
+					suffix = { { long_suffix, "Comment" } },
+					value = 2,
+				},
+			},
+			on_select = function() end,
+		})
+		reactive.flush()
+	]])
+	local win_width = child.lua_get("vim.api.nvim_win_get_width(p.list.win)")
+	local lines = child.lua_get("list_lines()")
+	eq(lines[1]:find("cat", 1, true) ~= nil, true)
+	eq(lines[1]:find("…", 1, true) ~= nil, true)
+	eq(child.fn.strdisplaywidth(lines[1]) <= win_width, true)
+	eq(lines[2]:find("Extremely", 1, true) ~= nil, true)
+	eq(child.fn.strdisplaywidth(lines[2]) <= win_width, true)
+end
+
 T["normal mode"] = new_set()
 
 T["normal mode"]["moves by a count, going round past the ends"] = function()

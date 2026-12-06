@@ -624,6 +624,14 @@ local function spans_of(spans)
 	end, spans)
 end
 
+local function spans_width(spans)
+	local total = 0
+	for _, span in ipairs(spans) do
+		total = total + vim.fn.strdisplaywidth(span[1])
+	end
+	return total
+end
+
 --- A row of a `mochi.picker.item`: its prefix, the label with what matched
 --- lit, and its suffix at the end.
 ---@param entry mochi.picker.entry
@@ -639,6 +647,30 @@ function M.row(entry, ctx)
 	end
 	vim.list_extend(label, M.highlight(item.label, positions))
 
+	local suffix
+	if item.suffix then
+		local suffix_max
+		if ctx.width and ctx.width > 0 then
+			-- Keep the label readable (at least its natural width or half the
+			-- row) while giving short suffixes their full width without
+			-- overflowing the row.
+			local left_reserve =
+				math.min(2 + spans_width(label), math.max(math.floor(ctx.width / 2), 1))
+			suffix_max = math.max(ctx.width - left_reserve - 2, 0)
+		end
+		if suffix_max == nil or suffix_max > 0 then
+			suffix = m.inline({
+				shrink = suffix_max and 0 or 1,
+				max_width = suffix_max,
+				overflow_x = "hidden",
+				text_overflow = "ellipsis",
+				margin_left = 1,
+				margin_right = 1,
+				spans_of(item.suffix),
+			})
+		end
+	end
+
 	return m.flex({
 		white_space = "nowrap",
 		justify = "between",
@@ -650,12 +682,7 @@ function M.row(entry, ctx)
 			m.inline(ctx.selected and "▌" or " ", "MochiPickerMarker"),
 			m.inline({ margin_left = 1, spans_of(label) }),
 		}),
-		item.suffix and m.inline({
-			shrink = 0,
-			margin_left = 1,
-			margin_right = 1,
-			spans_of(item.suffix),
-		}),
+		suffix,
 	})
 end
 

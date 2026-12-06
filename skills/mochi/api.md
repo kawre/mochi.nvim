@@ -68,8 +68,10 @@ m.block({
 - `value` is a signal for an input you control, or a string to start from;
   `default_value` starts it without one. `on_change(value)` follows each edit.
 - `on_submit(value)` runs on `<CR>`, `on_cancel(value)` on `<Esc>` or
-  `<C-c>`. `esc = "blur"` makes one `<Esc>` leave the input. By default it
-  goes to Normal mode inside it first.
+  `<C-c>`. `on_submit` does not blur the input on its own — call
+  `handle.blur()` inside it when `<CR>` should return to normal navigation.
+  `esc = "blur"` makes one `<Esc>` leave the input; by default it goes to
+  Normal mode inside it first.
 - `placeholder`, `mask = true` for a password, `max_length`, `disabled`, and
   `white_space = "pre-wrap"` for several lines (`<C-CR>` submits there).
 - `focus_style`, `focus_border_style`, `placeholder_style`, `disabled_style`
