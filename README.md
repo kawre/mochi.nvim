@@ -220,9 +220,9 @@ it.
 
 ## 🧪 A taste of the API
 
-Run `:Mochi playground`. It opens a file with a preview below it. Paste this
-in and save, and the preview shows a counter with a button. Save again after
-every change to see it:
+Run `:Mochi playground`. It opens a file with a preview below it, and the
+first time the file starts with this example: a counter with a button. Save
+after every change to see it:
 
 ```lua
 local m = require("mochi")
