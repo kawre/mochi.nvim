@@ -16,91 +16,29 @@ a buffer. Signals update only the parts that read them.
 
 ## Before you build
 
-### 1. Check that `mochi.nvim` is installed
+Three checks, in the user's Neovim config (`vim.fn.stdpath("config")`, usually
+`~/.config/nvim`: `init.lua` and `lua/plugins/`). Read the files; do not start
+Neovim against the config yet, as `lazy.nvim` can clone missing specs and
+write `lazy-lock.json`. With no config there (no `init.lua` or `init.vim`), or
+inside a plugin repository, skip 1 and 3 and test with `-u NONE` as
+**Verify** shows. `setup.md` has the details of each step.
 
-Before writing a UI, inspect the user's Neovim config files first
-(`vim.fn.stdpath("config")`, usually `~/.config/nvim` — check `init.lua` and
-`lua/plugins/`). Do this **before** running a headless Neovim command, because
-starting Neovim against a `lazy.nvim` config can auto-clone missing specs and
-write `lazy-lock.json`.
+1. **Is `mochi.nvim` installed?** If not, say so, offer to add it with the
+   plugin manager the config uses (lazy.nvim: `{ "kawre/mochi.nvim", version = "*" }`),
+   and **wait for a yes before installing or writing UI code**. Once it is in,
+   check that the plugin and its engine load (`setup.md`).
+2. **Where do the files go?** A UI for the user's own Neovim goes in
+   `<config>/lua/ui/<name>.lua` with a command or key to open it, even when
+   asked from another repository; in a plugin, under `lua/<plugin>/ui/`. Never
+   into an unrelated project.
+3. **Does a plugin already do this?** A dashboard (`alpha-nvim`,
+   `snacks.nvim`'s `dashboard`), a git UI, a file explorer, a picker. If one
+   overlaps, **name the plugin and the feature, and ask whether to turn it off
+   or keep both; wait for the answer.** Never uninstall anything yourself. If
+   nothing overlaps, say nothing about it.
 
-If `mochi.nvim` is **not** in their config:
-
-- Tell the user it is missing, offer to add it using whichever plugin manager
-  their config already uses, and **wait for confirmation before installing or
-  writing UI code**:
-  - **lazy.nvim**: `{ "kawre/mochi.nvim", version = "*" }` (lazy.nvim runs
-    `build.lua` automatically to download the release engine).
-  - **vim.pack (Neovim 0.12+)**: add a `PackChanged` autocmd that runs
-    `vim.system({ "nvim", "-l", "build.lua" }, { cwd = ev.data.path }):wait()`
-    when `ev.data.spec.name == "mochi.nvim"` and `ev.data.kind ~= "delete"`,
-    before `vim.pack.add({ { src = "https://github.com/kawre/mochi.nvim", version = vim.version.range("*") } })`.
-  - **Other plugin managers**: add `kawre/mochi.nvim` and run
-    `nvim -l build.lua` in the plugin directory.
-
-Once `mochi.nvim` is configured, verify that both the plugin and its native
-engine load (without `-u NONE`, so plugins load):
-
-```sh
-nvim --headless -c 'lua local ok, err = pcall(function() require("mochi"); require("mochi.core") end); print(ok and "OK" or err)' -c q
-```
-
-If `mochi` loads but `mochi.core` fails, the native engine has not been
-fetched or built yet: tell the user to run `nvim -l build.lua` in the plugin
-directory (or `:Lazy build mochi.nvim`) and check with `:checkhealth mochi`.
-
-### 2. Decide where the UI files go
-
-Do not drop Neovim UI files into an unrelated project's working directory. Pick
-the directory from what the user is building:
-
-- **Personal Neovim UI** (dashboard, git/docker TUI, menu, launcher — even when
-  invoked from another repo): place the module in `<config>/lua/ui/<name>.lua`
-  (where `<config>` is `vim.fn.stdpath("config")`, usually `~/.config/nvim`;
-  follow an existing namespace like `lua/custom/` if the config already uses
-  one). Register a user command or keymap in `<config>/plugin/<name>.lua`
-  (auto-loaded by Neovim) or in the config's existing keymaps/lazy spec so the
-  user can open it right away.
-- **Neovim plugin repo** (the workspace is a plugin with `lua/<plugin>/`): place
-  UI modules under `lua/<plugin>/ui/<name>.lua` (matching the repo's layout)
-  and wire commands where the plugin defines them.
-- **One-off prototype** (only when the user explicitly asks for a standalone
-  script): write it where requested and show `:luafile <path>` to run it.
-
-### 3. Check for a plugin that already does this
-
-Before writing code, look in the same config files for a plugin that already
-does what the user asked for, such as a dashboard, a git or file UI, a picker,
-a statusline or notifications. Do not run Neovim to find out. Some examples:
-
-- A start screen or dashboard: `alpha-nvim`, `dashboard-nvim`, `mini.starter`,
-  `vim-startify`, or the `dashboard` of `snacks.nvim`.
-- A git UI: `neogit`, `lazygit.nvim`, `vim-fugitive`, `diffview.nvim`.
-- A file explorer: `neo-tree.nvim`, `nvim-tree.lua`, `oil.nvim`, `mini.files`.
-- A picker or launcher: `telescope.nvim`, `fzf-lua`, `mini.pick`, or the
-  `picker` of `snacks.nvim`.
-
-These are examples, not a list to match against: judge by what the plugin does.
-Some plugins bundle several features, such as `snacks.nvim`. Look at which of
-them the config turns on, and name the feature, not only the plugin.
-
-If one overlaps, **tell the user which plugin and which feature, and ask
-whether they want to disable it. Wait for the answer before writing UI code
-or changing their config.** Two things that both open on `VimEnter`, or both
-bind the same key, fight, and the user may not know why. Offer the choices:
-
-- **Disable only the overlapping feature**, for example turn off `dashboard` in
-  the options of `snacks.nvim`, or set `enabled = false` on the spec of a plugin
-  the user no longer needs. Keep the plugin in their config, so undoing it is
-  one line.
-- **Keep both**, and tell them what to change so they do not collide, such as a
-  different key, or a command to open yours.
-
-Never uninstall a plugin or delete its config on your own. After they answer,
-say exactly what you changed and how to undo it. If the user already asked to
-replace or disable it, do that and say so; there is nothing to ask. If nothing
-overlaps, carry on without mentioning it. Ask this together with the question
-about installing `mochi.nvim` when both apply, so the user is asked once.
+Ask everything you need in one question: installing mochi, an overlapping
+plugin, and the style (*Design it*).
 
 ## Mental model
 
@@ -144,6 +82,12 @@ view:render(m.block({
 
 ## Design it
 
+Before the first screen, agree on a style with the user: `design.md` section 0
+offers five (Calm, Framed, Native, Bold, Vivid) with one line each. Ask once, with
+any other question you have before building, unless they already described
+the look or said not to ask; without someone to ask, pick the one that fits
+and say which.
+
 Before you design a screen, read `design.md`: how to make a UI functional and
 striking rather than pale. It starts every UI from the `Mochi*` groups,
 a palette mixed from the colorscheme (several background shades, one accent, a
@@ -152,11 +96,12 @@ visible state and motion, with a checklist to finish with. It has no code to
 copy, on purpose: design each screen for what the user asked for. Groups such as `Title` and `Comment` alone give flat text on one
 background.
 
-Look at what you built, not only at its text: `Mochi.devkit.screenshot`
-writes a PNG of the UI as Neovim draws it. Always take and inspect the PNG
-yourself before finishing (even in autonomous runs or when told not to ask);
-also show it to the user when the first screen stands and ask whether it is
-going the right way unless they said not to ask. `design.md` says when and how.
+Iterate on layout and interactions with the headless text check script first.
+Once the screen stands, use `Mochi.devkit.screenshot` as a final visual check
+(1–3 key PNGs, not every tab or intermediate tweak) and inspect them yourself
+before finishing (even in autonomous runs or when told not to ask); also show
+the PNG to the user when the first screen stands and ask whether it is going
+the right way unless they said not to ask. `design.md` says when and how.
 
 ## Start from a recipe
 
@@ -412,70 +357,35 @@ end)
 
 ## Verify and inspect your UI
 
-Always test and visually inspect a UI after writing or editing it — do not
-hand back code you have not rendered. Because mochi.nvim draws into real
-Neovim buffers, you can inspect the exact rendered frame, highlights and key
-interactions headlessly:
+Never hand back a UI you have not rendered. Every view draws into a real
+buffer, so a headless check script sees the exact frame, its highlights and
+what keys do. Run it against the user's config, so plugins load:
+`nvim --headless -c 'luafile /tmp/check_ui.lua' -c 'qa!'` (in a plugin repo
+without a config: `-u NONE --cmd 'set rtp+=.'`; never `nvim -l`). The recipe
+*Check a UI without looking at it* has the whole script, and what headless
+Neovim does differently (keys that do not move `snap`, Insert mode that comes
+late, resizes).
 
-```sh
-# Against the user's Neovim config (loads lazy.nvim / vim.pack and lua/ui/*):
-nvim --headless -c 'luafile /tmp/check_ui.lua' -c 'qa!'
-```
+1. **Size the screen:** `vim.o.columns, vim.o.lines = 100, 30`, and `80, 24`.
+2. **Print every view:** `require("mochi.reactive").flush()`, then each line of
+   each view in `Mochi.views`. Read it for borders, alignment, spacing and
+   truncation.
+3. **Catch clipping:** more lines than the window has rows, or a line wider
+   than it (`vim.fn.strdisplaywidth`).
+4. **Check highlights:** `view:highlights()` gives
+   `{ id, row, col, { end_col, hl_group } }` (0-based).
+5. **Drive it:** keys with `nvim_feedkeys(..., "tx", false)`, one at a time,
+   then flush and print again; clicks with `view:click({ line, wincol }, "single")`.
+6. **Check cleanup:** after the close key, no `Mochi.views` left,
+   `Mochi.animate.count() == 0`, no timers.
+7. **Look at it once it works:**
+   `require("mochi"); Mochi.devkit.screenshot({ script = ..., png = true, columns = 120, lines = 38, wait = 500 })`
+   writes a PNG; open it and check it against `design.md`'s list, even with no
+   one to show it to. One to three views (the main screen, `80x24`, a popup),
+   not every tweak. Its child Neovim has none of the user's data under
+   `-u NONE`, so have the script open the UI with a fixed sample.
 
-Do not pass `nvim -l` or `-u NONE` when testing a UI in the user's config, as
-those skip plugins. (Inside a plugin repo without user config, use
-`nvim --headless -u NONE --cmd 'set rtp+=.' -c 'luafile /tmp/check_ui.lua' -c 'qa!'`.)
-
-In the check script (see the full helper in `recipes.md`, last recipe):
-
-1. **Size the screen first:** set `vim.o.columns, vim.o.lines = 100, 30` before
-   opening the UI (and check a smaller size like `80, 24` for full-screen apps).
-2. **Dump every open view line by line:** call `require("mochi.reactive").flush()`,
-   loop over `for view in pairs(Mochi.views)`, and print `w x h` plus every
-   line of `vim.api.nvim_buf_get_lines(view.win.buf, 0, -1, false)`. Read the
-   printed frame to check borders, alignment, padding, spacing and truncation.
-3. **Catch clipping and overflow:** check `#lines > h` (rows cut off at the
-   bottom) and `vim.fn.strdisplaywidth(line) > w` (lines overflowing right).
-4. **Inspect highlights:** read `view:highlights()` — each entry is
-   `{ id, row, col, { end_col, hl_group } }` (0-based) — and check that
-   selection (`Visual`), titles, borders and status styles land on the right
-   text.
-5. **Drive interactions:** send keys with
-   `vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("j<CR>", true, false, true), "tx", false)`,
-   flush and dump again. Use `vim.wait(ms, function() return false end)` to
-   check timers, toasts or animations. In headless `-c 'luafile ...'` scripts:
-   - `nvim_feedkeys` does not fire `CursorMoved`, so test `snap = true` and
-     `on_hover` with `vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })`
-     (or `view:snap_cursor()` for `snap` alone), and test clicks with
-     `view:click({ line = row, wincol = col }, "single" | "double")` (1-based
-     `line` and `wincol`, as `getmousepos()` returns).
-   - `handle.focus({ insert = true })` on an `m.input` schedules `:startinsert`
-     for when Neovim returns to the input loop, so an immediate `nvim_feedkeys`
-     from Lua will not be in Insert mode yet: trigger focus through a mapped
-     key (e.g. `nvim_feedkeys("/hello<Esc>", "tx", false)`) or send `"i"` before
-     the typed text. Similarly, `Mochi.picker({ esc = "close" })` closes on
-     `InsertLeave`, which `nvim_feedkeys(..., "tx", false)` fires at the end of
-     the call; use default `esc = "normal"` or drive picker keys in the same
-     `nvim_feedkeys` sequence (a second `nvim_feedkeys` call against an
-     already-open picker starts in Normal mode, so prefix `"i"` to type).
-   - To test live resizes headlessly, change `vim.o.columns, vim.o.lines`, fire
-     `vim.api.nvim_exec_autocmds("VimResized", {})` so `Mochi.window` resizes
-     the float and the view lays out for it, then flush. Consecutive
-     `VimResized` events are throttled by `Mochi.view.RESIZE_MS` (40ms), so
-     wait ~60ms before asserting a second resize in the same script.
-6. **Verify cleanup:** send the close key (such as `q`), then check that no
-   `Mochi.views` remain open, `Mochi.animate.count() == 0`, and no `vim.uv`
-   timers leaked.
-7. **Take a screenshot and inspect the PNG:** text dumps catch clipping and
-   overflow, not contrast, surface hierarchy, or color clashes (for example
-   overlapping `m.canvas` colors). Run `Mochi.devkit.screenshot({ script = ...,
-   out = ..., png = true, columns = 120, lines = 38, wait = 500 })` (pass
-   `args = { "-u", "NONE", "--cmd", "set rtp+=." }` in a plugin repo without
-   user config), open the generated PNG, and check it against `design.md`'s
-   checklist — do this even when running autonomously without asking the user.
-
-For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
-`Mochi.devkit.inspect()`) opens the live element tree and box model inspector.
+In a live Neovim, `:Mochi inspect` shows the element tree and box model.
 
 ## Pitfalls
 
@@ -502,11 +412,8 @@ For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
   `view:render()` again for every change.
 - **A view's window is drawn in `NormalFloat`**, through `MochiNormal`, even
   when it is a split.
-- **The engine must be in place.** `nvim -l build.lua` in the plugin
-  directory downloads the release engine (or builds it with
-  `cargo build --release` when there is no release). `:checkhealth mochi`
-  reports whether it loads.
-- Neovim 0.10 or newer.
+- **The engine must be in place** (Neovim 0.10+): `:checkhealth mochi` says
+  whether it loads, and `setup.md` how to get it.
 - **Closing a window does not stop its view.** Timers and `m.on_cleanup`
   callbacks keep running, and `view:unmount()` alone leaves the view registered
   in `Mochi.views`: call `view:destroy()`, then `win:close()`. `Mochi.window`
@@ -520,6 +427,10 @@ For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
   nested layout (such as a card in a two-column flex row or a `"1fr"` grid
   column), give the card `min_width = 0` (or `overflow_x = "hidden"`) too:
   without it, a long line widens its column and the columns come out unequal.
+- **Text at both ends of a row** (a title on the left, a clock on the right):
+  `m.flex({ justify = "between", m.block({ title, white_space = "nowrap", overflow_x = "hidden", text_overflow = "ellipsis", grow = 1, basis = 0 }), m.block({ clock, white_space = "nowrap" }) })`.
+  Without `nowrap`, two blocks side by side wrap each other's text. To push a
+  single line to the right, put it in `m.flex({ justify = "end", ... })`.
 - **Vertical margins collapse, as in CSS.** A first child's `margin_top`
   passes through a parent with no top padding or border, so in a root with
   `height = view:rows()` it pushes the whole root down: the buffer gets one
@@ -562,6 +473,7 @@ with its full signature. Read only the file for what you are working on;
 | `recipes.md` | complete, tested patterns for the UIs asked for most |
 | `design.md` | how a UI should look and feel: the palette, layout, motion and a checklist |
 | `example.lua` | a whole app in one file |
+| `setup.md` | installing mochi, checking it loads, where files go, plugins that overlap |
 | `reference/elements.md` | `require("mochi")`, element constructors, every prop and its type |
 | `reference/reactive.md` | signals, memos, effects, scopes |
 | `reference/view.md` | `Mochi.view`, the cursor in it, the props of `m.code`, `m.loader`, `m.progress` |
