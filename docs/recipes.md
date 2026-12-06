@@ -9,7 +9,7 @@ say. The common patterns come first, and the ones with a trap, which cost time
 the first time, follow. For a whole app in one file, read `skills/mochi/example.lua`.
 
 Contents: full-screen app · card with a title · list moved with keys ·
-buttons focused with keys · toast · live data from a timer · pages that slide ·
+buttons focused with keys · a list with a details panel · toast · live data from a timer · pages that slide ·
 one line that ends in an ellipsis · border that lights up · popup over a
 dimmed screen · animated progress bar · footer pinned to the bottom ·
 a start screen centered in the window · a picker to find a file ·
@@ -194,6 +194,106 @@ end)
 win:map("n", "<CR>", function()
   open(focus())
 end)
+```
+
+## A list with a details panel
+
+The list on the left, what the selected row holds on the right: the shape of
+a git log, a list of containers or of tests. The rows are buttons in a `snap`
+view, so `j`, `k`, a click and `<CR>` come with it. Each row's `on_hover`
+writes the selection to one signal, the rows and the panel read it, and moving
+the cursor shows the next row's details. `<CR>` presses the row under the
+cursor. When the details cost a command to get, load them in `on_press`
+instead, as *Live data from a command* does, and show a loader meanwhile.
+
+```lua
+local m = require("mochi")
+
+local commits = {
+  { hash = "9606e64", subject = "fix(ci): keep pull_request_target for forks", when = "2 hours ago", files = { "M .github/workflows/labels.yml" } },
+  { hash = "c07b4f9", subject = "fix(ci): label pull requests on pull_request", when = "3 hours ago", files = { "M .github/workflows/labels.yml" } },
+  { hash = "c077430", subject = "docs: contributing guide and pull request template", when = "yesterday", files = { "A CONTRIBUTING.md", "A .github/pull_request_template.md" } },
+}
+local selected = m.signal(1)
+
+local win = Mochi.window({ width = 90, height = 7, border = "rounded", title = " git log ", enter = true })
+-- `snap` keeps the cursor on the rows and hovers the first one on open.
+local view = Mochi.view(win, { hide_cursor = true, snap = true })
+
+local function Row(i, c)
+  local function on()
+    return selected() == i
+  end
+  return m.button({
+    width = "full",
+    on_hover = function(hovered)
+      if hovered then
+        selected(i)
+      end
+    end,
+    on_press = function()
+      vim.notify("checkout " .. c.hash)
+    end,
+    style = function()
+      return on() and "MochiSelected" or nil
+    end,
+    m.flex({
+      gap = 1,
+      m.inline({
+        function()
+          return on() and "▎" or " "
+        end,
+        style = function()
+          return on() and "MochiSelectedBar" or nil
+        end,
+      }),
+      m.inline(c.hash, "MochiAccent"),
+      -- The subject takes the rest of the row and ends in "…" when it is long.
+      m.block({
+        c.subject,
+        grow = 1,
+        basis = 0,
+        white_space = "nowrap",
+        overflow_x = "hidden",
+        text_overflow = "…",
+      }),
+      m.inline(c.when .. " ", "MochiMuted"),
+    }),
+  })
+end
+
+local rows = {}
+for i, c in ipairs(commits) do
+  rows[i] = Row(i, c)
+end
+
+-- The panel reads the selection: only it lays out again when the row changes.
+local function Details()
+  return function()
+    local c = commits[selected()]
+    local out = {
+      m.block(c.subject, "MochiStrong"),
+      m.block(c.hash .. " · " .. c.when, "MochiMuted"),
+      m.newl(),
+    }
+    for _, file in ipairs(c.files) do
+      out[#out + 1] = m.block({ file, white_space = "nowrap", overflow_x = "hidden", text_overflow = "…" })
+    end
+    return out
+  end
+end
+
+view:render(m.grid({
+  columns = { "3fr", "2fr" },
+  gap = { 0, 2 },
+  -- `overflow_x = "hidden"` keeps a long subject from widening its column.
+  m.block({ overflow_x = "hidden", rows }),
+  m.block({ overflow_x = "hidden", Details() }),
+}))
+
+win:on("WinClosed", function()
+  view:destroy()
+end, { win = true })
 ```
 
 ## Toast
@@ -1276,66 +1376,29 @@ Mochi.view(win):render(m.block({
 
 ## Check a UI without looking at it
 
-You cannot see the screen, but every view draws into a Neovim buffer: set a
-realistic terminal size, render, `flush`, and print every open view in
-`Mochi.views` line by line along with overflow checks and `view:highlights()`.
-Then feed real keys with `nvim_feedkeys` and inspect again to verify state
-changes, popups and cleanup.
+You cannot see the screen, but every view draws into a Neovim buffer.
+`Mochi.devkit.check()` reads it for you: `dump()` prints every open view line
+by line, with its size, a warning for lines past its last row or right edge,
+and the text under each highlight; `feed(keys)` types keys and applies the
+updates; `leaks()` says what is still running once the UI has closed. Set a
+realistic terminal size, open the UI, dump, feed keys, dump again.
 
 Run it against the user's Neovim config with
 `nvim --headless -c 'luafile check.lua' -c 'qa!'` (or with
-`-u NONE --cmd 'set rtp+=.'` inside the plugin's own folder).
-
-Headless Neovim differs from a terminal in a few ways the script has to allow
-for:
-
-- **`nvim_feedkeys` fires no `CursorMoved`,** and `snap` only moves the cursor
-  onto a button on `CursorMoved`: `nvim_feedkeys("jjj")` lands three rows down,
-  button or not. Send one key at a time and fire
-  `vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })` after
-  each, which also runs `on_hover` (or `view:snap_cursor()` for `snap` alone).
-  Clicks are `view:click({ line = row, wincol = col }, "single" | "double")`,
-  1-based, as `getmousepos()` gives them.
-- **Insert mode comes late.** `handle.focus({ insert = true })` on an `m.input`
-  starts Insert mode when Neovim next waits for input, so keys sent at once
-  from Lua are not typed yet: focus it with a key (`"/hello<Esc>"` in one
-  `nvim_feedkeys`) or send `i` first. A `Mochi.picker({ esc = "close" })`
-  closes on the `InsertLeave` that ends each `nvim_feedkeys` call: keep the
-  default `esc = "normal"`, or send the picker's keys in one call; a second
-  call starts in Normal mode, so begin it with `i`.
-- **Resizes:** set `vim.o.columns, vim.o.lines`, fire
-  `vim.api.nvim_exec_autocmds("VimResized", {})` and flush. Resizes are
-  handled at most every `Mochi.view.RESIZE_MS` (40 ms), so wait about 60 ms
-  before checking a second one.
-- **Timers and animations** need time: `vim.wait(ms, function() return false end)`.
+`-u NONE --cmd 'set rtp+=.'` inside the plugin's own folder). A module that
+is not under a `lua/` folder on the runtimepath loads with `dofile(path)`,
+not `require`.
 
 ```lua
 local m = require("mochi")
-local reactive = require("mochi.reactive")
+local check = Mochi.devkit.check()
 
 vim.o.columns, vim.o.lines = 100, 30
+check.track_timers() -- before the UI opens, so leaks() counts its timers
 
--- The timers made from here on, to check that closing the UI stops them.
--- (`vim.uv.walk` would find them too, but it crashes Neovim 0.10.)
-local timers = {}
-local new_timer = vim.uv.new_timer
-vim.uv.new_timer = function(...)
-  local timer = new_timer(...)
-  timers[#timers + 1] = timer
-  return timer
-end
-local function uv_timers()
-  local n = 0
-  for _, timer in ipairs(timers) do
-    if not timer:is_closing() then
-      n = n + 1
-    end
-  end
-  return n
-end
-
+-- The UI under test. A real script opens the user's module instead:
+-- `require("ui.git_log").open()`, or `dofile(path).open()`.
 local count = m.signal(0)
-
 local win = Mochi.window({ position = "float", width = 30, height = 5, border = "rounded", enter = true })
 local view = Mochi.view(win)
 view:render(m.block({
@@ -1352,44 +1415,46 @@ view:render(m.block({
 win:map("n", "+", function()
   count(count() + 1)
 end)
+win:map("n", "q", function()
+  view:destroy()
+  win:close()
+end)
 
-local function inspect(label)
-  reactive.flush()
-  print(string.format("=== %s (anim=%d, timers=%d) ===", label, Mochi.animate.count(), uv_timers()))
-  for v in pairs(Mochi.views) do
-    local w, buf = v.win.win, v.win.buf
-    if w and vim.api.nvim_win_is_valid(w) then
-      local cols, rows = vim.api.nvim_win_get_width(w), vim.api.nvim_win_get_height(w)
-      local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
-      print(string.format("-- view %dx%d (%d lines, %d highlights) --", cols, rows, #lines, #v:highlights()))
-      if #lines > rows then
-        print("WARN: clipped vertically (" .. #lines .. " > " .. rows .. ")")
-      end
-      for i, line in ipairs(lines) do
-        local dw = vim.api.nvim_win_call(w, function()
-          return vim.fn.strdisplaywidth(line)
-        end)
-        local flag = dw > cols and ("  <-- OVERFLOW (" .. dw .. " > " .. cols .. ")") or ""
-        print(string.format("%2d | %s%s", i, line, flag))
-      end
-      for _, mark in ipairs(v:highlights()) do
-        local line = lines[mark[2] + 1] or ""
-        local text = vim.trim(line:sub(mark[3] + 1, mark[4].end_col))
-        if text ~= "" then
-          print(string.format("   hl %-14s %q", mark[4].hl_group, text))
-        end
-      end
-    end
-  end
-end
+check.dump({ label = "initial" })
+check.feed("+++")
+check.dump({ label = "after +++" })
 
-inspect("initial")
-vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("+++", true, false, true), "tx", false)
-inspect("after +++")
--- After closing the UI (e.g. feeding "q"), wait 30 ms if it used animations
--- and assert next(Mochi.views) == nil, Mochi.animate.count() == 0, and
--- uv_timers() == 0.
+-- Close it, and nothing may be left running. Wait a frame first when the UI
+-- used `m.loader` or `m.animated`: their clock stops on its next tick.
+check.feed("q")
+vim.wait(30, function()
+  return false
+end)
+local left = check.leaks()
+assert(left.views == 0 and left.animations == 0 and left.timers == 0, vim.inspect(left))
 ```
+
+Headless Neovim differs from a terminal in a few ways the script has to allow
+for:
+
+- **Keys fire no `CursorMoved`,** and `snap` only moves the cursor onto a
+  button on `CursorMoved`. `feed` fires one after its keys, which also runs
+  `on_hover`, but only once: `feed("j")` three times, not `feed("jjj")`, which
+  lands three rows down, button or not. Clicks are
+  `view:click({ line = row, wincol = col }, "single" | "double")`, 1-based, as
+  `getmousepos()` gives them.
+- **Insert mode comes late, and each `feed` ends it.** `handle.focus({ insert = true })`
+  on an `m.input` starts Insert mode when Neovim next waits for input, so keys
+  sent at once from Lua are not typed yet: focus it with a key and type in the
+  same call (`feed("/hello<Esc>")`), or send `i` first in it. A
+  `Mochi.picker({ esc = "close" })` closes on the `InsertLeave` that ends each
+  call: keep the default `esc = "normal"`, or send the picker's keys in one
+  call; a second call starts in Normal mode, so begin it with `i`.
+- **Resizes:** set `vim.o.columns, vim.o.lines`, fire
+  `vim.api.nvim_exec_autocmds("VimResized", {})` and dump. Resizes are
+  handled at most every `Mochi.view.RESIZE_MS` (40 ms), so wait about 60 ms
+  before checking a second one.
+- **Timers and animations** need time: `vim.wait(ms, function() return false end)`.
 
 A mistake in a prop, such as an invalid `display` value, stops
 `view:render` with an error and a traceback, so a script that reaches the dump

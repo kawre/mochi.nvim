@@ -27,4 +27,13 @@ function M.screenshot(opts)
 	return require("mochi.devkit.screenshot")(opts)
 end
 
+--- Checks a UI without a screen, in a headless script: `dump()` prints every
+--- open view as text with what is cut off and highlighted, `feed(keys)` types
+--- into it, `leaks()` says what is left running, and `track_timers()` counts
+--- timers for it.
+---@return mochi.devkit.check
+function M.check()
+	return require("mochi.devkit.check") --[[@as mochi.devkit.check]]
+end
+
 return M

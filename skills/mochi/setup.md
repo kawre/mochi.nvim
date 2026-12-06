@@ -6,8 +6,7 @@ go, and which plugins may already do what the user asked for.
 
 ## Install mochi.nvim
 
-Offer to add it with the plugin manager the config already uses, and wait for
-the user's yes before changing their config:
+With each plugin manager:
 
 - **lazy.nvim**: `{ "kawre/mochi.nvim", version = "*" }`. lazy.nvim runs
   `build.lua` by itself, which downloads the release engine.
@@ -35,7 +34,7 @@ the user to run `nvim -l build.lua` in the plugin's folder (or
 
 ## Where the files go
 
-Never into an unrelated project the agent happens to be working in:
+By what the user is building:
 
 - **A UI for the user's own Neovim** (a dashboard, a git or docker UI, a menu,
   a launcher), even when asked from another repository: the module in
@@ -52,8 +51,7 @@ Never into an unrelated project the agent happens to be working in:
 
 ## Plugins that may already do it
 
-Look in the config, without starting Neovim, for a plugin that does what the
-user asked for. Some examples, not a list to match: judge by what it does.
+Some examples, not a list to match: judge by what it does.
 
 - A start screen or dashboard: `alpha-nvim`, `dashboard-nvim`, `mini.starter`,
   `vim-startify`, or the `dashboard` of `snacks.nvim`.
@@ -72,5 +70,4 @@ both open on `VimEnter`, or bind the same key, fight. Offer the user:
 - **Keep both**, with what to change so they do not collide, such as another
   key, or a command to open yours.
 
-Never uninstall a plugin or delete its config yourself. Afterwards, say exactly
-what you changed and how to undo it.
+Afterwards, say exactly what you changed and how to undo it.

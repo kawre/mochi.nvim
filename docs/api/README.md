@@ -23,7 +23,7 @@ signatures and types, from the LuaCATS annotations in `lua/`.
   Classes: `mochi.layout`, `mochi.layout.box`, `mochi.layout.config`, `mochi.layout.widget`, `mochi.layout.window`
 - [misc.md](misc.md): Logging, lists with methods, colors from the colorscheme, and utilities.
   Classes: `mochi.list`, `mochi.logger`, `mochi.palette`, `mochi.palette.opts`, `mochi.util`
-- [devkit.md](devkit.md): Tools for working on mochi.nvim: the inspector, the stress test and the playground.
-  Classes: `mochi.devkit`, `mochi.devkit.screenshot.opts`, `mochi.devkit.screenshot.result`, `mochi.playground`, `mochi.playground.opts`
+- [devkit.md](devkit.md): Tools for working on mochi.nvim: the inspector, a check of a UI without a screen, screenshots, the stress test and the playground.
+  Classes: `mochi.devkit`, `mochi.devkit.check`, `mochi.devkit.check.dump_opts`, `mochi.devkit.check.leaks`, `mochi.devkit.screenshot.opts`, `mochi.devkit.screenshot.result`, `mochi.playground`, `mochi.playground.opts`
 - [internals.md](internals.md): What the view, the engine and the object system use inside. Plugins built on mochi.nvim do not need these.
   Classes: `mochi.animation`, `mochi.cmd`, `mochi.config`, `mochi.core`, `mochi.core.children`, `mochi.core.engine`, `mochi.core.node`, `mochi.devkit.part`, `mochi.devkit.stress.timer`, `mochi.devkit.tree`, `mochi.devkit.tree.option`, `mochi.element`, `mochi.element.typeof`, `mochi.factory`, `mochi.factory.element`, `mochi.factory.element.new`, `mochi.input.cluster`, `mochi.object`, `mochi.picker.found`, `mochi.reactive.computation`, `mochi.reactive.owner`, `mochi.view.border_preset`, `mochi.view.canvas`, `mochi.view.commands`, `mochi.view.components`, `mochi.view.fixed`, `mochi.view.hl`, `mochi.view.image`, `mochi.view.input`, `mochi.view.input.instance`, `mochi.view.loader_def`, `mochi.view.motion`, `mochi.view.motion.prop`, `mochi.view.mount`, `mochi.view.presence`, `mochi.view.protocol`, `mochi.view.stats`, `mochi.window.Dim`

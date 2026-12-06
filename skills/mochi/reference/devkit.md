@@ -2,11 +2,23 @@
 
 # Devkit
 
-Tools for working on mochi.nvim: the inspector, the stress test and the playground.
+Tools for working on mochi.nvim: the inspector, a check of a UI without a screen, screenshots, the stress test and the playground.
 
 ## mochi.devkit
 
 Source: `lua/mochi/devkit/init.lua`
+
+### mochi.devkit.check()
+
+```lua
+function mochi.devkit.check()
+  -> mochi.devkit.check
+```
+
+Checks a UI without a screen, in a headless script: `dump()` prints every
+open view as text with what is cut off and highlighted, `feed(keys)` types
+into it, `leaks()` says what is left running, and `track_timers()` counts
+timers for it.
 
 ### mochi.devkit.inspect()
 
@@ -26,6 +38,77 @@ function mochi.devkit.screenshot(opts: mochi.devkit.screenshot.opts)
 Runs a script in a child Neovim, the way a terminal shows it, and writes
 what its screen shows as a page, and as a PNG when a browser is installed.
 `m.image` images are on it too, over the cells they cover.
+
+## mochi.devkit.check
+
+Source: `lua/mochi/devkit/check.lua`
+
+### mochi.devkit.check.dump()
+
+```lua
+function mochi.devkit.check.dump(opts?: mochi.devkit.check.dump_opts)
+  -> lines: string[]
+```
+
+Every open view as text, after applying pending updates: its size, each
+line numbered, a warning for lines past its last row or its right edge,
+and the text under each highlight. Read it for borders, alignment,
+spacing and truncation.
+
+### mochi.devkit.check.feed()
+
+```lua
+function mochi.devkit.check.feed(keys: string)
+```
+
+Types keys as the user would (`"j"`, `"<CR>"`, `"q"`), runs what they
+map to, and applies the updates. Keys sent from a script fire no
+`CursorMoved`, so it fires one after them, which moves `snap` onto a
+button and runs `on_hover`: once, at the end, so move a `snap` cursor one
+key a call (`feed("j")`, not `feed("jjj")`). Text for an `m.input` goes in
+one call with the key that starts Insert mode (`feed("ihello<Esc>")`):
+each call ends Insert mode.
+
+### mochi.devkit.check.leaks()
+
+```lua
+function mochi.devkit.check.leaks()
+  -> mochi.devkit.check.leaks
+```
+
+What is still running: views, animations and, after `track_timers()`,
+timers. All are 0 once a UI has closed cleanly; a UI with `m.loader` or
+`m.animated` needs one frame (`vim.wait(30, function() return false end)`)
+for its clock to stop.
+
+### mochi.devkit.check.track_timers()
+
+```lua
+function mochi.devkit.check.track_timers()
+```
+
+From now on, counts the `vim.uv` timers made, so `leaks()` can say which
+were not closed. Call it before the UI opens.
+
+## mochi.devkit.check.dump_opts
+
+Source: `lua/mochi/devkit/check.lua`
+
+Fields:
+
+- `highlights`: `boolean?` - list the text under each highlight (true)
+- `label`: `string?` - a heading for this dump, such as `"after j"`
+- `print`: `boolean?` - print the lines too (true)
+
+## mochi.devkit.check.leaks
+
+Source: `lua/mochi/devkit/check.lua`
+
+Fields:
+
+- `animations`: `integer` - animations still running, as `Mochi.animate.count()`
+- `timers`: `integer?` - `vim.uv` timers made since `track_timers()` and not closed; nil without it
+- `views`: `integer` - views still in `Mochi.views`
 
 ## mochi.devkit.screenshot.opts
 

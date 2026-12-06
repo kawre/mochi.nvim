@@ -292,7 +292,7 @@ first time it is read: `Mochi.window(opts)`, `Mochi.view(win)`.
 Fields:
 
 - `animate`: `mochi.animate` - animations, the clock and easings
-- `devkit`: `mochi.devkit` - the inspector and screenshots of a UI
+- `devkit`: `mochi.devkit` - the inspector, a check of a UI without a screen, and screenshots of it
 - `image`: `mochi.image` - the backend that draws images, and how big they are
 - `layout`: `mochi.layout` - windows laid out in boxes: `Mochi.layout(opts)`
 - `list`: `mochi.list|fun(tbl?: table): mochi.list` - call it to make a list with methods

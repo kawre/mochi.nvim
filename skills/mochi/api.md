@@ -1,15 +1,10 @@
 # The API in prose
 
-How each part of mochi.nvim is used, with short examples: the tags and their
-props, text inputs, styles, reactivity, components, windows, motion, loaders,
-canvas, images and the picker. `SKILL.md` lists what exists; this file says
-how it works. Every class, field and signature is in `reference/`.
+How each part of mochi.nvim is used, with short examples, and the traps of
+each. `SKILL.md` lists what exists and how an element is written; this file
+says how each part works. Every class, field and signature is in `reference/`.
 
 ## Elements
-
-`m.<tag>(props, style?)` builds an element. `props` is a table: its list part
-holds the children and its keys are props. Shorthands: `m.inline("text")`,
-`m.inline("text", "HlGroup")`, `m.block("text")`.
 
 | Tag | What it is |
 | --- | --- |
@@ -25,14 +20,8 @@ holds the children and its keys are props. Shorthands: `m.inline("text")`,
 | `m.canvas` | Cells you draw yourself, each frame (see Animation, loaders, canvas, images, picker) |
 | `m.image` | An image, where the terminal can show one |
 
-These are all the tags. Control flow and helpers (`m.each`, `m.show`,
-`m.component`, `m.loader`, `m.progress`, `m.animated`, `m.frames`, `m.use_key`,
-`m.use_view`) are in the sections below. Any other `m.` name, such as `m.vflex` or `m.text`, is
-an error.
-
-Children can be strings, numbers, elements, lists of them, or **functions**
-(including signals). A function child is re-read when the signals it reads
-change, and only that part updates.
+`m.code({ lang = ... })` needs a tree-sitter parser for `lang`: without one
+on the runtimepath, it falls back silently to plain text in `MochiCode`.
 
 Props (all of them are in `reference/elements.md` under `mochi.node.props`):
 
@@ -50,8 +39,6 @@ Props (all of them are in `reference/elements.md` under `mochi.node.props`):
   `{ fg = "#ff0000", bold = true }`.
 - Interaction: `on_press`, `click` (`"single"`, `"double"`, `false`),
   `on_hover(hovered)`, `interactive`, `snap`.
-- **Any prop can be a function**, re-read when the signals it reads change:
-  `style = function() return active() and "Visual" or nil end`.
 - Some props are read once, when the element mounts, and take no function:
   `display`, `click`, `overlay`, `position = "fixed"`, `transition`,
   `starting` and `leaving`.
@@ -100,14 +87,40 @@ Every prop is in `reference/elements.md` under `mochi.input.props`.
   `Comment`, `Visual`, `DiffAdd`) only to stay short.
 - A child's style adds to its parent's: a child that sets only `fg` keeps the
   parent's `bg`; one that sets `bg` replaces it under its text.
-- A full-screen float is `width = 0, height = 0`: every column and the full
-  editor height (leaving the command line on Neovim 0.12+). Content taller than
-  the window is cut off at the bottom, so count rows; a border adds two rows
-  and two columns.
 - Reserve the size of what appears later with `m.show(when, content,
   placeholder)`, so the layout does not jump.
-- Always render and inspect your UI headlessly after writing or changing it:
-  see *Verify and inspect your UI* in `SKILL.md`.
+- **Vertical margins collapse, as in CSS.** A first child's `margin_top`
+  passes through a parent with no top padding or border, so in a root with
+  `height = view:rows()` it pushes the whole root down: the buffer gets one
+  line more than the window and the bottom row is cut off. Space the top with
+  the root's `padding_top`, not a child's `margin_top`.
+- **`position = "absolute"` is placed against the nearest `position = "relative"`
+  ancestor**, or the root when there is none, so give the card it belongs to
+  `position = "relative"`. Its origin is that box's border box: inside a
+  bordered parent, `top = 0` or `bottom = 0` sits on the border row (use `1`
+  for inside the border). An `absolute` box clears what is under it (its
+  parent's background too), so give it its own `style` on a colored surface;
+  inside a shrink-to-fit `absolute` box (such as a toast), cap text with
+  `max_width`, as `grow = 1, basis = 0` collapses its width to 0.
+  `overlay = true` is for `position = "fixed"`; `position = "absolute"` + `z`
+  layers inside the buffer.
+
+### Text that fits
+
+- **`text_overflow` needs the text cut off.** As in CSS, it marks single-line
+  text where its width is cut off: give `white_space = "nowrap"` and
+  `overflow_x = "hidden"`, or `"clip"` for a box whose width is fixed.
+  `hidden` on either axis cuts off both and lets a flex item shrink.
+- **`nowrap` text pushes the rest of its row out.** Give its box
+  `overflow_x = "hidden"` and `text_overflow`, with `grow = 1, basis = 0`, so
+  it takes what the row leaves. In a nested layout (a card in a two-column
+  flex row, a `"1fr"` grid column), give the card or column
+  `overflow_x = "hidden"` too: without it, a long line widens its column and
+  the columns come out unequal. `min_width = 0` is not always enough.
+- **Text at both ends of a row** (a title on the left, a clock on the right):
+  `m.flex({ justify = "between", m.block({ title, white_space = "nowrap", overflow_x = "hidden", text_overflow = "…", grow = 1, basis = 0 }), m.block({ clock, white_space = "nowrap" }) })`.
+  Without `nowrap`, two blocks side by side wrap each other's text. To push a
+  single line to the right, put it in `m.flex({ justify = "end", ... })`.
 
 ## Reactivity
 
@@ -124,7 +137,11 @@ m.untrack(fn)                           -- read without subscribing
 ```
 
 Updates are batched and applied on the next turn of the event loop. In tests,
-call `require("mochi.reactive").flush()` to apply them at once.
+call `require("mochi.reactive").flush()` to apply them at once. `scope` and
+`dispose` are on `require("mochi.reactive")`, not on `m`.
+
+Timer callbacks run where most of the Neovim API is not allowed: wrap them in
+`vim.schedule_wrap` before writing a signal.
 
 ## Components and control flow
 
@@ -146,7 +163,9 @@ view:render(m.block({
 - `m.show(when, content, fallback?)` renders `content` while `when()` is truthy.
 - `m.each(list, render, { key = fn }?)` renders a keyed list and keeps the UI
   of items that stay. The render callback receives item and one-based index
-  accessors. Read them in dynamic children or props to follow updates.
+  accessors. A row keeps what it was made with: read `item()` inside a
+  function child or prop, or the row shows its first value after the item
+  changes.
 - `m.motion.collapse(when, content, { duration? }?)` is like `show`, but the
   height animates (`duration` in ms). A preset of `transition` (see Animation).
 - `m.motion.slide(key, render, { duration?, forward? }?)` slides between pages
@@ -158,6 +177,24 @@ view:render(m.block({
   `Mochi.list(names):map(function(name) return m.block(name) end)` builds
   children once. For a list that changes, use `m.each`, which keeps the rows
   that stay.
+
+## Keys and selection
+
+Three ways to bind keys; pick by what the key does:
+
+| What you need | Use |
+| --- | --- |
+| Rows or buttons the user moves between and presses: a menu, a list that opens things, choices in a popup | `Mochi.view(win, { snap = true })` and an `m.button` per row. `j`/`k`, the mouse and `<CR>` come with it; `on_hover` styles the row under the cursor, `on_press` runs it. |
+| The selection drives something else on the screen (a details panel), or the selection must persist while the cursor is elsewhere | `snap` as above, with `on_hover` writing the selection to a signal the rest reads (recipe *A list with a details panel*); or, with no cursor at all, the signal moved by `m.use_key("j", ...)` (recipe *List moved with keys*) |
+| A key of a component: it works while the component is mounted | `m.use_key(lhs, fn)` inside `m.component` |
+| A key of the window: it lives as long as the window (`q`, an action's letter) | `win:map("n", lhs, fn)` |
+
+- **`snap = true` moves by columns.** `j`/`k` keep to the card the cursor is
+  in, and `h`/`l` cross to the nearest button in the card beside it, so cards
+  side by side need no keys of your own. After every frame a cursor on no
+  button moves onto the nearest one in sight, hovered: on open, and when
+  buttons come in later (loaded rows, an entrance). Do not move it there
+  yourself.
 
 ## Windows
 
@@ -180,7 +217,8 @@ instead of inheriting Neovim's default `FloatBorder`), and
 `win:on(event, cb, opts)` (`{ buf = true }` scopes to the window's buffer;
 `{ win = true }` scopes `WinClosed` to catch `:q`/`:close`; omitting `opts`
 registers a global autocmd). Update options dynamically via `win.opts.*` +
-`win:update()`.
+`win:update()`. A view's window is drawn in `NormalFloat`, through
+`MochiNormal`, even when it is a split.
 
 For multi-window layouts, call `Mochi.layout({ wins = { ... }, layout = { ... } })`
 and then `layout:show()` (and destroy every view before `layout:close()`).
