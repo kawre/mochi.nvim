@@ -2483,6 +2483,32 @@ T["hooks"]["a remounted key replaces the old one"] = function()
 	eq(child.lua_get("last"), "b")
 end
 
+T["hooks"]["use_key accepts a list of modes and cleans up each one"] = function()
+	run([[
+		open, pressed = m.signal(true), 0
+		local Comp = m.component(function()
+			m.use_key("l", function() pressed = pressed + 1 end, { mode = { "n", "x" } })
+			return m.block("x")
+		end)
+		view:render(m.show(open, function() return Comp() end))
+		mapped_n = vim.fn.maparg("l", "n", false, true).buffer
+		mapped_x = vim.fn.maparg("l", "x", false, true).buffer
+	]])
+	eq(child.lua_get("mapped_n"), 1)
+	eq(child.lua_get("mapped_x"), 1)
+	child.type_keys("l")
+	eq(child.lua_get("pressed"), 1)
+
+	run([[
+		open(false)
+		reactive.flush()
+		after_n = vim.fn.maparg("l", "n")
+		after_x = vim.fn.maparg("l", "x")
+	]])
+	eq(child.lua_get("after_n"), "")
+	eq(child.lua_get("after_x"), "")
+end
+
 T["snap"] = new_set()
 
 local function snap_view()
