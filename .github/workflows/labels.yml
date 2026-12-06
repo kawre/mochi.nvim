@@ -2,11 +2,11 @@
 # conventional-commit title, such as `fix(view): ...`.
 name: Labels
 
-# `pull_request_target`, which could label pull requests from forks, is
-# restricted on public repositories, and a fork's token cannot add labels: pull
-# requests from forks go unlabeled.
+# `pull_request_target` runs in this repository with its token, so it can label
+# pull requests from forks too. It never checks out or runs their code. On a
+# public repository GitHub allows it only once the Actions policy does.
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
@@ -15,7 +15,6 @@ permissions:
 
 jobs:
   label:
-    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/labeler@v5
