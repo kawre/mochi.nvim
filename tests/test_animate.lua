@@ -1559,6 +1559,96 @@ T["progress"]["keeps its width while empty"] = function()
 	eq(get("lines()"), { "    |" })
 end
 
+T["progress"]["is 10 cells wide without a width, as HTML <progress>"] = function()
+	run([[view:render(m.block({ m.progress({ value = 1 }), m.inline("|") }))]])
+	eq(get("lines()")[1], "██████████|")
+end
+
+T["progress"]["at width full, bars in a shared grid column line up"] = function()
+	run([[
+		local function cell(text)
+			return m.block({ text, white_space = "nowrap" })
+		end
+		view:render(m.grid({
+			width = 24,
+			columns = { 5, "1fr", "auto" },
+			column_gap = 1,
+			cell("5h"), m.progress({ value = 1, width = "full" }), cell("in 42m"),
+			cell("week"), m.progress({ value = 1, width = "full" }), cell("Thu 18:30"),
+		}))
+	]])
+	local lines = get("lines()")
+	-- 24 cells, less the label, two gaps and the widest reset: 8 for each bar
+	eq(lines[1]:sub(1, 6 + 8 * 3), "5h    " .. ("█"):rep(8))
+	eq(lines[2]:sub(1, 6 + 8 * 3), "week  " .. ("█"):rep(8))
+end
+
+T["progress"]["with grow and basis 0, takes what is left of a flex row"] = function()
+	run([[
+		value = m.signal(0.5)
+		room = m.signal(12)
+		view:render(m.flex({
+			width = function() return room() end,
+			m.block({ "ab", width = 3 }),
+			m.progress({ value = value, grow = 1, basis = 0 }),
+			m.block("|"),
+		}))
+	]])
+	eq(get("lines()")[1], "ab ████    |")
+	run([[value(1); reactive.flush()]])
+	eq(get("lines()")[1], "ab ████████|")
+	run([[room(8); reactive.flush()]])
+	eq(get("lines()")[1], "ab ████|")
+end
+
+T["progress"]["with no value, a segment slides back and forth, as HTML <progress>"] = function()
+	run([[
+		view:render(m.block({ m.progress({ width = 9 }), m.inline("|") }))
+		reactive.flush()
+	]])
+	-- a third of the bar, at the start, then the middle a quarter of the way
+	-- through, the end halfway, and back
+	eq(get("lines()")[1], "███      |")
+	eq(get("animate.count()"), 1)
+	run("animate.tick(450); reactive.flush()")
+	eq(get("lines()")[1], "   ███   |")
+	run("animate.tick(450); reactive.flush()")
+	eq(get("lines()")[1], "      ███|")
+	run("animate.tick(900); reactive.flush()")
+	eq(get("lines()")[1], "███      |")
+	run("view:unmount()")
+	eq(get("animate.count()"), 0)
+end
+
+T["progress"]["with no value at width full, slides across its grid cell"] = function()
+	run([[
+		view:render(m.grid({
+			width = 12,
+			columns = { "1fr", 3 },
+			m.progress({ width = "full" }),
+			m.block("|"),
+		}))
+		reactive.flush()
+		animate.tick(900)
+		reactive.flush()
+	]])
+	eq(get("lines()")[1], "      ███|")
+end
+
+T["progress"]["a value that comes turns the slide into a bar, and stops its clock"] = function()
+	run([[
+		value = m.signal(nil)
+		view:render(m.block({ m.progress({ value = value, width = 8 }), m.inline("|") }))
+		reactive.flush()
+	]])
+	eq(get("animate.count()"), 1)
+	run("value(0.5); reactive.flush()")
+	eq(get("lines()")[1], "████    |")
+	eq(get("animate.count()"), 0)
+	run("value(nil); reactive.flush()")
+	eq(get("animate.count()"), 1)
+end
+
 T["progress"]["follows a reactive width, style, and track, and cleans up on unmount"] = function()
 	run([[
 		base = reactive.stats().effects

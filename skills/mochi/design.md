@@ -330,5 +330,8 @@ highlights, then take a screenshot and look at it:
 - [ ] A row that opens shows it when selected; a row that does not cannot be
       selected.
 - [ ] Every filled box has even padding, with no blank row on one side.
+- [ ] What should line up across rows does: in the dump, bars, numbers and
+      labels start and end in the same columns on every row. Such rows are
+      one `m.grid` with shared columns, not flex rows sized by counting.
 - [ ] Nothing overflows or wraps at 80×24; a screen of a few cards is centered
       in a large window, not stretched.

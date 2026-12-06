@@ -3124,7 +3124,19 @@ mochi.view.components.loader_width()    *mochi.view.components.loader_width()*
 mochi.view.components.progress()            *mochi.view.components.progress()*
     function mochi.view.components.progress(props: mochi.view.progress)
       -> mochi.element
-    A bar that shows fractions of a cell, so it can move smoothly.
+    A bar that shows fractions of a cell, so it can move smoothly. As HTML
+    `<progress>`: inline, 10 cells wide unless told otherwise, sized by the
+    box props any element takes (`width`, `grow`, `basis`, `min_width`, ...),
+    and with no `value` a segment sliding back and forth. Rows whose bars must
+    line up go in one `m.grid`, with the bars in a shared column at
+    `width = "full"`.
+
+mochi.view.components.slide()                  *mochi.view.components.slide()*
+    function mochi.view.components.slide(phase: number, cells: integer)
+      -> start: integer
+      2. text: string
+    Where the sliding segment of a bar with no value starts, and its text,
+    for a phase from 0 to 1: there and back, slowing at each end.
 
 ==============================================================================
 mochi.view.fixed                                            *mochi.view.fixed*
@@ -3788,12 +3800,12 @@ mochi.view.progress.track                          *mochi.view.progress.track*
     background behind it
 
 mochi.view.progress.value                          *mochi.view.progress.value*
-    number|fun(): number
-    from 0 to 1
+    (number|fun(): number?)?
+    from 0 to 1. Left out, or nil, as HTML `<progress>` with no value: a segment slides back and forth until there is one
 
 mochi.view.progress.width                          *mochi.view.progress.width*
-    integer|fun(): integer
-    cells
+    (integer|mochi.length|fun(): integer|mochi.length)?
+    as any box: cells, `"full"` for its parent's or grid cell's width, or `grow` in a flex row. 10 cells when left out, as HTML `<progress>` has a width of its own
 
 ==============================================================================
 mochi.view.protocol                                      *mochi.view.protocol*
