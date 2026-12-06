@@ -127,9 +127,6 @@ T["the skill's frontmatter follows the Agent Skills specification"] = function()
 		compatibility = true,
 		metadata = true,
 		["allowed-tools"] = true,
-		-- Claude Code's own, outside the specification: it hides the skill
-		-- from the `/` menu, where `/mochi:build` stands for it.
-		["user-invocable"] = true,
 	}
 	for key in pairs(fields) do
 		eq({ key, allowed[key] == true }, { key, true })

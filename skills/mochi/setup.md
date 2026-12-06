@@ -22,19 +22,19 @@ or builds it with `cargo build --release` when there is none.
 
 ## Check that it loads
 
-Without `-u NONE`:
+Use the directory containing Mochi's `lua/` and engine files:
 
 ```sh
-nvim --headless -c 'lua local ok, err = pcall(function() require("mochi"); require("mochi.core") end); print(ok and "OK" or err)' -c q
+nvim --headless -u NONE -i NONE --cmd 'set rtp^=/path/to/mochi.nvim' \
+  -c 'lua local ok, err = pcall(function() require("mochi"); require("mochi.core") end); if not ok then print(err); vim.cmd.cquit() end' \
+  -c 'qa!'
 ```
 
-When `mochi` loads but `mochi.core` does not, the engine is not there yet: tell
-the user to run `nvim -l build.lua` in the plugin's folder (or
-`:Lazy build mochi.nvim`), and `:checkhealth mochi` to check.
+When the engine fails to load, check `:checkhealth mochi` for the cause.
+If it needs to be built, get authorization before running `nvim -l build.lua`
+in the plugin's folder or `:Lazy build mochi.nvim`.
 
 ## Where the files go
-
-What *Before you build* step 2 leaves out:
 
 - **In the user's config**, follow a namespace it already has instead of
   `lua/ui/`, such as `lua/custom/`. Register the command or key in
@@ -47,7 +47,8 @@ What *Before you build* step 2 leaves out:
 
 ## Plugins that may already do it
 
-Some examples, not a list to match: judge by what it does.
+When integrating with the user's config, check whether these features share
+a mapping, command, or startup hook with the new UI.
 
 - A start screen or dashboard: `alpha-nvim`, `dashboard-nvim`, `mini.starter`,
   `vim-startify`, or the `dashboard` of `snacks.nvim`.
@@ -56,9 +57,9 @@ Some examples, not a list to match: judge by what it does.
 - A picker or launcher: `telescope.nvim`, `fzf-lua`, `mini.pick`, or the
   `picker` of `snacks.nvim`.
 
-Some plugins bundle several features, such as `snacks.nvim`: look at which the
-config turns on, and name the feature, not only the plugin. Two things that
-both open on `VimEnter`, or bind the same key, fight. Offer the user:
+Some plugins bundle several features, such as `snacks.nvim`. Check which ones
+the config enables. When there is a collision, prefer a separate command or
+mapping if it fits the request. If the user needs to choose, offer:
 
 - **Turn off only the feature that overlaps**, such as `dashboard` in the
   options of `snacks.nvim`, or `enabled = false` on the spec of a plugin they no

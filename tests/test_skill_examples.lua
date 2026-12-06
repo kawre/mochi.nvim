@@ -78,7 +78,6 @@ local T = new_set({
 			child.restart({ "-u", "scripts/minimal_init.lua" })
 			child.o.lines, child.o.columns = 30, 100
 			child.lua([[
-				require("mochi")
 				reactive = require("mochi.reactive")
 
 				function screen_text()
@@ -173,6 +172,7 @@ for _, block in ipairs(blocks("docs/recipes.md")) do
 	T["recipe: " .. block.heading] = function()
 		local shows = SHOWS[block.heading]
 		assert(shows, "recipe '" .. block.heading .. "' has no line in SHOWS")
+		eq(child.lua_get("Mochi == nil"), true)
 		child.lua([[
 			printed = ""
 			print = function(...) printed = printed .. table.concat({ ... }, " ") .. "\n" end
@@ -241,6 +241,18 @@ T["the list moves its selection with j and k"] = function()
 	eq(child.lua_get([[marked("Visual")]]), { "Git" })
 	child.type_keys("k", "k")
 	eq(child.lua_get([[marked("Visual")]]), { "Docker" })
+end
+
+T["the skill's short examples clean up on q and :close"] = function()
+	local minimal = recipe_in("scripts/skill.md", "Minimal example")
+	for _, code in ipairs({ minimal, recipe("List moved with keys") }) do
+		for _, close in ipairs({ "q", ":close<CR>" }) do
+			run(code)
+			eq(child.lua_get("vim.tbl_count(Mochi.views)"), 1)
+			child.lua(("Mochi.devkit.check().feed(%q)"):format(close))
+			eq(child.lua_get("Mochi.devkit.check().leaks().views"), 0)
+		end
+	end
 end
 
 T["the start screen is centered, and the cursor keeps to the rows that do something"] = function()
@@ -376,6 +388,7 @@ end
 
 T["a full-screen window fills the editor width and height"] = function()
 	child.lua([[
+		require("mochi")
 		Mochi.window({ position = "float", width = 0, height = 0, border = "none", enter = true })
 		w, h = vim.api.nvim_win_get_width(0), vim.api.nvim_win_get_height(0)
 		cols, lines, cmdh = vim.o.columns, vim.o.lines, vim.o.cmdheight
