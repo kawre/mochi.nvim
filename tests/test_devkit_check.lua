@@ -165,4 +165,31 @@ T["leaks()"]["counts timers left open, and only after track_timers()"] = functio
 	eq(child.lua_get("check.leaks().timers"), 0)
 end
 
+T["leaks()"]["leaves out timers that other plugins make"] = function()
+	child.lua([[
+		local root = vim.fn.tempname()
+		-- another plugin, in 'runtimepath', and a UI's file outside of it; not
+		-- `return vim.uv.new_timer()`, a tail call leaves no frame of the file
+		vim.fn.mkdir(root .. "/other.nvim/lua", "p")
+		vim.fn.writefile({ "return function() local t = vim.uv.new_timer(); return t end" }, root .. "/other.nvim/lua/other_timer.lua")
+		vim.fn.writefile({ "local t = vim.uv.new_timer(); return t" }, root .. "/ui.lua")
+		vim.opt.rtp:append(root .. "/other.nvim")
+		check.track_timers()
+		theirs = require("other_timer")()
+		mine = dofile(root .. "/ui.lua")
+	]])
+	eq(child.lua_get("check.leaks().timers"), 1)
+	child.lua([[mine:close()]])
+	eq(child.lua_get("check.leaks().timers"), 0)
+	-- `vim.defer_fn` is Neovim's runtime: the timer is the caller's
+	child.lua([[
+		local root = vim.fn.tempname()
+		vim.fn.mkdir(root, "p")
+		vim.fn.writefile({ "local t = vim.defer_fn(function() end, 100000); return t" }, root .. "/ui.lua")
+		deferred = dofile(root .. "/ui.lua")
+	]])
+	eq(child.lua_get("check.leaks().timers"), 1)
+	child.lua([[theirs:close(); deferred:close()]])
+end
+
 return T

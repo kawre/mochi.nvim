@@ -15,13 +15,68 @@ local M = {}
 ---@class mochi.devkit.check.leaks
 ---@field views integer views still in `Mochi.views`
 ---@field animations integer animations still running, as `Mochi.animate.count()`
----@field timers integer? `vim.uv` timers made since `track_timers()` and not closed; nil without it
+---@field timers integer? `vim.uv` timers made since `track_timers()`, not by other plugins, and not closed; nil without it
 
 ---@type uv.uv_timer_t[]?
 local timers
 
+---@param path string
+---@return string
+local function norm(path)
+	return (vim.fs.normalize(path):gsub("/+$", ""))
+end
+
+---@param path string
+---@param dir string
+---@return boolean
+local function inside(path, dir)
+	return path == dir or path:sub(1, #dir + 1) == dir .. "/"
+end
+
+-- mochi's own folder: lua/mochi/devkit/check.lua, three levels down.
+local MOCHI = norm(vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h:h:h"))
+
+--- The file of the innermost Lua code that made a timer, past the wrapper
+--- and Neovim's own runtime, such as `vim.defer_fn` or `vim.system`.
+---@return string?
+local function maker()
+	local runtime = norm(vim.env.VIMRUNTIME or "")
+	for level = 3, 50 do
+		local info = debug.getinfo(level, "S")
+		if not info then
+			return nil
+		end
+		if info.source:sub(1, 1) == "@" then
+			local path = norm(vim.fn.fnamemodify(info.source:sub(2), ":p"))
+			if runtime == "" or not inside(path, runtime) then
+				return path
+			end
+		end
+	end
+end
+
+--- Whether a timer made by `path` is another plugin's, such as one a
+--- completion plugin starts when a window opens: a file in a 'runtimepath'
+--- folder other than mochi's, the config's, or the one the cwd is in.
+---@param path string?
+---@return boolean
+local function foreign(path)
+	if not path then
+		return false
+	end
+	local cwd, config = norm(vim.fn.getcwd()), norm(vim.fn.stdpath("config"))
+	for _, dir in ipairs(vim.api.nvim_list_runtime_paths()) do
+		dir = norm(dir)
+		if inside(path, dir) and dir ~= MOCHI and dir ~= config and not inside(cwd, dir) then
+			return true
+		end
+	end
+	return false
+end
+
 --- From now on, counts the `vim.uv` timers made, so `leaks()` can say which
---- were not closed. Call it before the UI opens.
+--- were not closed. Call it before the UI opens. Timers that other plugins
+--- make are not counted, so a config with plugins of its own still reads 0.
 function M.track_timers()
 	if timers then
 		return
@@ -31,7 +86,7 @@ function M.track_timers()
 	---@diagnostic disable-next-line: duplicate-set-field
 	vim.uv.new_timer = function(...)
 		local timer = new_timer(...)
-		if timer then
+		if timer and not foreign(maker()) then
 			timers[#timers + 1] = timer
 		end
 		return timer
