@@ -49,8 +49,9 @@ make docs_check   # the API reference can be built from your annotations
 
 The API reference is generated from the LuaLS annotations in `lua/`: describe
 every public function and field there. `docs/api/`, `doc/mochi.txt`,
-`llms.txt` and `skills/mochi/` are written by CI after a merge, so do not edit
-them by hand; CI rejects a pull request that does. The agent skill comes from
+`llms.txt` and `skills/mochi/` are written by CI after a merge. Leave them
+out, or write them with `make docs`: CI rejects a pull request whose copy of
+them differs from what their sources make. The agent skill comes from
 `scripts/skill.md`, `docs/recipes.md` and `docs/design.md`, which you do edit.
 
 ## Pull requests
