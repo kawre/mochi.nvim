@@ -263,11 +263,9 @@ end)
   `"orbit"`, `"ripple"`, `"shade"`, `"snake"`, `"hourglass"`, `"moon"`,
   `"moon_alt"`, `"bloom"`, `"fill"`, `"flip"`, `"grow"`, `"poppy"`,
   `"quadrant"`, `"sand"`, `"sprout"`, `"twinkle"`), `m.progress(props)` is a
-  bar sized as HTML `<progress>`: 10 cells unless given a `width`, and the
-  box props any element takes. Bars that must line up across rows go in one
-  `m.grid` column at `width = "full"`; in a flex row, `grow = 1, basis = 0`
-  takes what is left. Neither needs a count of cells. With no `value` (or a
-  `value` that gives nil) a segment slides back and forth until there is one.
+  bar sized as HTML `<progress>`: 10 cells by default, `width = "full"` to
+  fill its cell, `grow = 1, basis = 0` for the rest of a flex row. With no
+  `value` it slides back and forth.
 - `m.canvas({ width, height, display = "block", draw = function(ctx) ... end })`
   draws directly onto a 2D cell grid (`ctx.width`, `ctx.height`, `ctx:clear`,
   `ctx:set`, `ctx:text`, `ctx:fill`, `ctx:line`, `ctx:rect`). **`display`
