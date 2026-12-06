@@ -556,9 +556,14 @@ local function Item(path)
       return hovered() and "MochiSelected" or nil
     end,
     m.flex({
-      m.inline(function()
-        return hovered() and "▎" or " "
-      end, "MochiSelectedBar"),
+      m.inline({
+        function()
+          return hovered() and "▎" or " "
+        end,
+        style = function()
+          return hovered() and "MochiSelectedBar" or nil
+        end,
+      }),
       m.block({ path, grow = 1, basis = 0 }),
       m.inline(function()
         return hovered() and "› open " or ""
