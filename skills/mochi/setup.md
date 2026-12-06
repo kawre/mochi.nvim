@@ -22,7 +22,7 @@ or builds it with `cargo build --release` when there is none.
 
 ## Check that it loads
 
-With the user's config, so plugins load (no `-u NONE`):
+Without `-u NONE`:
 
 ```sh
 nvim --headless -c 'lua local ok, err = pcall(function() require("mochi"); require("mochi.core") end); print(ok and "OK" or err)' -c q
@@ -34,18 +34,14 @@ the user to run `nvim -l build.lua` in the plugin's folder (or
 
 ## Where the files go
 
-By what the user is building:
+What *Before you build* step 2 leaves out:
 
-- **A UI for the user's own Neovim** (a dashboard, a git or docker UI, a menu,
-  a launcher), even when asked from another repository: the module in
-  `<config>/lua/ui/<name>.lua`, where `<config>` is `vim.fn.stdpath("config")`,
-  following a namespace the config already has, such as `lua/custom/`. Register
-  a command or a key in `<config>/plugin/<name>.lua`, which Neovim loads by
-  itself, or where the config keeps its keys or its lazy specs, so the user can
-  open it at once.
-- **A Neovim plugin** (the workspace has `lua/<plugin>/`): under
-  `lua/<plugin>/ui/<name>.lua`, as the repository is laid out, with commands
-  where the plugin defines its own.
+- **In the user's config**, follow a namespace it already has instead of
+  `lua/ui/`, such as `lua/custom/`. Register the command or key in
+  `<config>/plugin/<name>.lua`, which Neovim loads by itself, or where the
+  config keeps its keys or its lazy specs, so the user can open it at once.
+- **In a plugin**, follow the repository's layout, with commands where the
+  plugin defines its own.
 - **A one-off script**, only when the user asks for one: where they say, with
   `:luafile <path>` to run it.
 

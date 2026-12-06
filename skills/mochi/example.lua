@@ -4,8 +4,7 @@
 --
 --   :luafile skills/mochi/example.lua
 --
--- It uses only highlight groups every colorscheme has. The patterns are in
--- recipes.md, one at a time.
+-- The patterns are in recipes.md, one at a time.
 local m = require("mochi")
 
 ---------------------------------------------------------------------------
@@ -141,9 +140,7 @@ local Logs = m.component(function()
 	})
 end)
 
---- Destroys a view and closes its window. Closing the window alone leaves the
---- view mounted and its timers running; `view:unmount()` alone leaves it in
---- `Mochi.views`.
+--- The view first, then its window (SKILL.md, Pitfalls).
 local function close(view, win)
 	view:destroy()
 	win:close()

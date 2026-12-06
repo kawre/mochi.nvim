@@ -24,8 +24,8 @@ inside a plugin repository, skip 1 and 3 and test with `-u NONE` as
 **Verify** shows. `setup.md` has the details of each step.
 
 1. **Is `mochi.nvim` installed?** If not, say so, offer to add it with the
-   plugin manager the config uses (lazy.nvim: `{ "kawre/mochi.nvim", version = "*" }`),
-   and **wait for a yes before installing or writing UI code**. Once it is in,
+   plugin manager the config uses (the line for each is in `setup.md`), and
+   **wait for a yes before installing or writing UI code**. Once it is in,
    check that the plugin and its engine load (`setup.md`).
 2. **Where do the files go?** A UI for the user's own Neovim goes in
    `<config>/lua/ui/<name>.lua` with a command or key to open it, even when
@@ -83,9 +83,7 @@ view:render(m.block({
 ## Design it
 
 Read `design.md` before the first screen; its section 0 is the style
-question above. Groups such as `Title`
-and `Comment` alone give flat text on one background; `design.md` starts from
-the `Mochi*` groups instead.
+question above.
 
 ## Start from a recipe
 

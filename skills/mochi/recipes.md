@@ -1,8 +1,7 @@
 # mochi.nvim recipes
 
 Patterns for the UIs people ask for most. Each code block is complete: it
-creates its own window and view, uses only highlight groups every colorscheme
-has, and runs as it is with `:luafile` or `:lua`. Copy one and change it.
+creates its own window and view, and runs as it is with `:luafile` or `:lua`. Copy one and change it.
 
 The blocks are run by `tests/test_skill_examples.lua`, so they do what they
 say. The common patterns come first, and the ones with a trap, which cost time
@@ -47,9 +46,7 @@ view:render(m.block({
   m.block("press q to close", "Comment"),
 }))
 
--- Closing a window does not stop its view: timers and `m.on_cleanup` callbacks
--- inside it would run on, and `view:unmount()` leaves it in `Mochi.views`.
--- Destroy the view first.
+-- The view first, then the window (SKILL.md, Pitfalls).
 win:map("n", "q", function()
   view:destroy()
   win:close()
@@ -580,8 +577,7 @@ end)
 ## Footer pinned to the bottom
 
 A status bar that stays at the bottom of the window however short the content
-is. Keep it for a tool with many keys that are not obvious; a start screen or a
-dashboard puts its actions in the content instead, as the next recipe does. `position = "absolute"` with `bottom = 0` measures from the box it sits in,
+is. Whether a screen shows keys at all is `design.md` section 6. `position = "absolute"` with `bottom = 0` measures from the box it sits in,
 and a block is only as tall as its content, so give the root block the height
 of the window. `height = "full"` does not do this.
 
@@ -615,14 +611,11 @@ end)
 
 ## A start screen centered in the window
 
-A screen of a few rows (a dashboard, a start screen, a menu) is a column of its
-own width, centered both ways, rather than stretched across the window. Rows
-that open and actions are buttons, so `snap` keeps the cursor on them alone and
-`<CR>` presses the one under it; the selected row says what it does. Actions
-are rows of the screen with their key on them, filled as a chip only on the
-selected row, so the keys of rows one under another do not run together. A
-selected row has one cell of room at each end: the bar on the left, a space
-after its hint or key on the right.
+The layout `design.md` gives a screen of a few rows: a centered column
+(section 3), actions as rows with their key on them (section 6). Rows that
+open and actions are buttons, so `snap` keeps the cursor on them alone and
+`<CR>` presses the one under it. A selected row has one cell of room at each
+end: the bar on the left, a space after its hint or key on the right.
 
 ```lua
 local m = require("mochi")
@@ -875,10 +868,8 @@ end)
 ## A popup that changes its parent
 
 The popup is a window and a view of its own, and what it decides goes to the
-parent through a signal the parent already reads. Close the popup's view first
-and then its window: closing the window alone leaves the view running. The
-parent frees `<CR>` with `press_key = false`, since a view presses with it by
-default.
+parent through a signal the parent already reads. Close the popup's view,
+then its window. The parent frees `<CR>` with `press_key = false`.
 
 ```lua
 local m = require("mochi")
@@ -1383,11 +1374,9 @@ and the text under each highlight; `feed(keys)` types keys and applies the
 updates; `leaks()` says what is still running once the UI has closed. Set a
 realistic terminal size, open the UI, dump, feed keys, dump again.
 
-Run it against the user's Neovim config with
-`nvim --headless -c 'luafile check.lua' -c 'qa!'` (or with
-`-u NONE --cmd 'set rtp+=.'` inside the plugin's own folder). A module that
-is not under a `lua/` folder on the runtimepath loads with `dofile(path)`,
-not `require`.
+Run it as *Verify and inspect your UI* in `SKILL.md` says. A module that is
+not under a `lua/` folder on the runtimepath loads with `dofile(path)`, not
+`require`.
 
 ```lua
 local m = require("mochi")

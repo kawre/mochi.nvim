@@ -141,7 +141,7 @@ numbers so they line up.
   do. Borders are for cards, and a card's border is in `MochiBorder`, a shade
   close to the background, never in the text color.
 - **Cards** have a header row: an icon and the title on the left, a count or a
-  badge on the right (`m.flex({ justify = "between", ... })`), then content.
+  badge on the right (text at both ends of a row, in `api.md`), then content.
 - **Columns** use the grid: `m.grid({ columns = { "1fr", "1fr", "1fr" }, gap =
   { 0, 2 } })` shares the width of the column the cards sit in.
 - **Rows** in a list have the same shape: a fixed-width column for the state,
