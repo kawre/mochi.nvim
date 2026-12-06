@@ -21,7 +21,8 @@ M.meta = {
 }
 
 --- A window in a box, sized and placed by the window options it takes:
---- `width` and `height` in cells or as a fraction of the box, 0 for all of it.
+--- `width` and `height` in inner content cells (excluding borders) or as a
+--- fraction of the box, 0 for all of it.
 ---@class mochi.layout.window: mochi.window.config,{}
 ---@field package depth? number
 ---@field win string layout window name

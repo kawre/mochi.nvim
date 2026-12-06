@@ -208,12 +208,16 @@ end
 ---@field package uses_native boolean matched by the engine, not `filter`
 ---@field package native? any the engine's matcher for the items
 ---@field package found fun(value?: mochi.picker.found?): mochi.picker.found? what the engine found last
+---@field package items_memo? fun(): any[] memoized items when `opts.items` is a function
 local Picker = {}
 Picker.__index = Picker
 
 --- The items, read now.
 ---@return any[]
 function Picker:items()
+	if self.items_memo then
+		return self.items_memo()
+	end
 	local items = self.opts.items
 	if type(items) == "function" then
 		return items()
@@ -274,12 +278,13 @@ end
 --- Starts matching `query` in the engine. What it finds comes in `found`, at
 --- once for a short list, from a thread for a long one.
 ---@param query string
+---@param items? any[]
 ---@package
-function Picker:search(query)
+function Picker:search(query, items)
 	if not self.uses_native then
 		return
 	end
-	local items = reactive.untrack(function()
+	items = items or reactive.untrack(function()
 		return self:items()
 	end)
 	local matcher = self:matcher_for(items)
@@ -340,7 +345,7 @@ function Picker:native_entries()
 	if not found or found.items ~= items then
 		-- Changed items, matched again; meanwhile, what was found before.
 		reactive.untrack(function()
-			self:search(self.query())
+			self:search(self.query(), items)
 		end)
 		found = reactive.untrack(self.found)
 		if not found or found.items ~= items then
@@ -624,6 +629,14 @@ local function spans_of(spans)
 	end, spans)
 end
 
+local function spans_width(spans)
+	local total = 0
+	for _, span in ipairs(spans) do
+		total = total + vim.fn.strdisplaywidth(span[1])
+	end
+	return total
+end
+
 --- A row of a `mochi.picker.item`: its prefix, the label with what matched
 --- lit, and its suffix at the end.
 ---@param entry mochi.picker.entry
@@ -639,6 +652,30 @@ function M.row(entry, ctx)
 	end
 	vim.list_extend(label, M.highlight(item.label, positions))
 
+	local suffix
+	if item.suffix then
+		local suffix_max
+		if ctx.width and ctx.width > 0 then
+			-- Keep the label readable (at least its natural width or half the
+			-- row) while giving short suffixes their full width without
+			-- overflowing the row.
+			local left_reserve =
+				math.min(2 + spans_width(label), math.max(math.floor(ctx.width / 2), 1))
+			suffix_max = math.max(ctx.width - left_reserve - 2, 0)
+		end
+		if suffix_max == nil or suffix_max > 0 then
+			suffix = m.inline({
+				shrink = suffix_max and 0 or 1,
+				max_width = suffix_max,
+				overflow_x = "hidden",
+				text_overflow = "ellipsis",
+				margin_left = 1,
+				margin_right = 1,
+				spans_of(item.suffix),
+			})
+		end
+	end
+
 	return m.flex({
 		white_space = "nowrap",
 		justify = "between",
@@ -650,12 +687,7 @@ function M.row(entry, ctx)
 			m.inline(ctx.selected and "▌" or " ", "MochiPickerMarker"),
 			m.inline({ margin_left = 1, spans_of(label) }),
 		}),
-		item.suffix and m.inline({
-			shrink = 0,
-			margin_left = 1,
-			margin_right = 1,
-			spans_of(item.suffix),
-		}),
+		suffix,
 	})
 end
 
@@ -1097,6 +1129,9 @@ function M.new(opts)
 
 	-- Owns what the picker computes, so closing it stops all of that.
 	self.filtered, self.owner = reactive.scope(function()
+		if type(opts.items) == "function" then
+			self.items_memo = reactive.memo(opts.items)
+		end
 		return reactive.memo(function()
 			if self.uses_native then
 				self.query()

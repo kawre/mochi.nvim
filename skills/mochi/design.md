@@ -39,9 +39,13 @@ meaning, keys where they are used, and one accent except in Vivid. What
 changes:
 
 - **Framed:** borders around panels are the structure, in `MochiBorder`, with
-  the title on the border (`title = " Logs "`). Use two backgrounds, the window
-  and the raised selection, and less space: no blank row between panels, the
-  focused panel's border in `MochiAccent`.
+  the title on the border. In a multi-window `Mochi.layout`, give each
+  `Mochi.window` `title = " Logs "`; inside a single view, bordered `m.block`s
+  have no `title` prop — give the card `position = "relative"` and place the
+  title on its top border row with `position = "absolute", top = 0, left = 2`
+  (or put it on the first inner row). Use two backgrounds, the window and the
+  raised selection, and less space: no blank row between panels, the focused
+  panel's border in `MochiAccent`.
 - **Native:** leave section 1's palette out. Text in `Normal`, `Comment`,
   `Title`, `Special` and `Directory`, the selection in `CursorLine` or
   `Visual`, borders in `FloatBorder` and titles in `FloatTitle`, no `bg` of
@@ -53,14 +57,14 @@ changes:
 - **Vivid:** use five or six hues instead of one accent, taken from the
   colorscheme's syntax colors so they match the user's theme:
   `Mochi.util.color("String")`, `"Constant"`, `"Type"`, `"Function"`,
-  `"Keyword"`, `"Special"`. Make groups of them with `Mochi.util.theme`: a text
-  group per hue, and a badge per hue, the window's background on the hue
-  (`{ fg = p.base, bg = hue, bold = true }`). Give each hue one job and keep
-  it: one per section, per kind of item or per state, so the color still
-  says what something is; never a color picked for one row only. Color the
-  icons, the key chips, the badges and the progress bars; keep running text in
-  `MochiText` and metadata in `MochiMuted`, on Calm's cards and shades. Motion
-  as in Bold.
+  `"Keyword"`, `"Special"`. Make groups of them with
+  `Mochi.util.theme`: a text group per hue, and a badge per hue, the window's
+  background on the hue (`{ fg = p.base, bg = hue, bold = true }`). Give each
+  hue one job and keep it: one per section, per kind of item or per state, so
+  the color still says what something is; never a color picked for one row
+  only. Color the icons, the key chips, the badges and the progress bars; keep
+  running text in `MochiText` and metadata in `MochiMuted`, on Calm's cards
+  and shades. Motion as in Bold.
 
 ## 1. Start from a palette, not from single groups
 
@@ -128,7 +132,7 @@ numbers so they line up.
   centered in the window both ways, as every start screen does: a flex with
   `direction = "column"`, `justify = "center"`, `align = "center"` and the
   window's height, around a block with a width capped at what the content needs
-  (`math.min(100, view:width() - 4)`). Stretching three cards across 200
+  (`math.min(100, view:columns() - 4)`). Stretching three cards across 200
   columns leaves them far apart and the eye travelling. Fill the window only
   when the content is that big: a long list, a log, a diff, a file tree, or
   more cards than fit in the centered width.

@@ -129,7 +129,8 @@ Fields:
 Source: `lua/mochi/layout.lua`
 
 A window in a box, sized and placed by the window options it takes:
-`width` and `height` in cells or as a fraction of the box, 0 for all of it.
+`width` and `height` in inner content cells (excluding borders) or as a
+fraction of the box, 0 for all of it.
 
 Also takes every field of `mochi.window.config`.
 

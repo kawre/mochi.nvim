@@ -76,6 +76,45 @@ T["dump()"]["prints what it returns"] = function()
 	eq(child.lua_get("printed[1] == returned"), true)
 end
 
+T["dump()"]["renders focused m.input borders, placeholder, siblings, and mask"] = function()
+	child.lua([[
+		val = m.signal("")
+		win = Mochi.window({ width = 30, height = 4, enter = true })
+		view = Mochi.view(win)
+		view:render(m.flex({
+			align = "center",
+			gap = 1,
+			m.input({
+				value = val,
+				placeholder = "Search",
+				border = "rounded",
+				width = 12,
+				auto_focus = true,
+			}),
+			m.block("[OK]"),
+		}))
+	]])
+	local empty_lines = child.lua_get([[check.dump({ highlights = false, print = false })]])
+	-- Row 2 is the focused input content row: left border, placeholder, right border, sibling.
+	eq(empty_lines[4]:find("│", 1, true) ~= nil, true)
+	eq(empty_lines[4]:find("Search", 1, true) ~= nil, true)
+	eq(empty_lines[4]:find("[OK]", 1, true) ~= nil, true)
+	eq(empty_lines[4]:find("OVERFLOW", 1, true), nil)
+
+	-- Typing into the focused input keeps borders and right sibling visible.
+	child.lua([[check.feed("iabc<Esc>")]])
+	local typed_lines = child.lua_get([[check.dump({ highlights = false, print = false })]])
+	eq(typed_lines[4]:find("│abc", 1, true) ~= nil, true)
+	eq(typed_lines[4]:find("[OK]", 1, true) ~= nil, true)
+	eq(typed_lines[4]:find("OVERFLOW", 1, true), nil)
+
+	-- A long scrolled value applies conceal so dump() does not flag a false overflow.
+	child.lua([[val("abcdefghijklmnopqrstuvwxyz")]])
+	local scrolled_lines = child.lua_get([[check.dump({ highlights = false, print = false })]])
+	eq(scrolled_lines[4]:find("[OK]", 1, true) ~= nil, true)
+	eq(scrolled_lines[4]:find("OVERFLOW", 1, true), nil)
+end
+
 T["feed()"] = new_set()
 
 T["feed()"]["types keys, runs their maps and applies the updates"] = function()

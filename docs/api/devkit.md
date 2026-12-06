@@ -51,9 +51,11 @@ function mochi.devkit.check.dump(opts?: mochi.devkit.check.dump_opts)
 ```
 
 Every open view as text, after applying pending updates: its size, each
-line numbered, a warning for lines past its last row or its right edge,
-and the text under each highlight. Read it for borders, alignment,
-spacing and truncation.
+line numbered (with `inline` virtual text and active `conceal` applied,
+so focused `m.input` rows show their borders, placeholder, and siblings),
+warnings for lines past the last row (`WARN: clipped vertically`) or the
+right edge (`<-- OVERFLOW`), and the text under each highlight. Read it
+for borders, alignment, spacing and truncation.
 
 ### mochi.devkit.check.feed()
 
@@ -77,9 +79,7 @@ function mochi.devkit.check.leaks()
 ```
 
 What is still running: views, animations and, after `track_timers()`,
-timers. All are 0 once a UI has closed cleanly; a UI with `m.loader` or
-`m.animated` needs one frame (`vim.wait(30, function() return false end)`)
-for its clock to stop.
+timers. All are 0 once a UI has closed cleanly.
 
 ### mochi.devkit.check.track_timers()
 
