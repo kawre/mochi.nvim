@@ -1,0 +1,50 @@
+# Labels pull requests by the files they change and by the type in their
+# conventional-commit title, such as `fix(view): ...`.
+name: Labels
+
+on:
+  # Runs in the base repository, so it can label pull requests from forks. It
+  # never checks out or runs their code.
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/labeler@v5
+        with:
+          sync-labels: true
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const types = {
+              feat: "enhancement",
+              fix: "bug",
+              perf: "performance",
+              docs: "documentation",
+              refactor: "refactor",
+              test: "chore",
+              ci: "chore",
+              build: "chore",
+              chore: "chore",
+            };
+            const pr = context.payload.pull_request;
+            const match = pr.title.match(/^(\w+)(\([^)]*\))?(!)?:/) || [];
+            const wanted = [types[match[1]], match[3] && "breaking"].filter(Boolean);
+            // A title changed from `fix` to `feat` drops `bug`.
+            const owned = new Set([...Object.values(types), "breaking"]);
+            const current = pr.labels.map((l) => l.name);
+            for (const name of current) {
+              if (owned.has(name) && !wanted.includes(name)) {
+                await github.rest.issues.removeLabel({ ...context.repo, issue_number: pr.number, name });
+              }
+            }
+            const missing = wanted.filter((name) => !current.includes(name));
+            if (missing.length > 0) {
+              await github.rest.issues.addLabels({ ...context.repo, issue_number: pr.number, labels: missing });
+            }

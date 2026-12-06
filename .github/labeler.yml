@@ -1,0 +1,19 @@
+# Labels a pull request by the files it changes. Used by `labels.yml`.
+"area: engine":
+  - changed-files:
+      - any-glob-to-any-file: ["lua/**/*.rs", "Cargo.toml", "Cargo.lock", ".cargo/**"]
+"area: lua":
+  - changed-files:
+      - any-glob-to-any-file: ["lua/**/*.lua", "build.lua"]
+"area: docs":
+  - changed-files:
+      - any-glob-to-any-file: ["docs/**", "README.md", "doc/**", "llms.txt"]
+"area: skill":
+  - changed-files:
+      - any-glob-to-any-file: ["skills/**", "scripts/skill.md", "commands/**", ".claude-plugin/**"]
+"area: tests":
+  - changed-files:
+      - any-glob-to-any-file: ["tests/**"]
+"area: ci":
+  - changed-files:
+      - any-glob-to-any-file: [".github/**", "Makefile", "codecov.yml"]
