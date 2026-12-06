@@ -347,7 +347,10 @@ win:close()
 
 `position` (such as `"current"`, `"bottom"`, `"right"`) and `relative` make
 splits and windows relative to others. `Mochi.window` also takes Neovim float
-options (`title`, `title_pos`, `footer`, `footer_pos`), `keys`, and
+options (`title`, `title_pos`, `footer`, `footer_pos`), `keys`, `wo` (for
+example `wo.winhighlight` mapping `FloatBorder` and `FloatTitle` to your
+theme's `Border` and `Title` groups so bordered modals match your palette
+instead of inheriting Neovim's default `FloatBorder`), and
 `win:on(event, cb, opts)` (`{ buf = true }` scopes to the window's buffer;
 `{ win = true }` scopes `WinClosed` to catch `:q`/`:close`; omitting `opts`
 registers a global autocmd). Update options dynamically via `win.opts.*` +
@@ -453,7 +456,8 @@ In the check script (see the full helper in `recipes.md`, last recipe):
      the typed text. Similarly, `Mochi.picker({ esc = "close" })` closes on
      `InsertLeave`, which `nvim_feedkeys(..., "tx", false)` fires at the end of
      the call; use default `esc = "normal"` or drive picker keys in the same
-     `nvim_feedkeys` sequence.
+     `nvim_feedkeys` sequence (a second `nvim_feedkeys` call against an
+     already-open picker starts in Normal mode, so prefix `"i"` to type).
    - To test live resizes headlessly, change `vim.o.columns, vim.o.lines`, fire
      `vim.api.nvim_exec_autocmds("VimResized", {})` so `Mochi.window` resizes
      the float and the view lays out for it, then flush. Consecutive
