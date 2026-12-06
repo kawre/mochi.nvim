@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest something mochi.nvim could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to build
+      description: The UI or use case, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: The API or behavior you have in mind. If CSS has it, say which property and how it behaves there.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried instead
+      description: Workarounds or other ways you considered.

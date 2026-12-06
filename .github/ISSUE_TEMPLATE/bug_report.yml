@@ -1,0 +1,62 @@
+name: Bug report
+description: Something in mochi.nvim does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Please check the [open issues](https://github.com/kawre/mochi.nvim/issues) first.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead. Screenshots help with layout bugs.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: |
+        The smallest Lua that shows the bug. It runs as is in `:Mochi playground`
+        if it renders into `Mochi.playground.preview`.
+      render: lua
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: Keys to press or commands to run after the code above, if any.
+      placeholder: |
+        1. Save the file
+        2. Press `j` twice
+  - type: textarea
+    id: health
+    attributes:
+      label: ":checkhealth mochi"
+      description: Paste the output of `:checkhealth mochi`.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: nvim
+    attributes:
+      label: Neovim version
+      description: The first line of `nvim --version`.
+      placeholder: NVIM v0.11.5
+    validations:
+      required: true
+  - type: input
+    id: mochi
+    attributes:
+      label: mochi.nvim version
+      description: The release or commit you are on.
+      placeholder: v0.11.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS and terminal
+      placeholder: macOS 15, Ghostty
