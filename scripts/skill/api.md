@@ -113,8 +113,8 @@ Every prop is in `reference/elements.md` under `mochi.input.props`.
   `overflow_x = "hidden"` and `text_overflow`, with `grow = 1, basis = 0`, so
   it takes what the row leaves. In a nested layout (a card in a two-column
   flex row, a `"1fr"` grid column), give the card or column
-  `overflow_x = "hidden"` too: without it, a long line widens its column and
-  the columns come out unequal. `min_width = 0` is not always enough.
+  `min_width = 0` (or `overflow_x = "hidden"`) too: without it, a long line
+  widens its column and the columns come out unequal.
 - **Text at both ends of a row** (a title on the left, a clock on the right):
   `m.flex({ justify = "between", m.block({ title, white_space = "nowrap", overflow_x = "hidden", text_overflow = "…", grow = 1, basis = 0 }), m.block({ clock, white_space = "nowrap" }) })`.
   Without `nowrap`, two blocks side by side wrap each other's text. To push a
