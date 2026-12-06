@@ -173,7 +173,9 @@ view:render(m.block({
 - `m.motion.slide(key, render, { duration?, forward? }?)` slides between pages
   as `key()` changes (`forward` is `fun(from, to): boolean`). Also a preset.
 - `m.use_view()` gives the view of the current component, and
-  `m.use_key(lhs, fn, opts?)` binds a key while the component is mounted.
+  `m.use_key(lhs, fn, opts?)` binds a key while the component is mounted
+  (overlapping components such as pages in `m.motion.slide` stack cleanly —
+  the latest one wins and the previous binding is restored on unmount).
 - `m.provide` / `m.inject` pass values down without props.
 - `Mochi.list(items)` wraps a plain table with list methods:
   `Mochi.list(names):map(function(name) return m.block(name) end)` builds

@@ -275,11 +275,11 @@ Fields:
 
 - `count`: `boolean?` - show how many match, true by default
 - `dim`: `(boolean|number)?` - dims everything under the float picker, floats included: `true`, or how dark from 0 to 1
-- `height`: `number?` - rows of the list, or a fraction of the editor: 15 by default, 0.4 above or below
+- `height`: `(number|fun(): number)?` - rows of the list, a fraction of the editor, or a function giving either: 15 by default, 0.4 above or below
 - `layout`: `("float"|"right"|"left"|"bottom"|"top"|fun(picker: mochi.picker.instance))?` - where it goes, or a function that makes its windows and attaches them
 - `prompt`: `string?` - before the query, "> " by default
 - `title`: `string?` - on the border
-- `width`: `number?` - cells, or a fraction of the editor: 80 by default, 0.4 beside it
+- `width`: `(number|fun(): number)?` - cells, a fraction of the editor, or a function giving either: 80 by default, 0.4 beside it
 
 ## mochi.picker.render
 

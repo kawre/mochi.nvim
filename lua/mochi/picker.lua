@@ -86,8 +86,8 @@ end)()
 ---@class mochi.picker.opts: mochi.picker.core_opts
 ---@field title? string on the border
 ---@field layout? "float"|"right"|"left"|"bottom"|"top"|fun(picker: mochi.picker.instance) where it goes, or a function that makes its windows and attaches them
----@field width? number cells, or a fraction of the editor: 80 by default, 0.4 beside it
----@field height? number rows of the list, or a fraction of the editor: 15 by default, 0.4 above or below
+---@field width? number|fun(): number cells, a fraction of the editor, or a function giving either: 80 by default, 0.4 beside it
+---@field height? number|fun(): number rows of the list, a fraction of the editor, or a function giving either: 15 by default, 0.4 above or below
 ---@field dim? boolean|number dims everything under the float picker, floats included: `true`, or how dark from 0 to 1
 ---@field count? boolean show how many match, true by default
 ---@field prompt? string before the query, "> " by default
@@ -208,12 +208,16 @@ end
 ---@field package uses_native boolean matched by the engine, not `filter`
 ---@field package native? any the engine's matcher for the items
 ---@field package found fun(value?: mochi.picker.found?): mochi.picker.found? what the engine found last
+---@field package items_memo? fun(): any[] memoized items when `opts.items` is a function
 local Picker = {}
 Picker.__index = Picker
 
 --- The items, read now.
 ---@return any[]
 function Picker:items()
+	if self.items_memo then
+		return self.items_memo()
+	end
 	local items = self.opts.items
 	if type(items) == "function" then
 		return items()
@@ -274,12 +278,13 @@ end
 --- Starts matching `query` in the engine. What it finds comes in `found`, at
 --- once for a short list, from a thread for a long one.
 ---@param query string
+---@param items? any[]
 ---@package
-function Picker:search(query)
+function Picker:search(query, items)
 	if not self.uses_native then
 		return
 	end
-	local items = reactive.untrack(function()
+	items = items or reactive.untrack(function()
 		return self:items()
 	end)
 	local matcher = self:matcher_for(items)
@@ -340,7 +345,7 @@ function Picker:native_entries()
 	if not found or found.items ~= items then
 		-- Changed items, matched again; meanwhile, what was found before.
 		reactive.untrack(function()
-			self:search(self.query())
+			self:search(self.query(), items)
 		end)
 		found = reactive.untrack(self.found)
 		if not found or found.items ~= items then
@@ -1124,6 +1129,9 @@ function M.new(opts)
 
 	-- Owns what the picker computes, so closing it stops all of that.
 	self.filtered, self.owner = reactive.scope(function()
+		if type(opts.items) == "function" then
+			self.items_memo = reactive.memo(opts.items)
+		end
 		return reactive.memo(function()
 			if self.uses_native then
 				self.query()
@@ -1194,6 +1202,9 @@ end
 
 --- Resolves a size: cells as they are, a fraction of `total` otherwise.
 local function size(value, total)
+	if type(value) == "function" then
+		value = value()
+	end
 	return value <= 1 and math.floor(total * value) or math.floor(value)
 end
 

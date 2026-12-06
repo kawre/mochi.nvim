@@ -1070,4 +1070,38 @@ T["layouts"]["dim dims floats under the picker and restores them on close"] = fu
 	eq(child.lua_get("restored_ns"), child.lua_get("own_ns"))
 end
 
+T["items function returning a fresh table works without looping"] = function()
+	child.lua([[
+		extra = m.signal(false)
+		picker = Mochi.picker({
+			width = function()
+				return 40
+			end,
+			height = function()
+				return 6
+			end,
+			items = function()
+				local out = {
+					{ label = "alpha", value = 1 },
+					{ label = "beta", value = 2 },
+				}
+				if extra() then
+					out[#out + 1] = { label = "gamma", value = 3 }
+				end
+				return out
+			end,
+			on_select = function() end,
+		})
+		reactive.flush()
+	]])
+	eq(#child.lua_get("picker.filtered()"), 2)
+	eq(child.lua_get("vim.api.nvim_win_get_width(picker.list.win)"), 40)
+	child.lua([[
+		extra(true)
+		reactive.flush()
+	]])
+	eq(#child.lua_get("picker.filtered()"), 3)
+	child.lua("picker:close()")
+end
+
 return T

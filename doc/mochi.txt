@@ -1694,7 +1694,8 @@ mochi.layout.window                                      *mochi.layout.window*
     lua/mochi/layout.lua
 
 A window in a box, sized and placed by the window options it takes:
-`width` and `height` in cells or as a fraction of the box, 0 for all of it.
+`width` and `height` in inner content cells (excluding borders) or as a
+fraction of the box, 0 for all of it.
 
 mochi.layout.window.win                              *mochi.layout.window.win*
     string
@@ -2506,8 +2507,8 @@ mochi.picker.opts.dim                                  *mochi.picker.opts.dim*
     dims everything under the float picker, floats included: `true`, or how dark from 0 to 1
 
 mochi.picker.opts.height                            *mochi.picker.opts.height*
-    number?
-    rows of the list, or a fraction of the editor: 15 by default, 0.4 above or below
+    (number|fun(): number)?
+    rows of the list, a fraction of the editor, or a function giving either: 15 by default, 0.4 above or below
 
 mochi.picker.opts.layout                            *mochi.picker.opts.layout*
     ("float"|"right"|"left"|"bottom"|"top"|fun(picker: mochi.picker.instance))?
@@ -2522,8 +2523,8 @@ mochi.picker.opts.title                              *mochi.picker.opts.title*
     on the border
 
 mochi.picker.opts.width                              *mochi.picker.opts.width*
-    number?
-    cells, or a fraction of the editor: 80 by default, 0.4 beside it
+    (number|fun(): number)?
+    cells, a fraction of the editor, or a function giving either: 80 by default, 0.4 beside it
 
 ==============================================================================
 mochi.picker.render                                      *mochi.picker.render*
