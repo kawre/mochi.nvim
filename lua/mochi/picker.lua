@@ -88,6 +88,7 @@ end)()
 ---@field layout? "float"|"right"|"left"|"bottom"|"top"|fun(picker: mochi.picker.instance) where it goes, or a function that makes its windows and attaches them
 ---@field width? number cells, or a fraction of the editor: 80 by default, 0.4 beside it
 ---@field height? number rows of the list, or a fraction of the editor: 15 by default, 0.4 above or below
+---@field dim? boolean|number dims everything under the float picker, floats included: `true`, or how dark from 0 to 1
 ---@field count? boolean show how many match, true by default
 ---@field prompt? string before the query, "> " by default
 
@@ -1183,22 +1184,8 @@ local function float_layout(picker, opts)
 	end
 	local width, height, top, left = geometry()
 
-	local prompt_buf = api.nvim_create_buf(false, true)
-	vim.bo[prompt_buf].bufhidden = "wipe"
-	local prompt_win = api.nvim_open_win(prompt_buf, true, {
-		relative = "editor",
-		row = top,
-		col = left,
-		width = width,
-		height = 1,
-		-- One panel with the list: the list draws the line between them.
-		border = { "╭", "─", "╮", "│", "", "", "", "│" },
-		title = opts.title and (" %s "):format(opts.title) or nil,
-		title_pos = opts.title and "center" or nil,
-		style = "minimal",
-		zindex = 60,
-	})
-
+	-- Open the list first so `dim` dims windows already beneath the picker
+	-- without dimming the prompt window, and raises the pair above other floats.
 	local list = Mochi.window({
 		position = "float",
 		relative = "editor",
@@ -1212,7 +1199,24 @@ local function float_layout(picker, opts)
 		focusable = true,
 		minimal = true,
 		backdrop = false,
+		dim = opts.dim,
 		zindex = 60,
+	})
+
+	local prompt_buf = api.nvim_create_buf(false, true)
+	vim.bo[prompt_buf].bufhidden = "wipe"
+	local prompt_win = api.nvim_open_win(prompt_buf, true, {
+		relative = "editor",
+		row = top,
+		col = left,
+		width = width,
+		height = 1,
+		-- One panel with the list: the list draws the line between them.
+		border = { "╭", "─", "╮", "│", "", "", "", "│" },
+		title = opts.title and (" %s "):format(opts.title) or nil,
+		title_pos = opts.title and "center" or nil,
+		style = "minimal",
+		zindex = list.opts.zindex,
 	})
 
 	picker:on_cleanup(function()
