@@ -75,9 +75,7 @@ m.block({
 - `placeholder`, `mask = true` for a password, `max_length`, `disabled`, and
   `white_space = "pre-wrap"` for several lines (`<C-CR>` submits there).
 - `focus_style`, `focus_border_style`, `placeholder_style`, `disabled_style`
-  and `cursor_style` style its states. Leave `bg` unset on custom
-  `placeholder_style` groups so placeholder text inherits the input's
-  `style` / `focus_style` background cleanly.
+  and `cursor_style` style its states.
 - `auto_focus = true` focuses it when it mounts. `ref = function(handle) end`
   gives a handle with `focus()`, `blur()`, `value()` and `set_cursor()`.
 
@@ -265,8 +263,7 @@ end)
   `"orbit"`, `"ripple"`, `"shade"`, `"snake"`, `"hourglass"`, `"moon"`,
   `"moon_alt"`, `"bloom"`, `"fill"`, `"flip"`, `"grow"`, `"poppy"`,
   `"quadrant"`, `"sand"`, `"sprout"`, `"twinkle"`), `m.progress(props)` is a
-  bar (on a colored surface card, give its `track` and `bar` highlights a
-  distinct `bg` such as `p.raised` so unfilled track cells stay visible).
+  bar.
 - `m.canvas({ width, height, display = "block", draw = function(ctx) ... end })`
   draws directly onto a 2D cell grid (`ctx.width`, `ctx.height`, `ctx:clear`,
   `ctx:set`, `ctx:text`, `ctx:fill`, `ctx:line`, `ctx:rect`). **`display`

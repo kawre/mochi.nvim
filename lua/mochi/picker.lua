@@ -86,8 +86,8 @@ end)()
 ---@class mochi.picker.opts: mochi.picker.core_opts
 ---@field title? string on the border
 ---@field layout? "float"|"right"|"left"|"bottom"|"top"|fun(picker: mochi.picker.instance) where it goes, or a function that makes its windows and attaches them
----@field width? number|fun(): number cells, a fraction of the editor, or a function giving either: 80 by default, 0.4 beside it
----@field height? number|fun(): number rows of the list, a fraction of the editor, or a function giving either: 15 by default, 0.4 above or below
+---@field width? number cells, or a fraction of the editor: 80 by default, 0.4 beside it
+---@field height? number rows of the list, or a fraction of the editor: 15 by default, 0.4 above or below
 ---@field dim? boolean|number dims everything under the float picker, floats included: `true`, or how dark from 0 to 1
 ---@field count? boolean show how many match, true by default
 ---@field prompt? string before the query, "> " by default
@@ -1202,9 +1202,6 @@ end
 
 --- Resolves a size: cells as they are, a fraction of `total` otherwise.
 local function size(value, total)
-	if type(value) == "function" then
-		value = value()
-	end
 	return value <= 1 and math.floor(total * value) or math.floor(value)
 end
 

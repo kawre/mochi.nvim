@@ -1074,12 +1074,8 @@ T["items function returning a fresh table works without looping"] = function()
 	child.lua([[
 		extra = m.signal(false)
 		picker = Mochi.picker({
-			width = function()
-				return 40
-			end,
-			height = function()
-				return 6
-			end,
+			width = 40,
+			height = 6,
 			items = function()
 				local out = {
 					{ label = "alpha", value = 1 },

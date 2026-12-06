@@ -1147,60 +1147,36 @@ local m = require("mochi")
 
 local ITEMS = { "Projects", "Pull requests", "Today" }
 
-local Entrance = m.component(function()
-  local shown = m.signal(0)
-  local sessions = m.animated(0, { duration = 900, easing = "out_cubic" })
+local shown = m.signal(0)
+local sessions = m.animated(0, { duration = 900, easing = "out_cubic" })
 
-  -- One repeating timer reveals each row and starts the counter; closing
-  -- stops it so nothing leaks if the user leaves mid-entrance.
-  local step = 0
-  local timer = assert(vim.uv.new_timer())
-  timer:start(
-    200,
-    250,
-    vim.schedule_wrap(function()
-      if timer:is_closing() then
-        return
-      end
-      step = step + 1
-      if step == 1 then
-        sessions(1284)
-      end
-      shown(step)
-      if step >= #ITEMS then
-        timer:stop()
-        timer:close()
-      end
-    end)
-  )
-  m.on_cleanup(function()
-    if not timer:is_closing() then
-      timer:stop()
-      timer:close()
-    end
-  end)
-
-  local rows = {}
-  for i, item in ipairs(ITEMS) do
-    rows[i] = m.show(function()
-      return shown() >= i
-    end, m.block(item), m.block(" "))
-  end
-
-  return m.block({
-    padding = { 0, 1 },
-    m.block({
-      m.inline(function()
-        return tostring(math.floor(sessions() + 0.5))
-      end, "Number"),
-      m.inline(" sessions this week"),
-    }),
-    rows,
-  })
-end)
+local rows = {}
+for i, item in ipairs(ITEMS) do
+  rows[i] = m.show(function()
+    return shown() >= i
+  end, m.block(item), m.block(" "))
+end
 
 local win = Mochi.window({ width = 36, height = 7, border = "rounded", enter = true })
-Mochi.view(win):render(Entrance())
+Mochi.view(win):render(m.block({
+  padding = { 0, 1 },
+  m.block({
+    m.inline(function()
+      return tostring(math.floor(sessions() + 0.5))
+    end, "Number"),
+    m.inline(" sessions this week"),
+  }),
+  rows,
+}))
+
+vim.defer_fn(function()
+  sessions(1284)
+end, 200)
+for i = 1, #ITEMS do
+  vim.defer_fn(function()
+    shown(i)
+  end, 250 * i)
+end
 ```
 
 ## A panel that opens and closes

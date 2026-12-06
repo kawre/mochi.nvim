@@ -206,17 +206,4 @@ T["dim"]["closing the outer popup first leaves the inner one dimming"] = functio
 	eq(child.lua_get("after_inner"), 0)
 end
 
-T["dim"]["closing a child float restores focus to its parent float"] = function()
-	child.lua([[
-		parent = Mochi.window({ width = 0.8, height = 0.8, enter = true, text = { "parent" } })
-		modal = Mochi.window({ width = 0.4, height = 0.4, dim = 0.5, enter = true, text = { "modal" } })
-		in_modal = vim.api.nvim_get_current_win() == modal.win
-		modal:close()
-		back_in_parent = vim.api.nvim_get_current_win() == parent.win
-		parent:close()
-	]])
-	eq(child.lua_get("in_modal"), true)
-	eq(child.lua_get("back_in_parent"), true)
-end
-
 return T

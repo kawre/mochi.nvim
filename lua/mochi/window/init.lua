@@ -16,7 +16,6 @@ local styles = require("mochi.window.styles")
 ---@field package events { event: string|string[], opts: mochi.window.Event, id?: integer }[]
 ---@field package meta table<string, any>
 ---@field package closed? boolean
----@field package origin? integer
 ---@overload fun(opts?: mochi.window.config|{}): mochi.window
 local M = Mochi.object()
 
@@ -657,7 +656,6 @@ function M:show()
 		self.opts.on_buf(self)
 	end
 
-	self.origin = vim.api.nvim_get_current_win()
 	self:open_win()
 	self.closed = false
 	-- window local variables
@@ -874,29 +872,7 @@ function M:on_close()
 	-- Go back to the previous window when closing,
 	-- and it's the current window
 	if vim.api.nvim_get_current_win() == self.win then
-		local origin = self.origin
-		local tab = vim.api.nvim_get_current_tabpage()
-		if
-			origin
-			and origin ~= self.win
-			and vim.api.nvim_win_is_valid(origin)
-			and vim.api.nvim_win_get_tabpage(origin) == tab
-		then
-			local ok = pcall(vim.api.nvim_set_current_win, origin)
-			if not ok then
-				vim.schedule(function()
-					if
-						vim.api.nvim_win_is_valid(origin)
-						and vim.api.nvim_win_get_tabpage(origin)
-							== vim.api.nvim_get_current_tabpage()
-					then
-						pcall(vim.api.nvim_set_current_win, origin)
-					end
-				end)
-			end
-		else
-			pcall(vim.cmd.wincmd, "p")
-		end
+		pcall(vim.cmd.wincmd, "p")
 	end
 end
 

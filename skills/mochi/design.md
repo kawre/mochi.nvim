@@ -57,10 +57,7 @@ changes:
 - **Vivid:** use five or six hues instead of one accent, taken from the
   colorscheme's syntax colors so they match the user's theme:
   `Mochi.util.color("String")`, `"Constant"`, `"Type"`, `"Function"`,
-  `"Keyword"`, `"Special"`. (Minimal schemes such as Neovim's built-in
-  `default` under `-u NONE` leave some syntax groups at `Normal`'s foreground,
-  so fall back to `p.ok`, `p.warn`, `p.err`, `p.info`, or a blend when a
-  syntax color is nil or equals `p.text`.) Make groups of them with
+  `"Keyword"`, `"Special"`. Make groups of them with
   `Mochi.util.theme`: a text group per hue, and a badge per hue, the window's
   background on the hue (`{ fg = p.base, bg = hue, bold = true }`). Give each
   hue one job and keep it: one per section, per kind of item or per state, so
