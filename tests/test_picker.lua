@@ -363,6 +363,33 @@ T["a label too long is cut before the suffix"] = function()
 	end
 end
 
+T["a suffix too long is cut without crushing the label or overflowing"] = function()
+	child.o.columns = 40
+	child.lua([[
+		local long_suffix = "A very long description that would otherwise crush the label and overflow the row"
+		p = Mochi.picker({
+			title = "Pick",
+			items = {
+				{ label = "cat", suffix = { { long_suffix, "Comment" } }, value = 1 },
+				{
+					label = "Extremely Long Package Name Beyond Half Width",
+					suffix = { { long_suffix, "Comment" } },
+					value = 2,
+				},
+			},
+			on_select = function() end,
+		})
+		reactive.flush()
+	]])
+	local win_width = child.lua_get("vim.api.nvim_win_get_width(p.list.win)")
+	local lines = child.lua_get("list_lines()")
+	eq(lines[1]:find("cat", 1, true) ~= nil, true)
+	eq(lines[1]:find("…", 1, true) ~= nil, true)
+	eq(child.fn.strdisplaywidth(lines[1]) <= win_width, true)
+	eq(lines[2]:find("Extremely", 1, true) ~= nil, true)
+	eq(child.fn.strdisplaywidth(lines[2]) <= win_width, true)
+end
+
 T["normal mode"] = new_set()
 
 T["normal mode"]["moves by a count, going round past the ends"] = function()
@@ -1041,6 +1068,36 @@ T["layouts"]["dim dims floats under the picker and restores them on close"] = fu
 	eq(child.lua_get("prompt_ns ~= under_ns"), true)
 	eq(child.lua_get("prompt_z > under_z"), true)
 	eq(child.lua_get("restored_ns"), child.lua_get("own_ns"))
+end
+
+T["items function returning a fresh table works without looping"] = function()
+	child.lua([[
+		extra = m.signal(false)
+		picker = Mochi.picker({
+			width = 40,
+			height = 6,
+			items = function()
+				local out = {
+					{ label = "alpha", value = 1 },
+					{ label = "beta", value = 2 },
+				}
+				if extra() then
+					out[#out + 1] = { label = "gamma", value = 3 }
+				end
+				return out
+			end,
+			on_select = function() end,
+		})
+		reactive.flush()
+	]])
+	eq(#child.lua_get("picker.filtered()"), 2)
+	eq(child.lua_get("vim.api.nvim_win_get_width(picker.list.win)"), 40)
+	child.lua([[
+		extra(true)
+		reactive.flush()
+	]])
+	eq(#child.lua_get("picker.filtered()"), 3)
+	child.lua("picker:close()")
 end
 
 return T

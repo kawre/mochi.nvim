@@ -52,10 +52,111 @@ local function open_timers()
 	return n
 end
 
+---@param chunks table[]
+---@return string
+local function virt_text_str(chunks)
+	local parts = {}
+	for _, chunk in ipairs(chunks) do
+		parts[#parts + 1] = chunk[1]
+	end
+	return table.concat(parts)
+end
+
+--- Builds the displayed text of one buffer row by splicing `inline` virtual
+--- text extmarks and applying active `conceal` ranges (such as a focused
+--- `m.input`'s borders, placeholder, siblings, mask, or horizontal scroll).
+---@param buf integer
+---@param win integer
+---@param row integer 0-indexed row
+---@param line string raw buffer line
+---@return string
+local function rendered_line(buf, win, row, line)
+	local marks = vim.api.nvim_buf_get_extmarks(
+		buf,
+		-1,
+		{ row, 0 },
+		{ row, -1 },
+		{ details = true }
+	)
+	if #marks == 0 then
+		return line
+	end
+	local conceallevel =
+		vim.api.nvim_get_option_value("conceallevel", { scope = "local", win = win })
+	local inlines, conceals = {}, {}
+	for _, mark in ipairs(marks) do
+		local id, col, d = mark[1], mark[3], mark[4]
+		if d.virt_text and d.virt_text_pos == "inline" then
+			inlines[#inlines + 1] = {
+				col = col,
+				grav = d.right_gravity and 1 or 0,
+				id = id,
+				text = virt_text_str(d.virt_text),
+			}
+		elseif conceallevel > 0 and d.conceal ~= nil and d.end_col and d.end_col > col then
+			if conceallevel >= 2 or d.conceal ~= "" then
+				conceals[#conceals + 1] = { start_col = col, end_col = d.end_col, repl = d.conceal }
+			end
+		end
+	end
+	if #inlines == 0 and #conceals == 0 then
+		return line
+	end
+	table.sort(inlines, function(a, b)
+		if a.col ~= b.col then
+			return a.col < b.col
+		end
+		if a.grav ~= b.grav then
+			return a.grav < b.grav
+		end
+		return a.id < b.id
+	end)
+	table.sort(conceals, function(a, b)
+		if a.start_col ~= b.start_col then
+			return a.start_col < b.start_col
+		end
+		return a.end_col > b.end_col
+	end)
+
+	local len = #line
+	local out = {}
+	local pos, ii, ci = 0, 1, 1
+	local function flush_inlines_up_to(col)
+		while ii <= #inlines and inlines[ii].col <= col do
+			out[#out + 1] = inlines[ii].text
+			ii = ii + 1
+		end
+	end
+
+	while pos < len do
+		flush_inlines_up_to(pos)
+		while ci <= #conceals and conceals[ci].end_col <= pos do
+			ci = ci + 1
+		end
+		local c = conceals[ci]
+		if c and c.start_col <= pos then
+			local ce = math.min(c.end_col, len)
+			out[#out + 1] = c.repl
+			pos = ce
+			ci = ci + 1
+		else
+			local stop = len
+			if c and c.start_col < stop then
+				stop = c.start_col
+			end
+			if ii <= #inlines and inlines[ii].col > pos and inlines[ii].col < stop then
+				stop = inlines[ii].col
+			end
+			out[#out + 1] = line:sub(pos + 1, stop)
+			pos = stop
+		end
+	end
+	flush_inlines_up_to(math.huge)
+	return table.concat(out)
+end
+
 --- What is still running: views, animations and, after `track_timers()`,
---- timers. All are 0 once a UI has closed cleanly; a UI with `m.loader` or
---- `m.animated` needs one frame (`vim.wait(30, function() return false end)`)
---- for its clock to stop.
+--- timers. All are 0 once a UI has closed cleanly.
 ---@return mochi.devkit.check.leaks
 function M.leaks()
 	reactive.flush()
@@ -67,9 +168,11 @@ function M.leaks()
 end
 
 --- Every open view as text, after applying pending updates: its size, each
---- line numbered, a warning for lines past its last row or its right edge,
---- and the text under each highlight. Read it for borders, alignment,
---- spacing and truncation.
+--- line numbered (with `inline` virtual text and active `conceal` applied,
+--- so focused `m.input` rows show their borders, placeholder, and siblings),
+--- warnings for lines past the last row (`WARN: clipped vertically`) or the
+--- right edge (`<-- OVERFLOW`), and the text under each highlight. Read it
+--- for borders, alignment, spacing and truncation.
 ---@param opts? mochi.devkit.check.dump_opts
 ---@return string[] lines what it printed
 function M.dump(opts)
@@ -98,11 +201,12 @@ function M.dump(opts)
 				add("WARN: clipped vertically (%d lines > %d rows)", #lines, rows)
 			end
 			for i, line in ipairs(lines) do
+				local shown = rendered_line(buf, win, i - 1, line)
 				local width = vim.api.nvim_win_call(win, function()
-					return vim.fn.strdisplaywidth(line)
+					return vim.fn.strdisplaywidth(shown)
 				end)
 				local flag = width > cols and ("  <-- OVERFLOW (%d > %d)"):format(width, cols) or ""
-				add("%2d | %s%s", i, line, flag)
+				add("%2d | %s%s", i, shown, flag)
 			end
 			if opts.highlights ~= false then
 				for _, mark in ipairs(marks) do
