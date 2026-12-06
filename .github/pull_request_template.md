@@ -10,4 +10,4 @@ the labels. -->
 
 - [ ] Tests in `tests/` cover the change (`make test` passes)
 - [ ] `make format_check` and `make docs_check` pass
-- [ ] No hand edits to generated docs (`docs/api/`, `doc/mochi.txt`, `llms.txt`, `skills/mochi/`)
+- [ ] Generated docs (`docs/api/`, `doc/mochi.txt`, `llms.txt`, `skills/mochi/`) left out or written with `make docs`, not by hand
