@@ -50,6 +50,7 @@ local SHOWS = {
 	["Animated progress bar"] = "%",
 	["Footer pinned to the bottom"] = "? help",
 	["A start screen centered in the window"] = "Welcome back",
+	["A picker to find a file"] = "README.md",
 	["Open on startup without a file"] = "Good morning",
 	["Fullscreen for one panel"] = "Files",
 	["A popup that changes its parent"] = "api is running",

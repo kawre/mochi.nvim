@@ -12,7 +12,8 @@ Contents: full-screen app · card with a title · list moved with keys ·
 buttons focused with keys · toast · live data from a timer · pages that slide ·
 one line that ends in an ellipsis · border that lights up · popup over a
 dimmed screen · animated progress bar · footer pinned to the bottom ·
-a start screen centered in the window · open on startup without a file ·
+a start screen centered in the window · a picker to find a file ·
+open on startup without a file ·
 fullscreen for one panel · a popup that changes its parent ·
 a line cursor and a range of lines · a canvas animation inside a layout ·
 live data from a command · entrances one after another ·
@@ -518,8 +519,10 @@ A screen of a few rows (a dashboard, a start screen, a menu) is a column of its
 own width, centered both ways, rather than stretched across the window. Rows
 that open and actions are buttons, so `snap` keeps the cursor on them alone and
 `<CR>` presses the one under it; the selected row says what it does. Actions
-are rows of the screen with their key on them, and the keys everyone knows get
-one faint line, not a bar of chips.
+are rows of the screen with their key on them, filled as a chip only on the
+selected row, so the keys of rows one under another do not run together. A
+selected row has one cell of room at each end: the bar on the left, a space
+after its hint or key on the right.
 
 ```lua
 local m = require("mochi")
@@ -586,8 +589,15 @@ local function Action(a)
     m.flex({
       justify = "between",
       padding_left = 1,
+      padding_right = 1,
       m.inline("+ " .. a.label),
-      m.inline(" " .. a.key .. " ", "MochiKey"),
+      -- Text on every row, a chip on the selected one only.
+      m.inline({
+        " " .. a.key .. " ",
+        style = function()
+          return hovered() and "MochiKey" or "MochiTitle"
+        end,
+      }),
     }),
   })
 end
@@ -631,6 +641,46 @@ end)
 which would add to that width, and pad what is inside instead. `align = "center"`
 centers the column only when it has a width of its own: an `auto` one fills
 the window.
+
+## A picker to find a file
+
+`Mochi.picker` takes the items and calls `on_select` with the `value` of the
+one chosen. For files, list them once with `vim.fs.dir`, skipping hidden
+folders and build output, and stop at a limit so a large tree cannot hold up
+the editor.
+
+```lua
+local SKIP = { [".git"] = true, node_modules = true, target = true }
+
+local function files(limit)
+  local out = {}
+  for path, kind in vim.fs.dir(".", {
+    depth = 6,
+    skip = function(dir)
+      return not SKIP[vim.fs.basename(dir)] and not vim.startswith(vim.fs.basename(dir), ".")
+    end,
+  }) do
+    if kind == "file" then
+      out[#out + 1] = { label = path, value = path }
+      if #out >= limit then
+        break
+      end
+    end
+  end
+  table.sort(out, function(a, b)
+    return a.label < b.label
+  end)
+  return out
+end
+
+Mochi.picker({
+  title = "Find file",
+  items = files(2000),
+  on_select = function(path)
+    vim.cmd.edit(vim.fn.fnameescape(path))
+  end,
+})
+```
 
 ## Open on startup without a file
 

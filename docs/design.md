@@ -153,8 +153,9 @@ knows, next to `n new` that nobody can find. Split the keys by what they are:
   when `?` opens something.
 - **Actions** that start something (new file, find, refresh, sync) are part of
   the screen: a row or a button inside the content, in a group of its own
-  with a muted heading, its key on the row (`+ New file` with `n` in a
-  `MochiKey` chip at the right end). They are found where the user looks, and
+  with a muted heading, its key on the row (`+ New file` with `n` at the
+  right end, in `MochiTitle`, and in a `MochiKey` chip while the row is
+  selected). They are found where the user looks, and
   they read as things to do, apart from the keys that move.
 - **What an item does** belongs on the item. A row that opens shows it: it can
   be selected, the selection raises it, and the selected row carries the hint
@@ -207,7 +208,9 @@ Beauty is what makes a fast UI pleasant, not a replacement for one:
 - The first screen answers the question the UI exists for, without a key
   press: the failing check, the number that changed, the next meeting.
 - Every action has a single-letter key, shown where the action is (section
-  6); `j`/`k` move, `<CR>` opens, `q` closes, `?` shows the rest.
+  6); `j`/`k` move, `<CR>` opens, `q` closes, `?` shows the rest. `q` always
+  closes the UI, as in every plugin: an action that quits Neovim itself gets
+  another key, such as `Q`, never `q`.
 - Feedback comes at once: a pressed key changes something in the same frame,
   or a spinner says it is on its way.
 - It works at 80 columns and 24 rows, and in a large window it stays a
