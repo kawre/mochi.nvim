@@ -765,10 +765,22 @@ function mochi.view.components.progress(props: mochi.view.progress)
 ```
 
 A bar that shows fractions of a cell, so it can move smoothly. As HTML
-`<progress>`: inline, 10 cells wide unless told otherwise, and sized by the
-box props any element takes (`width`, `grow`, `basis`, `min_width`, ...).
-Rows whose bars must line up go in one `m.grid`, with the bars in a shared
-column at `width = "full"`.
+`<progress>`: inline, 10 cells wide unless told otherwise, sized by the
+box props any element takes (`width`, `grow`, `basis`, `min_width`, ...),
+and with no `value` a segment sliding back and forth. Rows whose bars must
+line up go in one `m.grid`, with the bars in a shared column at
+`width = "full"`.
+
+### mochi.view.components.slide()
+
+```lua
+function mochi.view.components.slide(phase: number, cells: integer)
+  -> start: integer
+  2. text: string
+```
+
+Where the sliding segment of a bar with no value starts, and its text,
+for a phase from 0 to 1: there and back, slowing at each end.
 
 ## mochi.view.fixed
 

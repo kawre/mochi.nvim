@@ -1601,6 +1601,54 @@ T["progress"]["with grow and basis 0, takes what is left of a flex row"] = funct
 	eq(get("lines()")[1], "ab ████|")
 end
 
+T["progress"]["with no value, a segment slides back and forth, as HTML <progress>"] = function()
+	run([[
+		view:render(m.block({ m.progress({ width = 9 }), m.inline("|") }))
+		reactive.flush()
+	]])
+	-- a third of the bar, at the start, then the middle a quarter of the way
+	-- through, the end halfway, and back
+	eq(get("lines()")[1], "███      |")
+	eq(get("animate.count()"), 1)
+	run("animate.tick(450); reactive.flush()")
+	eq(get("lines()")[1], "   ███   |")
+	run("animate.tick(450); reactive.flush()")
+	eq(get("lines()")[1], "      ███|")
+	run("animate.tick(900); reactive.flush()")
+	eq(get("lines()")[1], "███      |")
+	run("view:unmount()")
+	eq(get("animate.count()"), 0)
+end
+
+T["progress"]["with no value at width full, slides across its grid cell"] = function()
+	run([[
+		view:render(m.grid({
+			width = 12,
+			columns = { "1fr", 3 },
+			m.progress({ width = "full" }),
+			m.block("|"),
+		}))
+		reactive.flush()
+		animate.tick(900)
+		reactive.flush()
+	]])
+	eq(get("lines()")[1], "      ███|")
+end
+
+T["progress"]["a value that comes turns the slide into a bar, and stops its clock"] = function()
+	run([[
+		value = m.signal(nil)
+		view:render(m.block({ m.progress({ value = value, width = 8 }), m.inline("|") }))
+		reactive.flush()
+	]])
+	eq(get("animate.count()"), 1)
+	run("value(0.5); reactive.flush()")
+	eq(get("lines()")[1], "████    |")
+	eq(get("animate.count()"), 0)
+	run("value(nil); reactive.flush()")
+	eq(get("animate.count()"), 1)
+end
+
 T["progress"]["follows a reactive width, style, and track, and cleans up on unmount"] = function()
 	run([[
 		base = reactive.stats().effects

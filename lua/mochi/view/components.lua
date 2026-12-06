@@ -16,18 +16,36 @@ function M.bar(value, width)
 end
 
 ---@class mochi.view.progress: mochi.node.props
----@field value number|fun(): number from 0 to 1
+---@field value? number|fun(): number? from 0 to 1. Left out, or nil, as HTML `<progress>` with no value: a segment slides back and forth until there is one
 ---@field width? integer|mochi.length|fun(): integer|mochi.length as any box: cells, `"full"` for its parent's or grid cell's width, or `grow` in a flex row. 10 cells when left out, as HTML `<progress>` has a width of its own
 ---@field style? mochi.factory.element.style|fun(): mochi.factory.element.style? color of the bar
 ---@field track? mochi.factory.element.style|fun(): mochi.factory.element.style? background behind it
 
---- A bar that shows fractions of a cell, so it can move smoothly. As HTML
---- `<progress>`: inline, 10 cells wide unless told otherwise, and sized by the
---- box props any element takes (`width`, `grow`, `basis`, `min_width`, ...).
---- Rows whose bars must line up go in one `m.grid`, with the bars in a shared
---- column at `width = "full"`.
+-- How long the sliding segment takes there and back, and the steps of that
+-- the clock wakes for: it moves in whole cells, so sleeping between is free.
+local SLIDE_PERIOD = 1800
+local SLIDE_STEPS = 96
+
+--- Where the sliding segment of a bar with no value starts, and its text,
+--- for a phase from 0 to 1: there and back, slowing at each end.
+---@param phase number
+---@param cells integer
+---@return integer start
+---@return string text
+function M.slide(phase, cells)
+	local t = phase < 0.5 and phase * 2 or 2 - phase * 2
+	t = t * t * (3 - 2 * t)
+	local len = math.min(cells, math.max(1, math.floor(cells / 3 + 0.5)))
+	return math.floor(t * (cells - len) + 0.5), ("█"):rep(len)
+end
+
+local Progress
+
 ---@param props mochi.view.progress
-function M.progress(props)
+---@param phase? fun(): number where the segment of a bar with no value is
+---@param canvas? boolean draw on a canvas whatever the size, as the segment does
+---@return mochi.element
+local function progress(props, phase, canvas)
 	local m = require("mochi")
 	local value, style, track = props.value, props.style, props.track
 
@@ -38,18 +56,28 @@ function M.progress(props)
 		return v
 	end
 
+	--- Where the bar starts in `cells`, and its text.
+	---@return integer, string
+	local function shape(cells)
+		local current = read(value)
+		if current == nil then
+			return M.slide(phase and phase() or 0, cells)
+		end
+		return 0, M.bar(current, cells)
+	end
+
 	local width = props.width
 	if width == nil then
 		width = 10
 	end
 	local sized = props.grow or props.shrink or props.basis or props.min_width or props.max_width
-	if not sized and (type(width) == "number" or type(width) == "function") then
+	if not canvas and not sized and (type(width) == "number" or type(width) == "function") then
 		-- A count of cells: inline text, which is cheaper than a canvas.
 		return m.inline({
 			style = track,
 			width = width,
 			m.inline(function()
-				return M.bar(read(value), read(width))
+				return M.bar(read(value) or 0, read(width))
 			end, style),
 		})
 	end
@@ -68,9 +96,62 @@ function M.progress(props)
 	box.style = track
 	box.draw = function(ctx)
 		ctx:clear(" ", read(track))
-		ctx:text(0, 0, M.bar(read(value), ctx.width), read(style))
+		local start, text = shape(ctx.width)
+		ctx:text(start, 0, text, read(style))
 	end
 	return m.canvas(box)
+end
+
+--- A bar that shows fractions of a cell, so it can move smoothly. As HTML
+--- `<progress>`: inline, 10 cells wide unless told otherwise, sized by the
+--- box props any element takes (`width`, `grow`, `basis`, `min_width`, ...),
+--- and with no `value` a segment sliding back and forth. Rows whose bars must
+--- line up go in one `m.grid`, with the bars in a shared column at
+--- `width = "full"`.
+---@param props mochi.view.progress
+function M.progress(props)
+	if type(props.value) == "number" then
+		return progress(props)
+	end
+	local m = require("mochi")
+	-- A value that can be missing needs a clock, owned by where the bar is
+	-- mounted: a component, as a loader is.
+	Progress = Progress
+		or m.component(function(p)
+			local phase = m.signal(0)
+			-- Written only when it changes, as a signal is: the bar is rebuilt when
+			-- the value comes or goes, not each time it moves.
+			local sliding = m.signal(false)
+			m.effect(function()
+				local current = p.value
+				if type(current) == "function" then
+					current = current()
+				end
+				sliding(current == nil)
+			end)
+			m.effect(function()
+				if sliding() then
+					require("mochi.animate").run({
+						duration = SLIDE_PERIOD,
+						easing = "linear",
+						loop = true,
+						next = function(running)
+							local step = SLIDE_PERIOD / SLIDE_STEPS
+							return step - running % step
+						end,
+						update = function(t)
+							phase(math.floor(t * SLIDE_STEPS) / SLIDE_STEPS)
+						end,
+					})
+				end
+			end)
+			-- A bar with a value stays the inline text it is; only while there is
+			-- none is it a canvas, which draws the segment anywhere with no layout.
+			return function()
+				return progress(p, phase, sliding())
+			end
+		end)
+	return Progress(props)
 end
 
 --- Frames of a tail circling the edge of one braille cell, two columns of
