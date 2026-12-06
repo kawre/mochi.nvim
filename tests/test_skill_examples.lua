@@ -173,8 +173,9 @@ for _, block in ipairs(blocks("docs/recipes.md")) do
 	T["recipe: " .. block.heading] = function()
 		local shows = SHOWS[block.heading]
 		assert(shows, "recipe '" .. block.heading .. "' has no line in SHOWS")
-		-- A recipe that uses `Mochi` before `require("mochi")` fails here.
-		eq(child.lua_get("Mochi == nil"), true)
+		-- Each recipe starts where a user's config does: the global `Mochi` is
+		-- there (plugin/mochi.lua), mochi itself is not loaded yet.
+		eq(child.lua_get([[package.loaded["mochi"] == nil and Mochi ~= nil]]), true)
 		child.lua([[
 			printed = ""
 			print = function(...) printed = printed .. table.concat({ ... }, " ") .. "\n" end
@@ -398,7 +399,6 @@ end
 
 T["a full-screen window fills the editor width and height"] = function()
 	child.lua([[
-		require("mochi")
 		Mochi.window({ position = "float", width = 0, height = 0, border = "none", enter = true })
 		w, h = vim.api.nvim_win_get_width(0), vim.api.nvim_win_get_height(0)
 		cols, lines, cmdh = vim.o.columns, vim.o.lines, vim.o.cmdheight

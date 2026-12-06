@@ -746,8 +746,6 @@ folders and build output, and stop at a limit so a large tree cannot hold up
 the editor.
 
 ```lua
-require("mochi")
-
 local SKIP = { [".git"] = true, node_modules = true, target = true }
 
 local function files(limit)

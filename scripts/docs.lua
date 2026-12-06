@@ -498,7 +498,7 @@ local TOPICS = {
 		about = "require(\"mochi\"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, the types of their values, and the global `Mochi`.",
 		match = {
 			"^mochi$",
-			-- `Mochi`, which requiring mochi sets.
+			-- The global `Mochi`.
 			"^mochi%.global$",
 			-- The types of props and styles; the factory module itself is internal.
 			"^mochi%.factory%.element%.children$",

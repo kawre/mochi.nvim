@@ -1258,10 +1258,11 @@ highlight group, or attributes of one
 ==============================================================================
 mochi.global                                                    *mochi.global*
 
-    lua/mochi/init.lua
+    lua/mochi/global.lua
 
-The global `Mochi`, which `require("mochi")` sets. Each module loads the
-first time it is read: `Mochi.window(opts)`, `Mochi.view(win)`.
+The global `Mochi`, set when Neovim starts (plugin/mochi.lua) and by
+`require("mochi")`. Each module loads the first time it is read:
+`Mochi.window(opts)`, `Mochi.view(win)`.
 
 mochi.global.animate                                    *mochi.global.animate*
     mochi.animate
