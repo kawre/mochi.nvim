@@ -284,10 +284,11 @@ Fields:
 
 ## mochi.global
 
-Source: `lua/mochi/init.lua`
+Source: `lua/mochi/global.lua`
 
-The global `Mochi`, which `require("mochi")` sets. Each module loads the
-first time it is read: `Mochi.window(opts)`, `Mochi.view(win)`.
+The global `Mochi`, set when Neovim starts (plugin/mochi.lua) and by
+`require("mochi")`. Each module loads the first time it is read:
+`Mochi.window(opts)`, `Mochi.view(win)`.
 
 Fields:
 

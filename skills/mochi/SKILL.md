@@ -47,9 +47,9 @@ signals -> elements (m.block, m.inline, ...) -> view:render() -> engine (Rust) -
 ```
 
 - `local m = require("mochi")` gives the element constructors, signals and
-  components. Requiring it also sets the global `Mochi`, which loads modules
-  on first use: `Mochi.window`, `Mochi.view`, `Mochi.picker`,
-  `Mochi.animate`, `Mochi.util`, ...
+  components. The global `Mochi` is there from startup, with no require,
+  and loads modules on first use: `Mochi.window`, `Mochi.view`,
+  `Mochi.picker`, `Mochi.animate`, `Mochi.util`, ...
 - A **window** (`Mochi.window(opts)`) is a float or split with a buffer.
 - A **view** (`Mochi.view(win, opts)`) draws elements into that window.
   Call `view:render(element)` once. After that the UI updates by itself when
