@@ -1,0 +1,41 @@
+# Warns on issues and pull requests with no activity for two weeks, and closes
+# them two weeks after that. Any comment, push or label change starts over.
+name: Stale
+
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          days-before-stale: 14
+          days-before-close: 14
+          stale-issue-label: stale
+          stale-pr-label: stale
+          # The release PR waits for the next release, however long that takes.
+          exempt-issue-labels: pinned,security
+          exempt-pr-labels: "pinned,security,autorelease: pending,autorelease: tagged"
+          stale-issue-message: >
+            This issue has had no activity for two weeks. It will be closed in
+            another two weeks unless someone comments or it gets an update.
+            Still seeing it? A comment saying so, ideally with your mochi.nvim
+            version, keeps it open.
+          stale-pr-message: >
+            This pull request has had no activity for two weeks. It will be
+            closed in another two weeks unless it gets a comment or a new
+            commit.
+          close-issue-message: >
+            Closed after four weeks without activity. If it still happens,
+            comment here or open a new issue and link this one.
+          close-pr-message: >
+            Closed after four weeks without activity. Feel free to reopen it
+            when you pick it up again.
