@@ -16,6 +16,10 @@ a buffer. Signals update only the parts that read them.
 
 ## Before you build
 
+Steps 1 and 3 read the user's Neovim config. When there is none (no
+`init.lua` or `init.vim` in `vim.fn.stdpath("config")`), or you work inside a
+plugin repository, skip them and test with `-u NONE` as **Verify** shows.
+
 ### 1. Check that `mochi.nvim` is installed
 
 Before writing a UI, inspect the user's Neovim config files first
@@ -445,9 +449,12 @@ In the check script (see the full helper in `recipes.md`, last recipe):
    `vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("j<CR>", true, false, true), "tx", false)`,
    flush and dump again. Use `vim.wait(ms, function() return false end)` to
    check timers, toasts or animations. In headless `-c 'luafile ...'` scripts:
-   - `nvim_feedkeys` does not fire `CursorMoved`, so test `snap = true` and
-     `on_hover` with `vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })`
-     (or `view:snap_cursor()` for `snap` alone), and test clicks with
+   - `nvim_feedkeys` does not fire `CursorMoved`, and `snap` moves the cursor
+     onto a button only on `CursorMoved`: `nvim_feedkeys("jjj")` lands on
+     whatever row is three down, button or not. Send one key at a time and
+     fire `vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })`
+     after each, which also runs `on_hover` (or call `view:snap_cursor()` for
+     `snap` alone). Test clicks with
      `view:click({ line = row, wincol = col }, "single" | "double")` (1-based
      `line` and `wincol`, as `getmousepos()` returns).
    - `handle.focus({ insert = true })` on an `m.input` schedules `:startinsert`

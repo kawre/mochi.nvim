@@ -145,9 +145,12 @@ A row of key chips along the bottom of the screen is the habit of an old TUI,
 and it shouts: bright chips for `j/k move` and `q quit` that everyone already
 knows, next to `n new` that nobody can find. Split the keys by what they are:
 
-- **Moving and closing** (`j`/`k`, `<Tab>`, `q`, `<Esc>`) are known to every
-  Neovim user. Do not list them in chips. At most one line in `MochiFaint` at
-  the foot of the content says the rest is on `?`.
+- **Moving and closing** (`j`/`k`, `<Tab>`, `q`, `<Esc>`, `<CR>`) are known to
+  every Neovim user. Do not list them, in chips or in text: no
+  `j/k move · ↵ open · q quit` line, faint or not. Keys that only this screen
+  has (`1-5` for recent files) show on the rows they act on. At most one line
+  in `MochiFaint` at the foot of the content says the rest is on `?`, and only
+  when `?` opens something.
 - **Actions** that start something (new file, find, refresh, sync) are part of
   the screen: a row or a button inside the content, in a group of its own
   with a muted heading, its key on the row (`+ New file` with `n` in a
@@ -266,7 +269,8 @@ highlights, then take a screenshot and look at it:
 - [ ] States are symbols with color; anything that waits has a spinner.
 - [ ] Something moves when the UI opens, and when the data changes.
 - [ ] Actions are rows or buttons in the content with their key on them; no
-      bar of chips for keys everyone knows. `q` closes, and timers stop on close.
+      bar of chips and no hint line for keys everyone knows (`j/k`, `q`,
+      `<Esc>`, `<CR>`). `q` closes, and timers stop on close.
 - [ ] A row that opens shows it when selected; a row that does not cannot be
       selected.
 - [ ] Every filled box has even padding, with no blank row on one side.

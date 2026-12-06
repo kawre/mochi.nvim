@@ -12,7 +12,7 @@ Contents: full-screen app · card with a title · list moved with keys ·
 buttons focused with keys · toast · live data from a timer · pages that slide ·
 one line that ends in an ellipsis · border that lights up · popup over a
 dimmed screen · animated progress bar · footer pinned to the bottom ·
-a start screen centered in the window ·
+a start screen centered in the window · open on startup without a file ·
 fullscreen for one panel · a popup that changes its parent ·
 a line cursor and a range of lines · a canvas animation inside a layout ·
 live data from a command · entrances one after another ·
@@ -502,7 +502,7 @@ view:render(m.block({
     right = 0,
     style = "StatusLine",
     padding = { 0, 1 },
-    "q quit    ? help",
+    "a archive    d delete    ? help",
   }),
 }))
 
@@ -603,8 +603,7 @@ column[#column + 1] = m.block({ "Actions", style = "MochiMuted", padding_top = 1
 for _, a in ipairs(actions) do
   column[#column + 1] = Action(a)
 end
--- The keys everyone knows: one faint line, no chips.
-column[#column + 1] = m.block({ "q quit", style = "MochiFaint", padding_top = 1 })
+-- No line for the keys everyone knows (j/k, q, <Esc>, <CR>): see design.md.
 
 -- A few rows are a column of their own width, centered in the window both ways.
 view:render(m.flex({
@@ -632,6 +631,53 @@ end)
 which would add to that width, and pad what is inside instead. `align = "center"`
 centers the column only when it has a width of its own: an `auto` one fills
 the window.
+
+## Open on startup without a file
+
+A start screen opens when Neovim starts with nothing to edit: no file argument,
+no text read from stdin, no session restored. Check that once Neovim has
+started. A plugin loaded later, such as one lazy-loaded or sourced by hand, has
+missed `VimEnter`, so check at once then.
+
+```lua
+local m = require("mochi")
+
+local function open()
+  local win = Mochi.window({ width = 40, height = 3, border = "rounded", enter = true })
+  local view = Mochi.view(win)
+  view:render(m.block({ "Good morning", style = "MochiTitle", padding = { 0, 1 } }))
+  win:on("WinClosed", function()
+    view:destroy()
+  end, { win = true })
+end
+
+--- Whether Neovim started on one empty buffer, with nothing to edit.
+local function started_empty()
+  if vim.fn.argc() > 0 then
+    return false
+  end
+  local buf = vim.api.nvim_get_current_buf()
+  return vim.api.nvim_buf_get_name(buf) == ""
+    and vim.bo[buf].buftype == ""
+    and not vim.bo[buf].modified
+    and vim.api.nvim_buf_line_count(buf) == 1
+    and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == ""
+end
+
+local function open_if_empty()
+  if started_empty() then
+    open()
+  end
+end
+
+if vim.v.vim_did_enter == 1 then
+  open_if_empty()
+else
+  vim.api.nvim_create_autocmd("VimEnter", { once = true, callback = open_if_empty })
+end
+```
+
+Give the user a command too, such as `:Dashboard`, to open it again later.
 
 ## Fullscreen for one panel
 
@@ -1056,7 +1102,7 @@ local win = Mochi.window({ width = 40, height = 10, border = "rounded", enter = 
 local view = Mochi.view(win, { hide_cursor = true })
 view:render(m.block({
   padding = { 0, 1 },
-  m.block("a add · d remove the first · q quit", "Comment"),
+  m.block("a add · d remove the first", "Comment"),
   m.each(items, function(item)
     return m.block({
       height = "auto",
@@ -1119,7 +1165,7 @@ view:render(m.block({
   -- What the toast is placed against, and what hides it past the edge.
   position = "relative",
   overflow_x = "clip",
-  m.block("press s to save · q quit", "Comment"),
+  m.block("press s to save", "Comment"),
   m.block("the toast floats over this line", "Comment"),
   m.show(function()
     return message() ~= nil
