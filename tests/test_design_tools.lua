@@ -256,6 +256,26 @@ T["screenshot"]["types the keys and waits before it takes the screen"] = functio
 	eq(table.concat(r.text, "\n"):find("count 3", 1, true) ~= nil, true)
 end
 
+T["screenshot"]["draws images over the cells they cover"] = function()
+	local r = shoot({
+		script = script([[
+			local m = require("mochi")
+			local file = assert(io.open("media/mascot-8x.png", "rb"))
+			local data = file:read("*a")
+			file:close()
+			local win = Mochi.window({ width = 30, height = 6, border = "none", row = 2, col = 4, enter = true })
+			Mochi.view(win):render(m.block({ "above", m.image({ data = data, width = 10, height = 3 }) }))
+		]]),
+		wait = 100,
+	})
+	eq(r.errors, {})
+	-- Under "above", on the window's second row, in the window's first column.
+	local style, data =
+		r.page:match("<img style=\"([^\"]*)\" src=\"data:image/png;base64,([^\"]+)\"")
+	eq(style, "left:4ch;top:3.45em;width:10ch;height:3.45em")
+	eq(vim.base64.decode(data):sub(2, 4), "PNG")
+end
+
 T["screenshot"]["reports an error in the script"] = function()
 	local r = shoot({ script = script([[error("broken on purpose")]]) })
 	eq(#r.errors, 1)
