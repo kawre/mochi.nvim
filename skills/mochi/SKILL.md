@@ -403,8 +403,8 @@ end)
 - `m.image({ data = png_bytes, width = 20, height?, alt? })` draws an image
   over its box; `alt` (string, function or element) renders when terminal image
   support is unavailable.
-- `Mochi.picker({ title, items = { { label, value } }, on_select })` is a
-  fuzzy picker.
+- `Mochi.picker({ title, items = { { label, value } }, dim?, on_select })` is a
+  fuzzy picker (`dim = true` or `0..1` dims windows under a float picker).
 - `Mochi.animate.set_fps(n)` changes the frame rate (60 by default).
 
 ## Verify and inspect your UI
@@ -450,7 +450,10 @@ In the check script (see the full helper in `recipes.md`, last recipe):
      for when Neovim returns to the input loop, so an immediate `nvim_feedkeys`
      from Lua will not be in Insert mode yet: trigger focus through a mapped
      key (e.g. `nvim_feedkeys("/hello<Esc>", "tx", false)`) or send `"i"` before
-     the typed text.
+     the typed text. Similarly, `Mochi.picker({ esc = "close" })` closes on
+     `InsertLeave`, which `nvim_feedkeys(..., "tx", false)` fires at the end of
+     the call; use default `esc = "normal"` or drive picker keys in the same
+     `nvim_feedkeys` sequence.
    - To test live resizes headlessly, change `vim.o.columns, vim.o.lines`, fire
      `vim.api.nvim_exec_autocmds("VimResized", {})` so `Mochi.window` resizes
      the float and the view lays out for it, then flush. Consecutive
@@ -537,8 +540,12 @@ For interactive debugging inside a live Neovim session, `:Mochi inspect` (or
   ancestor**, or the root when there is none, so give the card it belongs to
   `position = "relative"`. Its origin is that box's border box: inside a
   bordered parent, `top = 0` or `bottom = 0` sits on the border row (use `1`
-  for inside the border). `overlay = true` is for
-  `position = "fixed"`; `position = "absolute"` + `z` layers inside the buffer.
+  for inside the border). An `absolute` box clears what is under it (including
+  its parent's background), so give it its own `style` when sitting on a
+  colored surface; and inside a shrink-to-fit `absolute` box (such as a toast),
+  cap text with `max_width` rather than `grow = 1, basis = 0` (which collapses
+  its intrinsic width to 0). `overlay = true` is for `position = "fixed"`;
+  `position = "absolute"` + `z` layers inside the buffer.
 
 ## Reference
 
