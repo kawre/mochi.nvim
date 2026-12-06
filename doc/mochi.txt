@@ -727,7 +727,7 @@ mochi.devkit.screenshot.opts.font_size
 
 mochi.devkit.screenshot.opts.keys          *mochi.devkit.screenshot.opts.keys*
     string?
-    keys to type after the script, as `nvim_input` takes them
+    keys to type after the script, as `nvim_input` takes them, once what the script scheduled has drawn: the screen has been still for 150 ms, or 2 s have passed
 
 mochi.devkit.screenshot.opts.lines        *mochi.devkit.screenshot.opts.lines*
     integer?

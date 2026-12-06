@@ -38,7 +38,7 @@ Fields:
 - `columns`: `integer?` - width of the screen (100)
 - `font`: `string?` - CSS font family put first on the page, such as the terminal's (`"Iosevka Nerd Font Mono"`); a monospaced Nerd Font is best, so icons keep to their cells
 - `font_size`: `integer?` - px, for the page (16)
-- `keys`: `string?` - keys to type after the script, as `nvim_input` takes them
+- `keys`: `string?` - keys to type after the script, as `nvim_input` takes them, once what the script scheduled has drawn: the screen has been still for 150 ms, or 2 s have passed
 - `lines`: `integer?` - height of the screen (30)
 - `out`: `string?` - where to write the page (`.html`), a temporary file when not given
 - `png`: `(string|boolean)?` - also write a PNG, through a headless Chromium or Firefox: a path, or `true` for `out` with `.png`
