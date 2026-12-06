@@ -196,7 +196,7 @@ Renders `content` while `when()` is truthy, and `fallback` otherwise.
 ### mochi.use_key()
 
 ```lua
-function mochi.use_key(lhs: string, fn: function, opts?: vim.keymap.set.Opts|{ mode?: string })
+function mochi.use_key(lhs: string, fn: function, opts?: vim.keymap.set.Opts|{ mode?: string|string[] })
 ```
 
 Binds a key for as long as the calling component stays mounted.
