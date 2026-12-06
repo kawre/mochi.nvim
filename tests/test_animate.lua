@@ -158,11 +158,43 @@ T["clock"]["stopping the last animation closes the clock timer at once"] = funct
 		stop()
 		after = live_timers()
 		vim.uv.new_timer = orig_new_timer
+		ran_at_stop = ran
+		reactive.flush()
 	]])
 	eq(get("while_running"), 1)
 	eq(get("after"), 0)
 	eq(get("held"), true)
+	-- What waited for the frame goes with the next flush, not inside `stop`.
+	eq(get("ran_at_stop"), false)
 	eq(get("ran"), true)
+end
+
+T["clock"]["stopping the last animation in a flush commits after its effects"] = function()
+	run([[
+		animate.manual = false
+		local stop = animate.run({ duration = 10000, update = function() end })
+		order = {}
+		held = animate.hold_for_frame(function()
+			order[#order + 1] = "held"
+		end)
+		local go, after = m.signal(false), m.signal(0)
+		m.effect(function()
+			if go() then
+				stop()
+				order[#order + 1] = "stopped"
+				after(1)
+			end
+		end)
+		m.effect(function()
+			if after() > 0 then
+				order[#order + 1] = "effect"
+			end
+		end)
+		go(true)
+		vim.wait(200, function() return #order == 3 end)
+	]])
+	eq(get("held"), true)
+	eq(get("order"), { "stopped", "effect", "held" })
 end
 
 T["clock"]["nothing waits for a clock that does not tick soon"] = function()

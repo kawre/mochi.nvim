@@ -109,6 +109,16 @@ end
 
 reactive.on_forced_flush(flush_deferred)
 
+--- Hands the jobs waiting for a tick that will not come to the next flush, so
+--- a `stop` called in the middle of one does not commit before its effects ran.
+local function release_deferred()
+	local jobs = deferred_order
+	deferred, deferred_order = {}, {}
+	for _, job in ipairs(jobs) do
+		reactive.after_flush(job)
+	end
+end
+
 --- How long until `animation` could look different, or nil when it can change
 --- on any tick.
 ---@param animation mochi.animation
@@ -340,7 +350,7 @@ function M.run(opts)
 		active[animation] = nil
 		if not in_tick and next(active) == nil then
 			stop_clock()
-			flush_deferred()
+			release_deferred()
 		end
 	end
 
