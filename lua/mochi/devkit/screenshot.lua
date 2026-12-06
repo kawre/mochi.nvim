@@ -2,6 +2,8 @@
 -- `nvim --embed`, this attaches to it as its UI, the way a terminal does, and
 -- keeps the grid it receives, with every window, border, float and color, then
 -- writes it as a page, and as a PNG when a browser is installed to take it.
+-- Images, which the terminal draws over the grid, are noted by an image
+-- backend of its own in the child and put on the page where they would go.
 
 local uv = vim.uv or vim.loop
 
@@ -98,7 +100,10 @@ local FONTS = table.concat({
 	"monospace",
 }, ",")
 
-local function page(grid, hl, defaults, font_size, font)
+--- Images go on the page over the cells they cover, where the terminal would
+--- draw them. `row` and `col` count from 1.
+---@param images { data: string, row: integer, col: integer, width: integer, height: integer }[]
+local function page(grid, hl, defaults, font_size, font, images)
 	local rows = {}
 	for _, row in ipairs(grid) do
 		-- A run is placed at its column and held to its cells. Text advances a
@@ -129,11 +134,20 @@ local function page(grid, hl, defaults, font_size, font)
 		close(#row)
 		rows[#rows + 1] = "<div>" .. table.concat(spans) .. "</div>"
 	end
+	for _, image in ipairs(images) do
+		rows[#rows + 1] = ("<img style=\"left:%dch;top:%.2fem;width:%dch;height:%.2fem\" src=\"data:image/png;base64,%s\">"):format(
+			image.col - 1,
+			(image.row - 1) * 1.15,
+			image.width,
+			image.height * 1.15,
+			vim.base64.encode(image.data)
+		)
+	end
 	return table.concat({
 		"<!DOCTYPE html>",
 		"<html><head><meta charset=\"utf-8\"><style>",
 		("html,body{margin:0;background:%s}"):format(hex(defaults.bg)),
-		("main{display:inline-block;padding:8px;font:%dpx/1.15 %s}"):format(
+		("main{display:inline-block;position:relative;padding:8px;font:%dpx/1.15 %s}"):format(
 			font_size,
 			font and ("'%s',%s"):format(font:gsub("['\"<>{};]", ""), FONTS) or FONTS
 		),
@@ -141,6 +155,7 @@ local function page(grid, hl, defaults, font_size, font)
 			#(grid[1] or {})
 		),
 		"span{position:absolute;top:0;height:1.15em}",
+		"img{position:absolute;margin:8px;object-fit:contain;object-position:left top}",
 		"x,y{display:inline-block;width:1ch;height:1.15em;overflow:hidden;text-align:center;vertical-align:top}",
 		"x{transform:scaleY(1.35)}",
 		".w{width:2ch}",
@@ -208,6 +223,35 @@ end
 --- ```
 ---@param opts mochi.devkit.screenshot.opts
 ---@return mochi.devkit.screenshot.result
+--- Run in the child before the script: an image backend that only notes where
+--- each image goes, so the page can draw it there. The terminal's own drawing
+--- never reaches a screenshot.
+local RECORD_IMAGES = [[
+	local ok, image = pcall(require, "mochi.image")
+	if not ok then
+		return
+	end
+	local placed, last = {}, 0
+	_G.mochi_screenshot_images = placed
+	image.backend = {
+		set = function(data_or_id, opts)
+			local id = data_or_id
+			if type(id) ~= "number" then
+				last = last + 1
+				id = last
+				placed[id] = { data = data_or_id }
+			end
+			local entry = placed[id]
+			entry.row, entry.col, entry.width, entry.height = opts.row, opts.col, opts.width, opts.height
+			return id
+		end,
+		del = function(id)
+			placed[id] = nil
+			return true
+		end,
+	}
+]]
+
 local function screenshot(opts)
 	assert(opts and opts.script, "screenshot: `script` is required")
 	local script = vim.fn.fnamemodify(opts.script, ":p")
@@ -231,6 +275,7 @@ local function screenshot(opts)
 	local errors = {} ---@type string[]
 	local flushes = 0
 	local replies = {} ---@type table<integer, boolean>
+	local results = {} ---@type table<integer, any>
 
 	local function redraw(batches)
 		for _, batch in ipairs(batches) do
@@ -309,6 +354,7 @@ local function screenshot(opts)
 				redraw(msg[3])
 			elseif msg[1] == 1 then
 				replies[msg[2]] = true
+				results[msg[2]] = msg[4]
 				if msg[3] ~= nil and msg[3] ~= vim.NIL then
 					errors[#errors + 1] = type(msg[3]) == "table" and tostring(msg[3][2])
 						or tostring(msg[3])
@@ -326,8 +372,10 @@ local function screenshot(opts)
 		end, 5)
 	end
 
+	local images = {}
 	local ok, err = pcall(function()
 		wait_for(request("nvim_ui_attach", columns, lines, { rgb = true, ext_linegrid = true }))
+		wait_for(request("nvim_exec_lua", RECORD_IMAGES, {}))
 		wait_for(request("nvim_command", "luafile " .. vim.fn.fnameescape(script)), 30000)
 		if opts.keys then
 			wait_for(request("nvim_input", opts.keys))
@@ -341,6 +389,13 @@ local function screenshot(opts)
 		vim.wait(1000, function()
 			return flushes > seen
 		end, 5)
+		local id = request(
+			"nvim_exec_lua",
+			"return _G.mochi_screenshot_images and vim.tbl_values(_G.mochi_screenshot_images) or {}",
+			{}
+		)
+		wait_for(id)
+		images = type(results[id]) == "table" and results[id] or {}
 	end)
 
 	stdout:read_stop()
@@ -362,7 +417,7 @@ local function screenshot(opts)
 
 	local font_size = opts.font_size or 16
 	vim.fn.mkdir(vim.fn.fnamemodify(out, ":h"), "p")
-	vim.fn.writefile(vim.split(page(grid, hl, defaults, font_size, opts.font), "\n"), out)
+	vim.fn.writefile(vim.split(page(grid, hl, defaults, font_size, opts.font, images), "\n"), out)
 
 	local result = { html = out, errors = errors, text = {} } ---@type mochi.devkit.screenshot.result
 	for r, row in ipairs(grid) do

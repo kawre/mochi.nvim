@@ -20,6 +20,7 @@ end
 
 --- Runs a script in a child Neovim, the way a terminal shows it, and writes
 --- what its screen shows as a page, and as a PNG when a browser is installed.
+--- `m.image` images are on it too, over the cells they cover.
 ---@param opts mochi.devkit.screenshot.opts
 ---@return mochi.devkit.screenshot.result
 function M.screenshot(opts)
