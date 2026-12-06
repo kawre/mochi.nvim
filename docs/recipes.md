@@ -128,7 +128,11 @@ local List = m.component(function(props)
 end)
 
 local win = Mochi.window({ width = 30, height = 6, border = "rounded", enter = true })
-Mochi.view(win, { hide_cursor = true }):render(List({
+local view = Mochi.view(win, { hide_cursor = true })
+win:on("WinClosed", function()
+  view:destroy()
+end, { win = true })
+view:render(List({
   items = { "Files", "Git", "Docker" },
   on_select = function(item)
     vim.notify("open " .. item)
@@ -742,6 +746,8 @@ folders and build output, and stop at a limit so a large tree cannot hold up
 the editor.
 
 ```lua
+require("mochi")
+
 local SKIP = { [".git"] = true, node_modules = true, target = true }
 
 local function files(limit)

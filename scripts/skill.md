@@ -64,6 +64,10 @@ local count = m.signal(0)
 
 local win = Mochi.window({ width = 30, height = 5, border = "rounded", enter = true })
 local view = Mochi.view(win)
+-- `q` and `:q` close the window; the view goes with it (see Pitfalls).
+win:on("WinClosed", function()
+  view:destroy()
+end, { win = true })
 
 view:render(m.block({
   padding = { 0, 1 },
@@ -152,9 +156,15 @@ for what you are about to use. `reference/` has every field and signature.
 
 Never hand back a UI you have not rendered. Every view draws into a real
 buffer, so a headless script sees the exact frame, its highlights and what
-keys do. Run it against the user's config, so plugins load:
-`nvim --headless -c 'luafile check.lua' -c 'qa!'` (in a plugin repo without
-a config: `-u NONE --cmd 'set rtp+=.'`; never `nvim -l`).
+keys do. Run it against the user's config, so plugins load (in a plugin repo
+without a config, add `-u NONE --cmd 'set rtp+=.'`; never `nvim -l`):
+
+```sh
+nvim --headless -c 'lua local ok, err = xpcall(dofile, debug.traceback, "check.lua"); if not ok then print(err); vim.cmd.cquit() end' -c 'qa!'
+```
+
+`luafile` exits 0 even when the script fails; this exits 1, with the
+traceback, so a failed `assert` is not taken for a pass.
 
 `Mochi.devkit.check()` reads it for you (`dump`, `feed`, `leaks`): the recipe
 *Check a UI without looking at it* is the whole script, and what headless
