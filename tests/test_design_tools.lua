@@ -79,6 +79,7 @@ T["shared groups"]["are there once a window is, without a call"] = function()
 	colorscheme("#ffffff", "#000000", "#123456")
 	eq(hl("MochiTitle"), { fg = 0x123456, bold = true })
 	eq(hl("MochiSelected"), { bg = 0x1f1f1f })
+	eq(hl("MochiTrack"), { bg = 0x1f1f1f })
 	eq(hl("MochiKey"), { fg = 0x000000, bg = 0x123456, bold = true })
 end
 
@@ -274,6 +275,23 @@ T["screenshot"]["draws images over the cells they cover"] = function()
 		r.page:match("<img style=\"([^\"]*)\" src=\"data:image/png;base64,([^\"]+)\"")
 	eq(style, "left:4ch;top:3.45em;width:10ch;height:3.45em")
 	eq(vim.base64.decode(data):sub(2, 4), "PNG")
+end
+
+T["screenshot"]["enables termguicolors under -u NONE so dim works"] = function()
+	local r = shoot({
+		args = { "-u", "NONE", "--cmd", "set rtp+=." },
+		script = script([[
+			local m = require("mochi")
+			vim.api.nvim_set_hl(0, "Normal", { fg = "#ffffff", bg = "#000000" })
+			local base = Mochi.window({ width = 40, height = 8, border = "none", backdrop = false, enter = true })
+			Mochi.view(base):render(m.block({ m.inline("UNDER", { fg = "#ffffff" }) }))
+			Mochi.window({ width = 16, height = 3, border = "rounded", dim = 0.5, enter = true, text = { "TOP" } })
+		]]),
+		wait = 100,
+	})
+	eq(r.errors, {})
+	-- With termguicolors enabled, dim = 0.5 halves #ffffff on the underlying float to #7f7f7f.
+	eq(r.page:find("color:#7f7f7f", 1, true) ~= nil, true)
 end
 
 T["screenshot"]["reports an error in the script"] = function()
