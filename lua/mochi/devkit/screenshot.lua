@@ -376,6 +376,10 @@ local function screenshot(opts)
 	local ok, err = pcall(function()
 		wait_for(request("nvim_ui_attach", columns, lines, { rgb = true, ext_linegrid = true }))
 		wait_for(request("nvim_exec_lua", RECORD_IMAGES, {}))
+		-- The UI already attaches in truecolor (`rgb = true`), so make sure
+		-- `termguicolors` matches even when the child started with `-u NONE`
+		-- (features like `Mochi.window({ dim = ... })` check it).
+		wait_for(request("nvim_set_option_value", "termguicolors", true, {}))
 		wait_for(request("nvim_command", "luafile " .. vim.fn.fnameescape(script)), 30000)
 		if opts.keys then
 			wait_for(request("nvim_input", opts.keys))

@@ -287,7 +287,7 @@ local function roles(p)
 		Surface = { bg = p.surface },
 		Selected = { bg = p.raised },
 		SelectedBar = { fg = p.accent, bg = p.raised },
-		Track = { fg = p.raised },
+		Track = { bg = p.raised },
 		Key = { fg = p.base, bg = p.accent, bold = true },
 		KeyLabel = { fg = p.muted, bg = p.surface },
 	}
