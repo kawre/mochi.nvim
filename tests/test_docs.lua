@@ -96,6 +96,13 @@ T["generated docs show mochi.each's key as optional"] = function()
 	end
 end
 
+T["the skill stays under 500 lines"] = function()
+	-- Agents read SKILL.md whole before they start: what does not fit goes in
+	-- the files it links to.
+	local lines = #vim.split(read("scripts/skill.md"), "\n", { trimempty = true })
+	eq(lines <= 500, true)
+end
+
 -- An agent believes the skill's list of tags: a tag it leaves out, as
 -- `m.input` was, reads as one that does not exist.
 T["the skill names every function of require('mochi')"] = function()

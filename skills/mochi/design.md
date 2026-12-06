@@ -16,6 +16,55 @@ works, for reference only. It is not a design: do not take its layout, its
 colors, its symbols or its words as the way a UI should look. Design each
 screen for what the user asked for, from the ideas below.
 
+## 0. Agree on a style first
+
+A UI can be good in more than one way, and which way is the user's taste, not
+yours. Before the first screen, offer these styles, one line each, and let the
+user choose. Recommend the one that fits what they asked for, first.
+
+| Style | What it looks like | Fits |
+| --- | --- | --- |
+| **Calm** | Shades instead of lines: cards on a surface, muted text, one accent, light motion. The rest of this guide describes it. | dashboards and tools used all day |
+| **Framed** | Panels in rounded borders with their titles on the border, like lazygit or btop. One background, compact, structure from lines. | many panes that show a lot at once |
+| **Native** | Looks like Neovim itself: the colorscheme's own groups, no filled backgrounds, so it suits a transparent terminal; almost no motion. | small popups, menus, anything that should feel built in |
+| **Bold** | A showpiece: a large header (an ASCII-art title or big numbers), filled blocks and badges, entrances and numbers that count up. | a start screen or a board people look at more than they work in |
+| **Vivid** | Playful and colorful: several hues from the colorscheme, each with a job, filled color badges and chips, colored icons and bars on dark cards. | start screens, showcases, anything meant to be fun to look at |
+
+Ask once, together with any other question you have before building (such as
+installing mochi, see the skill). Skip the question when the user already
+described the look, named a style, or said not to ask; without someone to ask,
+pick the one that fits and say which you picked when you hand the UI over.
+Keep the choice where you keep what the user prefers, if you keep anything
+between sessions, and do not ask again.
+
+Every style keeps sections 2 to 8: an order of importance, symbols with
+meaning, keys where they are used, and one accent except in Vivid. What
+changes:
+
+- **Framed:** borders around panels are the structure, in `MochiBorder`, with
+  the title on the border (`title = " Logs "`). Use two backgrounds, the window
+  and the raised selection, and less space: no blank row between panels, the
+  focused panel's border in `MochiAccent`.
+- **Native:** leave section 1's palette out. Text in `Normal`, `Comment`,
+  `Title`, `Special` and `Directory`, the selection in `CursorLine` or
+  `Visual`, borders in `FloatBorder` and titles in `FloatTitle`, no `bg` of
+  your own. Motion only where something waits (a spinner), nothing on open.
+- **Bold:** fill more: a header block on `MochiSurface` or in the accent,
+  badges for every state, numbers large and counting up on open, rows coming
+  in one after another. Still one accent, and still nothing that moves
+  without a reason after the entrance.
+- **Vivid:** use five or six hues instead of one accent, taken from the
+  colorscheme's syntax colors so they match the user's theme:
+  `Mochi.util.color("String")`, `"Constant"`, `"Type"`, `"Function"`,
+  `"Keyword"`, `"Special"`. Make groups of them with `Mochi.util.theme`: a text
+  group per hue, and a badge per hue, the window's background on the hue
+  (`{ fg = p.base, bg = hue, bold = true }`). Give each hue one job and keep
+  it: one per section, per kind of item or per state, so the color still
+  says what something is; never a color picked for one row only. Color the
+  icons, the key chips, the badges and the progress bars; keep running text in
+  `MochiText` and metadata in `MochiMuted`, on Calm's cards and shades. Motion
+  as in Bold.
+
 ## 1. Start from a palette, not from single groups
 
 Groups such as `Title` and `Comment` only color text, so a UI built from them
@@ -145,13 +194,17 @@ A row of key chips along the bottom of the screen is the habit of an old TUI,
 and it shouts: bright chips for `j/k move` and `q quit` that everyone already
 knows, next to `n new` that nobody can find. Split the keys by what they are:
 
-- **Moving and closing** (`j`/`k`, `<Tab>`, `q`, `<Esc>`) are known to every
-  Neovim user. Do not list them in chips. At most one line in `MochiFaint` at
-  the foot of the content says the rest is on `?`.
+- **Moving and closing** (`j`/`k`, `<Tab>`, `q`, `<Esc>`, `<CR>`) are known to
+  every Neovim user. Do not list them, in chips or in text: no
+  `j/k move · ↵ open · q quit` line, faint or not. Keys that only this screen
+  has (`1-5` for recent files) show on the rows they act on. At most one line
+  in `MochiFaint` at the foot of the content says the rest is on `?`, and only
+  when `?` opens something.
 - **Actions** that start something (new file, find, refresh, sync) are part of
   the screen: a row or a button inside the content, in a group of its own
-  with a muted heading, its key on the row (`+ New file` with `n` in a
-  `MochiKey` chip at the right end). They are found where the user looks, and
+  with a muted heading, its key on the row (`+ New file` with `n` at the
+  right end, in `MochiTitle`, and in a `MochiKey` chip while the row is
+  selected). They are found where the user looks, and
   they read as things to do, apart from the keys that move.
 - **What an item does** belongs on the item. A row that opens shows it: it can
   be selected, the selection raises it, and the selected row carries the hint
@@ -168,6 +221,11 @@ knows, next to `n new` that nobody can find. Split the keys by what they are:
   (`" l "` in `MochiKey`) and one plain space follows it before the label:
   `[ l ] Logs`, never `[ l ]Logs` with the label against the chip. Between
   two chip-and-label pairs, leave two spaces or a `gap = 2`.
+- **Chips on rows one under another do not touch.** Two filled chips in the
+  same column on neighbouring rows run together into one bar of color, and
+  the keys stop reading as keys. In a list of actions, give the rows a
+  `gap = 1`, or show the key as text (`MochiTitle` or `MochiKeyLabel`, no
+  background) and keep the filled chip for the selected row.
 
 A bar of keys at the bottom is only for a tool with many keys that are not
 obvious, such as an editor of its own, and even there in muted text with the
@@ -199,7 +257,9 @@ Beauty is what makes a fast UI pleasant, not a replacement for one:
 - The first screen answers the question the UI exists for, without a key
   press: the failing check, the number that changed, the next meeting.
 - Every action has a single-letter key, shown where the action is (section
-  6); `j`/`k` move, `<CR>` opens, `q` closes, `?` shows the rest.
+  6); `j`/`k` move, `<CR>` opens, `q` closes, `?` shows the rest. `q` always
+  closes the UI, as in every plugin: an action that quits Neovim itself gets
+  another key, such as `Q`, never `q`.
 - Feedback comes at once: a pressed key changes something in the same frame,
   or a spinner says it is on its way.
 - It works at 80 columns and 24 rows, and in a large window it stays a
@@ -224,10 +284,13 @@ nvim --headless -c 'lua require("mochi"); local r = Mochi.devkit.screenshot({ sc
 child loads the user's config; in a plugin repository without one, pass
 `args = { "-u", "NONE", "--cmd", "set rtp+=." }`, and start the outer `nvim`
 with the same `-u NONE --cmd 'set rtp+=.'` so it finds mochi too. `keys` are typed after it,
-and `wait` gives timers and animations time to run. Open the PNG and judge it
-against the checklist at the end, then change what does not hold and take
-another. Icons need a Nerd Font installed for the browser to draw them; a box
-in their place is the font, not the UI.
+and `wait` gives timers and animations time to run. Use the headless text check
+script while iterating on layout and behavior, and reserve PNG screenshots for
+the final visual pass: capture 1–3 key views (main screen, `80x24`, and one
+modal if present — not every tab or intermediate tweak), open the PNGs to judge
+against the checklist at the end, and re-shoot only a view you change. Icons
+need a Nerd Font installed for the browser to draw them; a box in their place
+is the font, not the UI.
 
 Then show it to the user, at most at two moments: when the first screen
 stands, and after a change to how the whole UI looks. Not after every tweak.
@@ -246,6 +309,9 @@ someone to ask, as in a run of its own, look at the picture and carry on.
 
 ## Before you call it done
 
+The list is for Calm; where the style chosen in section 0 says otherwise, the
+style wins.
+
 Render it headlessly with the check script and read the frame and its
 highlights, then take a screenshot and look at it:
 
@@ -258,7 +324,8 @@ highlights, then take a screenshot and look at it:
 - [ ] States are symbols with color; anything that waits has a spinner.
 - [ ] Something moves when the UI opens, and when the data changes.
 - [ ] Actions are rows or buttons in the content with their key on them; no
-      bar of chips for keys everyone knows. `q` closes, and timers stop on close.
+      bar of chips and no hint line for keys everyone knows (`j/k`, `q`,
+      `<Esc>`, `<CR>`). `q` closes, and timers stop on close.
 - [ ] A row that opens shows it when selected; a row that does not cannot be
       selected.
 - [ ] Every filled box has even padding, with no blank row on one side.

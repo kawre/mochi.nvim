@@ -12,7 +12,8 @@ Contents: full-screen app · card with a title · list moved with keys ·
 buttons focused with keys · toast · live data from a timer · pages that slide ·
 one line that ends in an ellipsis · border that lights up · popup over a
 dimmed screen · animated progress bar · footer pinned to the bottom ·
-a start screen centered in the window ·
+a start screen centered in the window · a picker to find a file ·
+open on startup without a file ·
 fullscreen for one panel · a popup that changes its parent ·
 a line cursor and a range of lines · a canvas animation inside a layout ·
 live data from a command · entrances one after another ·
@@ -502,7 +503,7 @@ view:render(m.block({
     right = 0,
     style = "StatusLine",
     padding = { 0, 1 },
-    "q quit    ? help",
+    "3 new    synced 2 min ago",
   }),
 }))
 
@@ -518,8 +519,10 @@ A screen of a few rows (a dashboard, a start screen, a menu) is a column of its
 own width, centered both ways, rather than stretched across the window. Rows
 that open and actions are buttons, so `snap` keeps the cursor on them alone and
 `<CR>` presses the one under it; the selected row says what it does. Actions
-are rows of the screen with their key on them, and the keys everyone knows get
-one faint line, not a bar of chips.
+are rows of the screen with their key on them, filled as a chip only on the
+selected row, so the keys of rows one under another do not run together. A
+selected row has one cell of room at each end: the bar on the left, a space
+after its hint or key on the right.
 
 ```lua
 local m = require("mochi")
@@ -586,8 +589,15 @@ local function Action(a)
     m.flex({
       justify = "between",
       padding_left = 1,
+      padding_right = 1,
       m.inline("+ " .. a.label),
-      m.inline(" " .. a.key .. " ", "MochiKey"),
+      -- Text on every row, a chip on the selected one only.
+      m.inline({
+        " " .. a.key .. " ",
+        style = function()
+          return hovered() and "MochiKey" or "MochiTitle"
+        end,
+      }),
     }),
   })
 end
@@ -603,8 +613,6 @@ column[#column + 1] = m.block({ "Actions", style = "MochiMuted", padding_top = 1
 for _, a in ipairs(actions) do
   column[#column + 1] = Action(a)
 end
--- The keys everyone knows: one faint line, no chips.
-column[#column + 1] = m.block({ "q quit", style = "MochiFaint", padding_top = 1 })
 
 -- A few rows are a column of their own width, centered in the window both ways.
 view:render(m.flex({
@@ -632,6 +640,93 @@ end)
 which would add to that width, and pad what is inside instead. `align = "center"`
 centers the column only when it has a width of its own: an `auto` one fills
 the window.
+
+## A picker to find a file
+
+`Mochi.picker` takes the items and calls `on_select` with the `value` of the
+one chosen. For files, list them once with `vim.fs.dir`, skipping hidden
+folders and build output, and stop at a limit so a large tree cannot hold up
+the editor.
+
+```lua
+local SKIP = { [".git"] = true, node_modules = true, target = true }
+
+local function files(limit)
+  local out = {}
+  for path, kind in vim.fs.dir(".", {
+    depth = 6,
+    skip = function(dir)
+      return not SKIP[vim.fs.basename(dir)] and not vim.startswith(vim.fs.basename(dir), ".")
+    end,
+  }) do
+    if kind == "file" then
+      out[#out + 1] = { label = path, value = path }
+      if #out >= limit then
+        break
+      end
+    end
+  end
+  table.sort(out, function(a, b)
+    return a.label < b.label
+  end)
+  return out
+end
+
+Mochi.picker({
+  title = "Find file",
+  items = files(2000),
+  on_select = function(path)
+    vim.cmd.edit(vim.fn.fnameescape(path))
+  end,
+})
+```
+
+## Open on startup without a file
+
+A start screen opens when Neovim starts with nothing to edit: no file argument,
+no text read from stdin, no session restored. Check that once Neovim has
+started. A plugin loaded later, such as one lazy-loaded or sourced by hand, has
+missed `VimEnter`, so check at once then.
+
+```lua
+local m = require("mochi")
+
+local function open()
+  local win = Mochi.window({ width = 40, height = 3, border = "rounded", enter = true })
+  local view = Mochi.view(win)
+  view:render(m.block({ "Good morning", style = "MochiTitle", padding = { 0, 1 } }))
+  win:on("WinClosed", function()
+    view:destroy()
+  end, { win = true })
+end
+
+--- Whether Neovim started on one empty buffer, with nothing to edit.
+local function started_empty()
+  if vim.fn.argc() > 0 then
+    return false
+  end
+  local buf = vim.api.nvim_get_current_buf()
+  return vim.api.nvim_buf_get_name(buf) == ""
+    and vim.bo[buf].buftype == ""
+    and not vim.bo[buf].modified
+    and vim.api.nvim_buf_line_count(buf) == 1
+    and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == ""
+end
+
+local function open_if_empty()
+  if started_empty() then
+    open()
+  end
+end
+
+if vim.v.vim_did_enter == 1 then
+  open_if_empty()
+else
+  vim.api.nvim_create_autocmd("VimEnter", { once = true, callback = open_if_empty })
+end
+```
+
+Give the user a command too, such as `:Dashboard`, to open it again later.
 
 ## Fullscreen for one panel
 
@@ -1056,7 +1151,7 @@ local win = Mochi.window({ width = 40, height = 10, border = "rounded", enter = 
 local view = Mochi.view(win, { hide_cursor = true })
 view:render(m.block({
   padding = { 0, 1 },
-  m.block("a add · d remove the first · q quit", "Comment"),
+  m.block("a add · d remove the first", "Comment"),
   m.each(items, function(item)
     return m.block({
       height = "auto",
@@ -1119,7 +1214,7 @@ view:render(m.block({
   -- What the toast is placed against, and what hides it past the edge.
   position = "relative",
   overflow_x = "clip",
-  m.block("press s to save · q quit", "Comment"),
+  m.block("press s to save", "Comment"),
   m.block("the toast floats over this line", "Comment"),
   m.show(function()
     return message() ~= nil
@@ -1190,6 +1285,29 @@ changes, popups and cleanup.
 Run it against the user's Neovim config with
 `nvim --headless -c 'luafile check.lua' -c 'qa!'` (or with
 `-u NONE --cmd 'set rtp+=.'` inside the plugin's own folder).
+
+Headless Neovim differs from a terminal in a few ways the script has to allow
+for:
+
+- **`nvim_feedkeys` fires no `CursorMoved`,** and `snap` only moves the cursor
+  onto a button on `CursorMoved`: `nvim_feedkeys("jjj")` lands three rows down,
+  button or not. Send one key at a time and fire
+  `vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })` after
+  each, which also runs `on_hover` (or `view:snap_cursor()` for `snap` alone).
+  Clicks are `view:click({ line = row, wincol = col }, "single" | "double")`,
+  1-based, as `getmousepos()` gives them.
+- **Insert mode comes late.** `handle.focus({ insert = true })` on an `m.input`
+  starts Insert mode when Neovim next waits for input, so keys sent at once
+  from Lua are not typed yet: focus it with a key (`"/hello<Esc>"` in one
+  `nvim_feedkeys`) or send `i` first. A `Mochi.picker({ esc = "close" })`
+  closes on the `InsertLeave` that ends each `nvim_feedkeys` call: keep the
+  default `esc = "normal"`, or send the picker's keys in one call; a second
+  call starts in Normal mode, so begin it with `i`.
+- **Resizes:** set `vim.o.columns, vim.o.lines`, fire
+  `vim.api.nvim_exec_autocmds("VimResized", {})` and flush. Resizes are
+  handled at most every `Mochi.view.RESIZE_MS` (40 ms), so wait about 60 ms
+  before checking a second one.
+- **Timers and animations** need time: `vim.wait(ms, function() return false end)`.
 
 ```lua
 local m = require("mochi")
