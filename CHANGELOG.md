@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.13.0](https://github.com/kawre/mochi.nvim/compare/v0.12.0...v0.13.0) (2026-12-06)
+
+
+### Features
+
+* **progress:** size the bar as HTML &lt;progress&gt; does ([#119](https://github.com/kawre/mochi.nvim/issues/119)) ([fd51f2e](https://github.com/kawre/mochi.nvim/commit/fd51f2e8503c367c4ba94c519ed0ba1bda9df334))
+* the global Mochi is there at startup, without require("mochi") ([#117](https://github.com/kawre/mochi.nvim/issues/117)) ([f22beb2](https://github.com/kawre/mochi.nvim/commit/f22beb2ab24a0ddf5ae022d9f4c7adb59a5014f8))
+
+
+### Bug Fixes
+
+* **devkit,picker,docs:** check.dump shows focused inputs, picker suffixes fit, items functions stop looping ([#113](https://github.com/kawre/mochi.nvim/issues/113)) ([b54496c](https://github.com/kawre/mochi.nvim/commit/b54496c5cd97548ae7cf6d45c82393ba545e4554))
+* **devkit:** check.leaks() leaves out timers that other plugins make ([#118](https://github.com/kawre/mochi.nvim/issues/118)) ([de83421](https://github.com/kawre/mochi.nvim/commit/de83421376bf4a27e878e881671cf56704925504))
+* **skill:** a failing check fails the command, examples clean up on close ([#116](https://github.com/kawre/mochi.nvim/issues/116)) ([09d4a71](https://github.com/kawre/mochi.nvim/commit/09d4a714f7a423872832d14735ed4e17f8959319))
+
 ## [0.12.0](https://github.com/kawre/mochi.nvim/compare/v0.11.0...v0.12.0) (2026-12-06)
 
 
