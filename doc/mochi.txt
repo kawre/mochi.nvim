@@ -3123,9 +3123,11 @@ mochi.view.components.loader_width()    *mochi.view.components.loader_width()*
 mochi.view.components.progress()            *mochi.view.components.progress()*
     function mochi.view.components.progress(props: mochi.view.progress)
       -> mochi.element
-    A bar that shows fractions of a cell, so it can move smoothly. With a
-    `width` in cells it is that wide; without one it fills the room it gets,
-    so a bar beside labels needs no counting of cells.
+    A bar that shows fractions of a cell, so it can move smoothly. As HTML
+    `<progress>`: inline, 10 cells wide unless told otherwise, and sized by the
+    box props any element takes (`width`, `grow`, `basis`, `min_width`, ...).
+    Rows whose bars must line up go in one `m.grid`, with the bars in a shared
+    column at `width = "full"`.
 
 ==============================================================================
 mochi.view.fixed                                            *mochi.view.fixed*
@@ -3780,18 +3782,6 @@ mochi.view.progress                                      *mochi.view.progress*
 
     lua/mochi/view/components.lua
 
-mochi.view.progress.grow                            *mochi.view.progress.grow*
-    number?
-    when it fills: its share of the room left in a flex row, 1 by default
-
-mochi.view.progress.max_width                  *mochi.view.progress.max_width*
-    integer?
-    when it fills: the most cells it takes
-
-mochi.view.progress.min_width                  *mochi.view.progress.min_width*
-    integer?
-    when it fills: the fewest cells it takes
-
 mochi.view.progress.style                          *mochi.view.progress.style*
     (mochi.factory.element.style|fun(): mochi.factory.element.style?)?
     color of the bar
@@ -3805,8 +3795,8 @@ mochi.view.progress.value                          *mochi.view.progress.value*
     from 0 to 1
 
 mochi.view.progress.width                          *mochi.view.progress.width*
-    (integer|fun(): integer|mochi.length)?
-    cells; left out, the bar fills the room it gets, such as what is left of a flex row
+    (integer|mochi.length|fun(): integer|mochi.length)?
+    as any box: cells, `"full"` for its parent's or grid cell's width, or `grow` in a flex row. 10 cells when left out, as HTML `<progress>` has a width of its own
 
 ==============================================================================
 mochi.view.protocol                                      *mochi.view.protocol*

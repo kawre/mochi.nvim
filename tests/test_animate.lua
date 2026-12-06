@@ -1559,56 +1559,46 @@ T["progress"]["keeps its width while empty"] = function()
 	eq(get("lines()"), { "    |" })
 end
 
-T["progress"]["without a width, fills what is left of a flex row"] = function()
-	run([[
-		view:render(m.flex({
-			width = 12,
-			m.block({ "ab", width = 3 }),
-			m.progress({ value = 1 }),
-			m.block("|"),
-		}))
-	]])
-	eq(get("lines()")[1], "ab ████████|")
+T["progress"]["is 10 cells wide without a width, as HTML <progress>"] = function()
+	run([[view:render(m.block({ m.progress({ value = 1 }), m.inline("|") }))]])
+	eq(get("lines()")[1], "██████████|")
 end
 
-T["progress"]["without a width, starts in the same column whatever follows it"] = function()
+T["progress"]["at width full, bars in a shared grid column line up"] = function()
 	run([[
-		local function row(reset)
-			return m.flex({
-				width = 24,
-				gap = 1,
-				m.block({ "week", width = 5 }),
-				m.progress({ value = 1 }),
-				m.block({ reset, white_space = "nowrap" }),
-			})
+		local function cell(text)
+			return m.block({ text, white_space = "nowrap" })
 		end
-		view:render(m.block({ row("in 42m"), row("Thu 18:30") }))
+		view:render(m.grid({
+			width = 24,
+			columns = { 5, "1fr", "auto" },
+			column_gap = 1,
+			cell("5h"), m.progress({ value = 1, width = "full" }), cell("in 42m"),
+			cell("week"), m.progress({ value = 1, width = "full" }), cell("Thu 18:30"),
+		}))
 	]])
 	local lines = get("lines()")
-	eq(lines[1], "week  ███████████ in 42m")
-	eq(lines[2], "week  ████████ Thu 18:30")
+	-- 24 cells, less the label, two gaps and the widest reset: 8 for each bar
+	eq(lines[1]:sub(1, 6 + 8 * 3), "5h    " .. ("█"):rep(8))
+	eq(lines[2]:sub(1, 6 + 8 * 3), "week  " .. ("█"):rep(8))
 end
 
-T["progress"]["without a width, follows its value and the room it gets"] = function()
+T["progress"]["with grow and basis 0, takes what is left of a flex row"] = function()
 	run([[
 		value = m.signal(0.5)
-		room = m.signal(9)
+		room = m.signal(12)
 		view:render(m.flex({
 			width = function() return room() end,
-			m.progress({ value = value }),
+			m.block({ "ab", width = 3 }),
+			m.progress({ value = value, grow = 1, basis = 0 }),
 			m.block("|"),
 		}))
 	]])
-	eq(get("lines()")[1], "████    |")
+	eq(get("lines()")[1], "ab ████    |")
 	run([[value(1); reactive.flush()]])
-	eq(get("lines()")[1], "████████|")
-	run([[room(5); reactive.flush()]])
-	eq(get("lines()")[1], "████|")
-end
-
-T["progress"]["without a width, a block of its own is as wide as its parent"] = function()
-	run([[view:render(m.block({ width = 6, m.progress({ value = 1 }) }))]])
-	eq(get("lines()")[1], "██████")
+	eq(get("lines()")[1], "ab ████████|")
+	run([[room(8); reactive.flush()]])
+	eq(get("lines()")[1], "ab ████|")
 end
 
 T["progress"]["follows a reactive width, style, and track, and cleans up on unmount"] = function()

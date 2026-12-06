@@ -15,22 +15,21 @@ function M.bar(value, width)
 	return ("█"):rep(full) .. (PARTS[eighths % 8] or "")
 end
 
----@class mochi.view.progress
+---@class mochi.view.progress: mochi.node.props
 ---@field value number|fun(): number from 0 to 1
----@field width? integer|fun(): integer|mochi.length cells; left out, the bar fills the room it gets, such as what is left of a flex row
+---@field width? integer|mochi.length|fun(): integer|mochi.length as any box: cells, `"full"` for its parent's or grid cell's width, or `grow` in a flex row. 10 cells when left out, as HTML `<progress>` has a width of its own
 ---@field style? mochi.factory.element.style|fun(): mochi.factory.element.style? color of the bar
 ---@field track? mochi.factory.element.style|fun(): mochi.factory.element.style? background behind it
----@field grow? number when it fills: its share of the room left in a flex row, 1 by default
----@field min_width? integer when it fills: the fewest cells it takes
----@field max_width? integer when it fills: the most cells it takes
 
---- A bar that shows fractions of a cell, so it can move smoothly. With a
---- `width` in cells it is that wide; without one it fills the room it gets,
---- so a bar beside labels needs no counting of cells.
+--- A bar that shows fractions of a cell, so it can move smoothly. As HTML
+--- `<progress>`: inline, 10 cells wide unless told otherwise, and sized by the
+--- box props any element takes (`width`, `grow`, `basis`, `min_width`, ...).
+--- Rows whose bars must line up go in one `m.grid`, with the bars in a shared
+--- column at `width = "full"`.
 ---@param props mochi.view.progress
 function M.progress(props)
 	local m = require("mochi")
-	local value, width = props.value, props.width
+	local value, style, track = props.value, props.style, props.track
 
 	local function read(v)
 		if type(v) == "function" then
@@ -39,32 +38,39 @@ function M.progress(props)
 		return v
 	end
 
-	if type(width) ~= "number" and type(width) ~= "function" then
-		-- A canvas is told the width it was laid out at. The track fills its cells,
-		-- and as its own style shows behind the bar, the last eighth's included.
-		return m.canvas({
-			display = "block",
-			style = props.track,
+	local width = props.width
+	if width == nil then
+		width = 10
+	end
+	local sized = props.grow or props.shrink or props.basis or props.min_width or props.max_width
+	if not sized and (type(width) == "number" or type(width) == "function") then
+		-- A count of cells: inline text, which is cheaper than a canvas.
+		return m.inline({
+			style = track,
 			width = width,
-			height = 1,
-			grow = props.grow or 1,
-			basis = 0,
-			min_width = props.min_width or 0,
-			max_width = props.max_width,
-			draw = function(ctx)
-				ctx:clear(" ", read(props.track))
-				ctx:text(0, 0, M.bar(read(value), ctx.width), read(props.style))
-			end,
+			m.inline(function()
+				return M.bar(read(value), read(width))
+			end, style),
 		})
 	end
 
-	return m.inline({
-		style = props.track,
-		width = width,
-		m.inline(function()
-			return M.bar(read(value), read(width))
-		end, props.style),
-	})
+	-- Any other size (`"full"`, `grow`, ...) is known only after layout: a
+	-- canvas is told the width it got. The track fills its cells, and as its
+	-- own style it shows behind the bar too, the last eighth's included.
+	local box = {}
+	for k, v in pairs(props) do
+		if k ~= "value" and k ~= "style" and k ~= "track" then
+			box[k] = v
+		end
+	end
+	box.width = width
+	box.height = box.height or 1
+	box.style = track
+	box.draw = function(ctx)
+		ctx:clear(" ", read(track))
+		ctx:text(0, 0, M.bar(read(value), ctx.width), read(style))
+	end
+	return m.canvas(box)
 end
 
 --- Frames of a tail circling the edge of one braille cell, two columns of

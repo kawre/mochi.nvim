@@ -764,9 +764,11 @@ function mochi.view.components.progress(props: mochi.view.progress)
   -> mochi.element
 ```
 
-A bar that shows fractions of a cell, so it can move smoothly. With a
-`width` in cells it is that wide; without one it fills the room it gets,
-so a bar beside labels needs no counting of cells.
+A bar that shows fractions of a cell, so it can move smoothly. As HTML
+`<progress>`: inline, 10 cells wide unless told otherwise, and sized by the
+box props any element takes (`width`, `grow`, `basis`, `min_width`, ...).
+Rows whose bars must line up go in one `m.grid`, with the bars in a shared
+column at `width = "full"`.
 
 ## mochi.view.fixed
 

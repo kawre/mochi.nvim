@@ -232,15 +232,14 @@ Fields:
 
 Source: `lua/mochi/view/components.lua`
 
+Also takes every field of `mochi.node.props`.
+
 Fields:
 
-- `grow`: `number?` - when it fills: its share of the room left in a flex row, 1 by default
-- `max_width`: `integer?` - when it fills: the most cells it takes
-- `min_width`: `integer?` - when it fills: the fewest cells it takes
 - `style`: `(mochi.factory.element.style|fun(): mochi.factory.element.style?)?` - color of the bar
 - `track`: `(mochi.factory.element.style|fun(): mochi.factory.element.style?)?` - background behind it
 - `value`: `number|fun(): number` - from 0 to 1
-- `width`: `(integer|fun(): integer|mochi.length)?` - cells; left out, the bar fills the room it gets, such as what is left of a flex row
+- `width`: `(integer|mochi.length|fun(): integer|mochi.length)?` - as any box: cells, `"full"` for its parent's or grid cell's width, or `grow` in a flex row. 10 cells when left out, as HTML `<progress>` has a width of its own
 
 ## Types
 
