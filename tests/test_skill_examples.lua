@@ -580,7 +580,10 @@ end
 
 T["the build script the skill tells agents to run is there"] = function()
 	eq(vim.fn.filereadable("build.lua"), 1)
-	MiniTest.expect.no_equality(read("scripts/skill/setup.md"):find("nvim -l build.lua", 1, true), nil)
+	MiniTest.expect.no_equality(
+		read("scripts/skill/setup.md"):find("nvim -l build.lua", 1, true),
+		nil
+	)
 end
 
 return T
