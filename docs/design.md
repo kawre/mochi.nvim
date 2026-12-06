@@ -28,6 +28,7 @@ user choose. Recommend the one that fits what they asked for, first.
 | **Framed** | Panels in rounded borders with their titles on the border, like lazygit or btop. One background, compact, structure from lines. | many panes that show a lot at once |
 | **Native** | Looks like Neovim itself: the colorscheme's own groups, no filled backgrounds, so it suits a transparent terminal; almost no motion. | small popups, menus, anything that should feel built in |
 | **Bold** | A showpiece: a large header (an ASCII-art title or big numbers), filled blocks and badges, entrances and numbers that count up. | a start screen or a board people look at more than they work in |
+| **Vivid** | Playful and colorful: several hues from the colorscheme, each with a job, filled color badges and chips, colored icons and bars on dark cards. | start screens, showcases, anything meant to be fun to look at |
 
 Ask once, together with any other question you have before building (such as
 installing mochi, see the skill). Skip the question when the user already
@@ -36,8 +37,9 @@ pick the one that fits and say which you picked when you hand the UI over.
 Keep the choice where you keep what the user prefers, if you keep anything
 between sessions, and do not ask again.
 
-Every style keeps sections 2 to 8: one accent, an order of importance,
-symbols with meaning, keys where they are used. What changes:
+Every style keeps sections 2 to 8: an order of importance, symbols with
+meaning, keys where they are used, and one accent except in Vivid. What
+changes:
 
 - **Framed:** borders around panels are the structure, in `MochiBorder`, with
   the title on the border (`title = " Logs "`). Use two backgrounds, the window
@@ -51,6 +53,17 @@ symbols with meaning, keys where they are used. What changes:
   badges for every state, numbers large and counting up on open, rows coming
   in one after another. Still one accent, and still nothing that moves
   without a reason after the entrance.
+- **Vivid:** use five or six hues instead of one accent, taken from the
+  colorscheme's syntax colors so they match the user's theme:
+  `Mochi.util.color("String")`, `"Constant"`, `"Type"`, `"Function"`,
+  `"Keyword"`, `"Special"`. Make groups of them with `Mochi.util.theme`: a text
+  group per hue, and a badge per hue, the window's background on the hue
+  (`{ fg = p.base, bg = hue, bold = true }`). Give each hue one job and keep
+  it: one per section, per kind of item or per state, so the color still
+  says what something is; never a color picked for one row only. Color the
+  icons, the key chips, the badges and the progress bars; keep running text in
+  `MochiText` and metadata in `MochiMuted`, on Calm's cards and shades. Motion
+  as in Bold.
 
 ## 1. Start from a palette, not from single groups
 

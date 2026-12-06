@@ -83,7 +83,7 @@ view:render(m.block({
 ## Design it
 
 Before the first screen, agree on a style with the user: `design.md` section 0
-offers four (Calm, Framed, Native, Bold) with one line each. Ask once, with
+offers five (Calm, Framed, Native, Bold, Vivid) with one line each. Ask once, with
 any other question you have before building, unless they already described
 the look or said not to ask; without someone to ask, pick the one that fits
 and say which.
