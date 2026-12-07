@@ -107,16 +107,6 @@ function cmd.exec(args)
 	end
 end
 
-function cmd.setup()
-	vim.api.nvim_create_user_command("Mochi", cmd.exec, {
-		bar = true,
-		bang = true,
-		nargs = "?",
-		desc = "Mochi",
-		complete = cmd.complete,
-	})
-end
-
 cmd.commands = {
 	inspect = {
 		function()
