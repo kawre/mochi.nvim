@@ -16,6 +16,7 @@ local styles = require("mochi.window.styles")
 ---@field package events { event: string|string[], opts: mochi.window.Event, id?: integer }[]
 ---@field package meta table<string, any>
 ---@field package closed? boolean
+---@field package opener? integer the window that was current when it opened
 ---@overload fun(opts?: mochi.window.config|{}): mochi.window
 local M = Mochi.object()
 
@@ -543,6 +544,8 @@ function M:open_win()
 		enter = false
 	end
 	local opts = self:win_opts()
+	-- Where the cursor was, to go back to on close.
+	self.opener = enter and vim.api.nvim_get_current_win() or nil
 	if position == "float" then
 		self.win = vim.api.nvim_open_win(self.buf, enter, opts)
 	elseif position == "current" then
@@ -869,10 +872,22 @@ function M:on_close()
 	if self.opts.on_close then
 		self.opts.on_close(self)
 	end
-	-- Go back to the previous window when closing,
-	-- and it's the current window
+	-- Go back to the window it was opened from, when it is the current one:
+	-- a popup over a popup gives the cursor back to the one under it, not to
+	-- whichever window Neovim picks.
 	if vim.api.nvim_get_current_win() == self.win then
-		pcall(vim.cmd.wincmd, "p")
+		local opener = self.opener
+		if
+			not (
+				opener
+				and opener ~= self.win
+				and vim.api.nvim_win_is_valid(opener)
+				and vim.api.nvim_win_get_tabpage(opener) == vim.api.nvim_get_current_tabpage()
+				and pcall(vim.api.nvim_set_current_win, opener)
+			)
+		then
+			pcall(vim.cmd.wincmd, "p")
+		end
 	end
 end
 
