@@ -1,0 +1,40 @@
+title: "[Showcase] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Built something with mochi.nvim? Show it off here. Dashboards, pickers,
+        dialogs, games and small widgets are all welcome.
+  - type: textarea
+    id: what
+    attributes:
+      label: What it is
+      description: A sentence or two on what you built and what it is for.
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshot or GIF
+      description: Drag images or a short recording in here.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code
+      description: |
+        The Lua, or a link to your repo or dotfiles. Code that renders into
+        `Mochi.playground.preview` runs as is in `:Mochi playground`, so others
+        can try it right away.
+      render: lua
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: mochi version
+      description: The release or commit you built it on.
+      placeholder: v0.13.0
+    validations:
+      required: true

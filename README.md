@@ -287,5 +287,6 @@ The video and the GIF above are recorded by `scripts/showcase`: run
 
 ## 💬 Say hi
 
-Found a bug, or built something you like with it? Open an issue or start a
-discussion, and show it off.
+Found a bug? Open an issue. Built something you like with it? Post it in
+[Showcase](https://github.com/kawre/mochi.nvim/discussions/categories/showcase)
+with a screenshot and the code, so others can see and borrow it.
