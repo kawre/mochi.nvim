@@ -4,6 +4,16 @@
 
 `Mochi.window`: floats and splits, their options, backdrop and dimming, keys and events.
 
+Contents:
+
+- mochi.window: window, buf_valid, close, destroy, focus, hide, is_floating, line, lines, map, on, on_show, redraw, show, size, text, toggle, undim, unmap, update, valid, win_valid
+- mochi.window.Action
+- mochi.window.Backdrop
+- mochi.window.config
+- mochi.window.Event
+- mochi.window.Keys
+- Types
+
 ## mochi.window
 
 Source: `lua/mochi/window/init.lua`

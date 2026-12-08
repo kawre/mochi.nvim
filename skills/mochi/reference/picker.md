@@ -4,6 +4,19 @@
 
 `Mochi.picker`: a fuzzy picker in a popup.
 
+Contents:
+
+- mochi.picker: filter, highlight, new, open, row
+- mochi.picker.core_opts
+- mochi.picker.entry
+- mochi.picker.instance: align, attach_input, attach_list, confirm, current, detach_input, element, focus_input, focus_list, items, move, on_cleanup, own, page, reveal, scroll, select, to_top
+- mochi.picker.item
+- mochi.picker.opts
+- mochi.picker.render
+- mochi.picker.row_context
+- mochi.picker.span
+- Types
+
 ## mochi.picker
 
 Source: `lua/mochi/picker.lua`

@@ -4,6 +4,14 @@
 
 `Mochi.layout`: windows arranged in boxes.
 
+Contents:
+
+- mochi.layout: layout, close, each, hide, is_enabled, is_hidden, show, toggle, valid
+- mochi.layout.box
+- mochi.layout.config
+- mochi.layout.window
+- Types
+
 ## mochi.layout
 
 Source: `lua/mochi/layout.lua`

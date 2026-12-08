@@ -77,9 +77,37 @@ view:render(m.block({
 
 All code in this skill is for reference only: it shows how the API works, not
 how a UI should look. Take the mechanism from a recipe, and the look from
-`design.md` and what the user asked for. `recipes/README.md` lists the recipes
-by what you are building; each one runs as it is, so start from it rather than
-from props one at a time. `example.lua` is a whole multi-pane app in one file.
+`design.md` and what the user asked for. Each recipe runs as it is, so start
+from one rather than from props one at a time, and open only the one you need.
+`example.lua` is a whole multi-pane app in one file.
+
+| You are building | Recipe |
+| --- | --- |
+| A screen that covers the editor | [Full-screen app](recipes/full-screen-app.md) |
+| A box with a header | [Card with a title](recipes/card-with-a-title.md) |
+| A list moved with `j`/`k`, `<CR>` on a row | [List moved with keys](recipes/list-moved-with-keys.md) |
+| A row of buttons with their own keys | [Buttons focused with keys](recipes/buttons-focused-with-keys.md) |
+| A list, and what the selected row holds beside it | [A list with a details panel](recipes/a-list-with-a-details-panel.md) |
+| A message that comes and goes | [Toast](recipes/toast.md); [A toast that slides in](recipes/a-toast-that-slides-in.md) |
+| A clock, stats, anything on a timer | [Live data from a timer](recipes/live-data-from-a-timer.md) |
+| Output of a shell command | [Live data from a command](recipes/live-data-from-a-command.md) |
+| Tabs or steps | [Pages that slide](recipes/pages-that-slide.md) |
+| A name or path cut to fit | [One line that ends in an ellipsis](recipes/one-line-that-ends-in-an-ellipsis.md) |
+| The focused card stands out | [Border that lights up](recipes/border-that-lights-up.md) |
+| A menu of actions over the UI | [Popup over a dimmed screen](recipes/popup-over-a-dimmed-screen.md) |
+| A popup whose answer changes the screen under it | [A popup that changes its parent](recipes/a-popup-that-changes-its-parent.md) |
+| Progress | [Animated progress bar](recipes/animated-progress-bar.md) |
+| A status line at the bottom | [Footer pinned to the bottom](recipes/footer-pinned-to-the-bottom.md) |
+| A start screen, a dashboard, a short menu | [A start screen centered in the window](recipes/a-start-screen-centered-in-the-window.md); [Open on startup without a file](recipes/open-on-startup-without-a-file.md) |
+| Find a file, pick an item | [A picker to find a file](recipes/a-picker-to-find-a-file.md) |
+| One panel taking the whole screen | [Fullscreen for one panel](recipes/fullscreen-for-one-panel.md) |
+| A cursor over lines of code, a range | [A line cursor and a range of lines](recipes/a-line-cursor-and-a-range-of-lines.md) |
+| Drawing, a logo that moves | [A canvas animation inside a layout](recipes/a-canvas-animation-inside-a-layout.md) |
+| Rows arriving on open, numbers counting up | [Entrances one after another, and a number that counts up](recipes/entrances-and-a-number-that-counts-up.md) |
+| A section that opens and closes | [A panel that opens and closes](recipes/a-panel-that-opens-and-closes.md) |
+| Rows added and removed | [Rows that come and go](recipes/rows-that-come-and-go.md) |
+| Groups of your own from the colorscheme | [Colors from the colorscheme](recipes/colors-from-the-colorscheme.md) |
+| A script that checks a UI headlessly | [Check a UI without looking at it](recipes/check-a-ui-without-looking-at-it.md) |
 
 ## The API at a glance
 
@@ -140,7 +168,22 @@ Open only what you need.
 | --- | --- |
 | `setup.md` | installing, checking it loads, where files go, overlapping plugins |
 | `design.md` | styles, the `Mochi*` color groups, layout and key hints, screenshots |
-| `recipes/` | one tested pattern per file, listed in `recipes/README.md` |
+| `recipes/` | one tested pattern per file: the table above |
 | `example.lua` | a whole app in one file |
 | `api.md` | how each part is used, with its pitfalls, by section |
-| `reference/` | every class, field and signature; `reference/README.md` maps them |
+| `reference/migration.md` | the breaking changes of each release |
+
+`reference/` has every class, field and signature, generated from the code:
+
+| File | What is in it |
+| --- | --- |
+| `reference/elements.md` | `m.*` constructors and the props every element takes |
+| `reference/reactive.md` | signals, memos, effects, scopes |
+| `reference/view.md` | `Mochi.view`, `m.code`, `m.loader`, `m.progress` |
+| `reference/window.md` | `Mochi.window`: floats, splits, keys, events |
+| `reference/layout.md` | `Mochi.layout`: windows arranged in boxes |
+| `reference/animate.md` | `Mochi.animate`, `transition`, `m.motion` |
+| `reference/picker.md` | `Mochi.picker` |
+| `reference/image.md` | `m.image` and its backends |
+| `reference/misc.md` | `Mochi.util` (colors, theme), `Mochi.list`, logging |
+| `reference/devkit.md` | `Mochi.devkit`: check, screenshot, inspector |

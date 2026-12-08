@@ -861,6 +861,31 @@ local function type_line(class)
 	return line
 end
 
+--- A file over 100 lines gets its contents at the top, after the line that
+--- says what it is about: an agent that reads only the start of a file still
+--- sees all that is in it. One line per class, with its functions.
+---@param out string[] the lines of the file: the comment, a blank, the title, a blank, the about line
+---@return string[]
+local function with_contents(out)
+	if #out <= 100 then
+		return out
+	end
+	local contents, current = { "", "Contents:", "" }, nil
+	for _, line in ipairs(out) do
+		local class = line:match("^## (.+)$")
+		local fn = line:match("^### .-[.:]([%w_]+)%(%)$")
+		if class then
+			current = #contents + 1
+			contents[current] = "- " .. class
+		elseif fn and current then
+			local sep = contents[current]:find(": ", 1, true) and ", " or ": "
+			contents[current] = contents[current] .. sep .. fn
+		end
+	end
+	local head = vim.list_slice(out, 1, 5)
+	return vim.list_extend(vim.list_extend(head, contents), out, 6)
+end
+
 --- One file of Markdown for each topic, and the index of them.
 ---@return table<string, string> files by name, and the index as `README.md`
 local function lua_markdown(classes)
@@ -909,6 +934,7 @@ local function lua_markdown(classes)
 				vim.list_extend(out, { "", "## Types", "", "The types named above.", "" })
 				vim.list_extend(out, types)
 			end
+			out = with_contents(out)
 			files[topic.file .. ".md"] = table.concat(out, "\n") .. "\n"
 			vim.list_extend(index, {
 				("- [%s.md](%s.md): %s"):format(topic.file, topic.file, topic.about),
@@ -1185,7 +1211,7 @@ Start with the skill, then the topic of the API you need.
 ## Guide
 
 - [skills/mochi/SKILL.md](skills/mochi/SKILL.md): how to build UIs with mochi.nvim, with examples and pitfalls
-- [docs/recipes/README.md](docs/recipes/README.md): complete, tested patterns, one per file
+- [docs/recipes](docs/recipes): complete, tested patterns, one per file
 - [docs/design.md](docs/design.md): how a UI should look and feel: styles, colors, hints and screenshots
 - [skills/mochi/example.lua](skills/mochi/example.lua): a whole app in one file
 

@@ -228,12 +228,23 @@ T["the design guide has no Lua code to copy"] = function()
 	)
 end
 
--- An agent opens one recipe from the index, by what it is building.
-T["every recipe is in the index, with its heading and file"] = function()
-	local index = read(RECIPE_DIR .. "/README.md")
+-- SKILL.md links every recipe and reference file itself: an agent may only
+-- skim a file that another reference file points to.
+T["SKILL.md links every recipe, with its heading"] = function()
+	local skill = read("scripts/skill.md")
 	for _, block in ipairs(recipe_blocks()) do
-		local link = ("[%s](%s)"):format(block.heading, vim.fs.basename(block.path))
-		eq({ link, index:find(link, 1, true) ~= nil }, { link, true })
+		local link = ("[%s](recipes/%s)"):format(block.heading, vim.fs.basename(block.path))
+		eq({ link, skill:find(link, 1, true) ~= nil }, { link, true })
+	end
+end
+
+T["SKILL.md names every reference file"] = function()
+	local skill = read("scripts/skill.md")
+	for name in vim.fs.dir("skills/mochi/reference") do
+		if name ~= "README.md" then
+			local path = "`reference/" .. name .. "`"
+			eq({ path, skill:find(path, 1, true) ~= nil }, { path, true })
+		end
 	end
 end
 

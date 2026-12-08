@@ -4,6 +4,18 @@
 
 require("mochi"): element constructors (`m.block`, `m.inline`, `m.button`, `m.flex`, `m.grid`, ...), the props every element takes, the types of their values, and the global `Mochi`.
 
+Contents:
+
+- mochi: animated, block, button, canvas, code, component, each, flex, fragment, frames, grid, image, inline, input, loader, newl, progress, show, use_key, use_view
+- mochi.canvas.context: clear, fill, line, rect, set, text
+- mochi.canvas.props
+- mochi.global
+- mochi.highlight
+- mochi.input.handle
+- mochi.input.props
+- mochi.node.props
+- Types
+
 ## mochi
 
 Source: `lua/mochi/init.lua`

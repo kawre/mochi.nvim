@@ -4,6 +4,9 @@ How each part of mochi.nvim is used, with short examples, and the traps of
 each. `SKILL.md` lists what exists and how an element is written; this file
 says how each part works. Every class, field and signature is in `reference/`.
 
+Contents: Elements · Styles and layout · Reactivity · Components and control
+flow · Keys and selection · Windows · Animation, loaders, canvas, images, picker
+
 ## Elements
 
 | Tag | What it is |
