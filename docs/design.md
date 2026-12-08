@@ -125,18 +125,6 @@ larger text: a stat tile shows
 one color. Keep the unit and the number apart, and right-align columns of
 numbers so they line up.
 
-**Big text reads best as ASCII art** (figlet-style line characters): letters
-of filled cells (`█`, `▀`) smudge at terminal sizes and depend on the font.
-Write the letters into the code, since `figlet` is often not installed:
-
-```text
-                         _      _
- _ __ ___    ___    ___ | |__  (_)
-| '_ ` _ \  / _ \  / __|| '_ \ | |
-| | | | | || (_) || (__ | | | || |
-|_| |_| |_| \___/  \___||_| |_||_|
-```
-
 ## 3. Layout: space, cards, alignment
 
 - **Center what is small, fill only what is big.** A screen of a few cards
@@ -201,22 +189,48 @@ space after it, and the same icon for the same thing everywhere.
 - **Errors** say what happened and what to do, with the state badge, inside
   the UI: a toast, not `vim.notify` alone.
 
-## 6. Keys the user does not have to guess
+## 6. Keys and actions live where they are used
 
-Hints, not a layout: how they show is up to the design.
+A row of key chips along the bottom of the screen is the habit of an old TUI,
+and it shouts: bright chips for `j/k move` and `q quit` that everyone already
+knows, next to `n new` that nobody can find. Split the keys by what they are:
 
-- **Every key can be found**, on the screen or in `?`. `Mochi.window` maps
-  `?` to a list built from each mapping's `desc`, so give every key one. A
-  dialog drawn over the content can show its own with `win:help({ title,
-  keys })`.
-- **`h`/`j`/`k`/`l` and the other motions keep moving**: users press them
-  without thinking, so other jobs go on other keys.
-- **What can close shows how.** `q` is what users try first.
-- **What matters stands out from what helps.** Close, confirm and anything
-  destructive deserve a clear place with their key; moving and `?` can stay
-  quiet.
-- Put a key where it is used (on the row, button or tab it acts on), and if
-  keys are chips, keep a space after each and do not stack them into a bar.
+- **Moving and closing** (`j`/`k`, `<Tab>`, `q`, `<Esc>`, `<CR>`) are known to
+  every Neovim user. Do not list them, in chips or in text: no
+  `j/k move · ↵ open · q quit` line, faint or not. Keys that only this screen
+  has (`1-5` for recent files) show on the rows they act on. At most one line
+  in `MochiFaint` at the foot of the content says the rest is on `?`, and only
+  when `?` opens something.
+- **Actions** that start something (new file, find, refresh, sync) are part of
+  the screen: a row or a button inside the content, in a group of its own
+  with a muted heading, its key on the row (`+ New file` with `n` at the
+  right end, in `MochiTitle`, and in a `MochiKey` chip while the row is
+  selected). They are found where the user looks, and
+  they read as things to do, apart from the keys that move.
+- **What an item does** belongs on the item. A row that opens shows it: it can
+  be selected, the selection raises it, and the selected row carries the hint
+  (`› open`, `↵`) at its right end. A row that does nothing is not selectable,
+  and the cursor skips it, so it is never a question which rows open. Never
+  one `↵ open` for the whole screen that leaves the user to guess.
+- **Places you go to** (a tab, a pane, a section reached with a key) carry
+  that key on their own label: `l Logs  i Inspect` on the tab strip of the
+  pane they switch, `1 Containers  2 Images` on the top tabs. Never only in a
+  row of actions elsewhere, where `l Logs` next to `x Remove` reads as
+  something done to the item. A key that works only while a pane is focused
+  shows in that pane, and the focus shows on its border.
+- **A chip and its label have a space between them.** The chip is padded
+  (`" l "` in `MochiKey`) and one plain space follows it before the label:
+  `[ l ] Logs`, never `[ l ]Logs` with the label against the chip. Between
+  two chip-and-label pairs, leave two spaces or a `gap = 2`.
+- **Chips on rows one under another do not touch.** Two filled chips in the
+  same column on neighbouring rows run together into one bar of color, and
+  the keys stop reading as keys. In a list of actions, give the rows a
+  `gap = 1`, or show the key as text (`MochiTitle` or `MochiKeyLabel`, no
+  background) and keep the filled chip for the selected row.
+
+A bar of keys at the bottom is only for a tool with many keys that are not
+obvious, such as an editor of its own, and even there in muted text with the
+key in `MochiKey`, not a row of bright chips.
 
 ## 7. Motion that says what changed
 
@@ -243,8 +257,10 @@ Beauty is what makes a fast UI pleasant, not a replacement for one:
 
 - The first screen answers the question the UI exists for, without a key
   press: the failing check, the number that changed, the next meeting.
-- Every action has a key the user can find, and a `desc` for `?`
-  (section 6); `j`/`k` move and nothing else, `q` closes.
+- Every action has a single-letter key, shown where the action is (section
+  6); `j`/`k` move, `<CR>` opens, `q` closes, `?` shows the rest. `q` always
+  closes the UI, as in every plugin: an action that quits Neovim itself gets
+  another key, such as `Q`, never `q`.
 - Feedback comes at once: a pressed key changes something in the same frame,
   or a spinner says it is on its way.
 - It works at 80 columns and 24 rows, and in a large window it stays a
@@ -309,13 +325,8 @@ highlights, then take a screenshot and look at it:
 - [ ] States are symbols with color; anything that waits has a spinner.
 - [ ] Something moves when the UI opens, and when the data changes.
 - [ ] Actions are rows or buttons in the content with their key on them; no
-      bar of chips.
-- [ ] Every key the UI maps can be found from the screen or `?`, and has a
-      `desc`: press `?` in each window and compare the list with the code.
-- [ ] `h`/`j`/`k`/`l` and the other motions only move.
-- [ ] Every window and dialog that closes shows how; `q` closes, and timers
-      stop on close.
-- [ ] Closing, confirming and destructive actions stand out from the hints.
+      bar of chips and no hint line for keys everyone knows (`j/k`, `q`,
+      `<Esc>`, `<CR>`). `q` closes, and timers stop on close.
 - [ ] A row that opens shows it when selected; a row that does not cannot be
       selected.
 - [ ] Every filled box has even padding, with no blank row on one side.

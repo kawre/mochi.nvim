@@ -815,14 +815,7 @@ end
 --- (the `desc` of its mapping), or closes the popup when it is open. Every
 --- window has it on `?`, as it has `close` on `q`, unless `keys` sets `?` to
 --- `false`. A key mapped without a `desc` shows with none, so give each one.
----
---- A box drawn over the content as a window of its own (`position =
---- "absolute"` or `"fixed"`, with keys of its own) binds `?` to this with
---- `keys`, the keys it has, and `title`, its name, so that its `?` lists its
---- own keys and not those of the screen under it.
----@param opts? { keys?: string[], title?: string }
-function M:help(opts)
-	opts = opts or {}
+function M:help()
 	if self.help_win and self.help_win:valid() then
 		self.help_win:close()
 		self.help_win = nil
@@ -832,19 +825,10 @@ function M:help(opts)
 		return
 	end
 	local rows, width = {}, 0
-	local only ---@type table<string, true>?
-	if opts.keys then
-		only = {}
-		for _, key in ipairs(opts.keys) do
-			only[vim.fn.keytrans(vim.keycode(key))] = true
-		end
-	end
 	for _, map in ipairs(vim.api.nvim_buf_get_keymap(self.buf, "n")) do
 		local key = map.lhsraw and vim.fn.keytrans(map.lhsraw) or map.lhs
-		if not only or only[key] then
-			rows[#rows + 1] = { key = key, desc = map.desc or "" }
-			width = math.max(width, vim.api.nvim_strwidth(key))
-		end
+		rows[#rows + 1] = { key = key, desc = map.desc or "" }
+		width = math.max(width, vim.api.nvim_strwidth(key))
 	end
 	table.sort(rows, function(a, b)
 		if a.key:lower() == b.key:lower() then
@@ -861,7 +845,7 @@ function M:help(opts)
 		)
 		longest = math.max(longest, vim.api.nvim_strwidth(lines[i]))
 	end
-	local title = opts.title or "Keys"
+	local title = "Keys"
 	self.help_win = M({
 		text = lines,
 		width = math.max(longest, vim.api.nvim_strwidth(title) + 14, 18),

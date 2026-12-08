@@ -239,31 +239,6 @@ T["help"]["can be turned off"] = function()
 	eq(child.lua_get([[vim.fn.maparg("?", "n", false, true).buffer]]), vim.NIL)
 end
 
-T["help"]["a box with keys of its own lists only its keys, under its title"] = function()
-	child.lua([[
-		local m = require("mochi")
-		local open = m.signal(true)
-		win = Mochi.window({ width = 40, height = 8, border = "rounded", enter = true })
-		local Dialog = m.component(function()
-			m.use_key("q", function() open(false) end, { desc = "cancel" })
-			m.use_key("y", function() end, { desc = "restart" })
-			m.use_key("?", function()
-				win:help({ title = "Restart api?", keys = { "y", "q", "?" } })
-			end, { desc = "show the keys" })
-			return m.block({ position = "absolute", top = 1, left = 2, border = "rounded", "Restart api?" })
-		end)
-		win:map("n", "r", function() end, { desc = "refresh" })
-		Mochi.view(win):render(m.block({ position = "relative", "base", m.show(open, Dialog) }))
-	]])
-	child.type_keys("?")
-	eq(child.lua_get("vim.api.nvim_buf_get_lines(0, 0, -1, false)"), {
-		" ?  show the keys ",
-		" q  cancel ",
-		" y  restart ",
-	})
-	eq(child.lua_get("vim.api.nvim_win_get_config(0).title[1][1]"), " Restart api?  ")
-end
-
 T["use_key"] = new_set()
 
 T["use_key"]["a key says what it does now, and the window's own key comes back"] = function()

@@ -113,7 +113,6 @@ building one.
 | The focused card stands out | Border that lights up |
 | A menu of actions over the UI | Popup over a dimmed screen |
 | A popup whose answer changes the screen under it | A popup that changes its parent |
-| A confirm, form or menu drawn inside the window, over the content | A dialog drawn over the content |
 | Progress | Animated progress bar |
 | A status line at the bottom | Footer pinned to the bottom |
 | A start screen, a dashboard, a menu of a few rows | A start screen centered in the window; Open on startup without a file |
@@ -199,8 +198,6 @@ The ones every UI meets. Those of one prop are in `api.md`, beside it.
   closes on `q` by default, and `:q` closes it too, so on every window that
   hosts a view, modals included, destroy the view on
   `win:on("WinClosed", cleanup, { win = true })`.
-- **Give every key a `desc`**: `?` in every `Mochi.window` lists keys by it
-  (`design.md` section 6).
 - **A long line widens its column.** Text that must stay on one line gets
   `white_space = "nowrap"`, `overflow_x = "hidden"` and `text_overflow = "…"`,
   and the card or column around it `overflow_x = "hidden"`: `api.md`,
@@ -208,14 +205,6 @@ The ones every UI meets. Those of one prop are in `api.md`, beside it.
 - **The API changes between releases** before 1.0. When code written for
   another version does not work, `reference/migration.md` lists the breaking
   changes of each release.
-
-## If mochi itself seems wrong
-
-Once you have ruled out your own code (`reference/`, `migration.md`), say so
-to the user in one line and carry on. Only if they ask, write a minimal repro
-with `nvim --version` and the mochi version, and draft an issue for
-https://github.com/kawre/mochi.nvim/issues for them to file. Do not file it
-yourself.
 
 ## Reference
 

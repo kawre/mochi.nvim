@@ -152,14 +152,8 @@ local function open_actions(i)
 		width = 30,
 		height = 4,
 		border = "rounded",
-		title = {
-			{ " " .. services[i].name .. "  ", "MochiTitle" },
-			{ " q ", "MochiKey" },
-			{ " close ", "MochiTitle" },
-		},
-		title_pos = "right",
-		footer = { { " ? keys ", "MochiFaint" } },
-		footer_pos = "right",
+		title = " " .. services[i].name .. " ",
+		title_pos = "center",
 		enter = true,
 		dim = 0.5,
 	})
@@ -185,7 +179,7 @@ local function open_actions(i)
 	}))
 	pop:map("n", "q", function()
 		close(view, pop)
-	end, { desc = "close" })
+	end)
 end
 
 ---------------------------------------------------------------------------
@@ -199,13 +193,13 @@ local App = m.component(function()
 
 	m.use_key("j", function()
 		selected(selected() % #services + 1)
-	end, { desc = "down" })
+	end)
 	m.use_key("k", function()
 		selected((selected() - 2) % #services + 1)
-	end, { desc = "up" })
+	end)
 	m.use_key("<CR>", function()
 		open_actions(selected())
-	end, { desc = "actions" })
+	end)
 
 	local rows = {}
 	for i in ipairs(services) do
@@ -214,18 +208,14 @@ local App = m.component(function()
 
 	return m.block({
 		padding = { 1, 2 },
-		m.flex({
-			justify = "between",
-			m.inline("services", "Title"),
-			m.flex({ m.inline(" q ", "MochiKey"), m.inline(" close", "MochiTitle") }),
-		}),
+		m.block("services", "Title"),
 		m.flex({
 			gap = 2,
 			margin_top = 1,
 			m.block({ width = 24, rows }),
 			m.block({ grow = 1, min_width = 0, Details(), Logs() }),
 		}),
-		m.block({ margin_top = 1, "↵ actions · ? keys", style = "MochiFaint" }),
+		m.block({ margin_top = 1, "j/k select, enter actions, q close", style = "Comment" }),
 		-- Laid out apart from the flow, shown while there is something to say.
 		m.show(
 			function()
@@ -260,4 +250,4 @@ view:render(App())
 
 win:map("n", "q", function()
 	close(view, win)
-end, { desc = "close" })
+end)
