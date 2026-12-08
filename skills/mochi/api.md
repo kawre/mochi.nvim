@@ -1,7 +1,7 @@
 # The API in prose
 
-How each part of mochi.nvim is used, with short examples, and the traps of
-each. `SKILL.md` lists what exists and how an element is written; this file
+How each part of mochi.nvim is used, with short examples, and the pitfalls
+of each. `SKILL.md` lists what exists and how an element is written; this file
 says how each part works. Every class, field and signature is in `reference/`.
 
 Contents: Elements · Styles and layout · Reactivity · Components and control
@@ -87,7 +87,7 @@ Every prop is in `reference/elements.md` under `mochi.input.props`.
 ## Styles and layout
 
 - `style` is a highlight group name or a table such as `{ fg = "#ff0000" }`;
-  which groups to use is `design.md` section 1.
+  which groups to use is in *Colors* in `design.md`.
 - A child's style adds to its parent's: a child that sets only `fg` keeps the
   parent's `bg`; one that sets `bg` replaces it under its text.
 - Reserve the size of what appears later with `m.show(when, content,

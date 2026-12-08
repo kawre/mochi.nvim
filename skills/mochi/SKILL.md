@@ -1,7 +1,7 @@
 ---
 name: mochi
 user-invocable: false
-description: (mochi.nvim) Build reactive user interfaces inside Neovim with mochi.nvim - elements with CSS-like props (block, inline, button, flex, grid, text inputs), signals, views, floating windows and popups, animations, pickers and images. Use when writing, changing or debugging Lua code that calls require("mochi"), Mochi.view, Mochi.window, Mochi.picker or Mochi.animate, or when asked to build a UI, menu, dashboard, popup or picker in Neovim with mochi.nvim.
+description: Builds reactive user interfaces inside Neovim with mochi.nvim: elements with CSS-like props (block, inline, button, flex, grid, text inputs), signals, views, floating windows and popups, animations, pickers and images. Use when writing, changing or debugging Lua code that calls require("mochi"), Mochi.view, Mochi.window, Mochi.picker or Mochi.animate, or when asked to build a UI, menu, dashboard, popup or picker in Neovim with mochi.nvim.
 metadata:
   version: "0.13.0" # x-release-please-version
 ---
@@ -134,15 +134,22 @@ signals it reads change. Any prop can be a function the same way.
 
 ## Verify it
 
-Render it before you hand it back: every view draws into a real buffer, so a
-headless run sees the exact frame. Use `Mochi.devkit.check()` (`dump`, `feed`,
-`leaks`); `recipes/check-a-ui-without-looking-at-it.md` is the whole script.
-Run it against the user's config, or with `-u NONE --cmd 'set rtp+=.'` in a
-plugin repository, through `xpcall` and `cquit` so a failed `assert` exits
-non-zero (`luafile` exits 0 on errors). Check `80x24` and a large size, press
-every key it binds, close it and expect `leaks()` all zero. Then look at it
-once with `Mochi.devkit.screenshot` (`design.md`). In a live Neovim,
-`:Mochi inspect` shows the element tree and box model.
+Every view draws into a real buffer, so a headless run sees the exact frame.
+`Mochi.devkit.check()` reads it (`dump`, `feed`, `leaks`), and
+[Check a UI without looking at it](recipes/check-a-ui-without-looking-at-it.md)
+is the whole script. Run it against the user's config, or with
+`-u NONE --cmd 'set rtp+=.'` in a plugin repository, through `xpcall` and
+`cquit`, since `luafile` exits 0 even when the script fails.
+
+```
+- [ ] Dump at 80x24 and at a large size: no overflow, wrapping or warnings
+- [ ] Feed every key it binds, and dump again
+- [ ] Close it: leaks() is all zero
+- [ ] Screenshot it once with Mochi.devkit.screenshot (design.md) and look
+```
+
+Fix what a step shows and run it again until the whole list passes. In a live
+Neovim, `:Mochi inspect` shows the element tree and box model.
 
 ## Pitfalls
 

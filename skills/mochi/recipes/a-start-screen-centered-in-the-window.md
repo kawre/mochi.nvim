@@ -1,7 +1,7 @@
 # A start screen centered in the window
 
-The layout `design.md` gives a screen of a few rows: a centered column
-(section 3), actions as rows with their key on them (section 6). Rows that
+A screen of a few rows as a centered column, with actions as rows that carry
+their key, as the hints in `design.md` suggest. Rows that
 open and actions are buttons, so `snap` keeps the cursor on them alone and
 `<CR>` presses the one under it. A selected row has one cell of room at each
 end: the bar on the left, a space after its hint or key on the right.

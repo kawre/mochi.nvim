@@ -1,7 +1,7 @@
 # Footer pinned to the bottom
 
 A status bar that stays at the bottom of the window however short the content
-is. Whether a screen shows keys at all is `design.md` section 6. `position = "absolute"` with `bottom = 0` measures from the box it sits in,
+is. `position = "absolute"` with `bottom = 0` measures from the box it sits in,
 and a block is only as tall as its content, so give the root block the height
 of the window. `height = "full"` does not do this.
 

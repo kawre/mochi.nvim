@@ -248,6 +248,14 @@ T["SKILL.md names every reference file"] = function()
 	end
 end
 
+-- design.md has no numbered sections, so a "section 6" elsewhere points at
+-- nothing.
+T["nothing points at a numbered section of design.md"] = function()
+	for _, path in ipairs({ "scripts/skill.md", "scripts/skill/api.md", unpack(RECIPE_FILES) }) do
+		eq({ path, read(path):find("section %d") }, { path, nil })
+	end
+end
+
 T["pages slide with <Tab> and <S-Tab>"] = function()
 	run(recipe("Pages that slide"))
 	child.type_keys("<Tab>")
