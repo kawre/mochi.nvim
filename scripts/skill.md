@@ -199,11 +199,8 @@ The ones every UI meets. Those of one prop are in `api.md`, beside it.
   closes on `q` by default, and `:q` closes it too, so on every window that
   hosts a view, modals included, destroy the view on
   `win:on("WinClosed", cleanup, { win = true })`.
-- **Keys the user does not have to guess.** Give every key a `desc`, so the
-  `?` that every `Mochi.window` has lists it. It helps when what closes shows
-  how, actions that matter stand out from hints, and `h`/`j`/`k`/`l` keep
-  moving. How to show each is a design choice; the hints and their reasons
-  are in `design.md` section 6.
+- **Give every key a `desc`**: `?` in every `Mochi.window` lists keys by it
+  (`design.md` section 6).
 - **A long line widens its column.** Text that must stay on one line gets
   `white_space = "nowrap"`, `overflow_x = "hidden"` and `text_overflow = "…"`,
   and the card or column around it `overflow_x = "hidden"`: `api.md`,
@@ -214,22 +211,11 @@ The ones every UI meets. Those of one prop are in `api.md`, beside it.
 
 ## If mochi itself seems wrong
 
-When mochi does something its docs say it should not (a wrong layout, an
-error from inside `lua/mochi/`, a key or a frame that misbehaves):
-
-1. First rule out your own code: check the call against `reference/` and
-   `api.md`, and the version against `reference/migration.md`.
-2. If it still looks like mochi, tell the user in one line, such as "This
-   looks like a mochi.nvim bug: X does Y. I can write it up for the
-   maintainers if you want." Then carry on with the task, working around it
-   if you can. Do nothing more about it: no repro, no searching, no issue.
-3. Only if the user asks, write a minimal repro (a script that runs with
-   `nvim --clean`, the plugin on the runtimepath), with the output of
-   `nvim --version`, the mochi version (the plugin manager's lock file, such
-   as `lazy-lock.json`) and `:checkhealth mochi`, and draft an issue for
-   https://github.com/kawre/mochi.nvim/issues: what you expected, what
-   happened, the repro. Give the draft to the user to file. Never file it, or
-   comment on GitHub, yourself.
+Once you have ruled out your own code (`reference/`, `migration.md`), say so
+to the user in one line and carry on. Only if they ask, write a minimal repro
+with `nvim --version` and the mochi version, and draft an issue for
+https://github.com/kawre/mochi.nvim/issues for them to file. Do not file it
+yourself.
 
 ## Reference
 

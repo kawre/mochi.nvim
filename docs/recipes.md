@@ -5,9 +5,7 @@ creates its own window and view, and runs as it is with `:luafile` or `:lua`. Co
 
 The blocks are run by `tests/test_skill_examples.lua`, so they do what they
 say. The common patterns come first, and the ones with a trap, which cost time
-the first time, follow. Most recipes show only the keys their topic needs; a
-real UI makes every key findable as `design.md` section 6 says, in a form its
-own design chooses, not copied from here. For a whole app in one file, read `skills/mochi/example.lua`.
+the first time, follow. For a whole app in one file, read `skills/mochi/example.lua`.
 
 Contents: full-screen app · card with a title · list moved with keys ·
 buttons focused with keys · a list with a details panel · toast · live data from a timer · pages that slide ·
@@ -45,8 +43,6 @@ local view = Mochi.view(win, { hide_cursor = true, press_key = false })
 
 view:render(m.block({
   padding = { 1, 2 },
-  -- One way to keep closing in sight and apart from the quieter hints;
-  -- the UI's own design decides where and how (design.md section 6).
   m.flex({
     justify = "between",
     m.inline("My app", "Title"),
@@ -419,9 +415,7 @@ end, { desc = "close" })
 
 `m.motion.slide` shows the page for a key and slides when the key changes. The
 old page unmounts when it is gone, so its keys and timers stop with it. Each
-page fills the width of the slide, which clips them as they move. Pages turn
-on `<Tab>` and `<S-Tab>`, never on `h`/`l`, which keep moving the cursor
-(`design.md` section 6).
+page fills the width of the slide, which clips them as they move.
 
 ```lua
 local m = require("mochi")
@@ -440,7 +434,6 @@ Mochi.view(win, { hide_cursor = true }):render(m.block({
   end, { duration = 250 }),
 }))
 
--- Pages are not a motion: `h` and `l` keep moving the cursor.
 win:map("n", "<Tab>", function()
   page(page() % #pages + 1)
 end, { desc = "next page" })
@@ -952,12 +945,8 @@ win:map("n", "<CR>", open_actions, { desc = "actions" })
 
 ## A dialog drawn over the content
 
-A box over the content, `position = "absolute"` with a border, can act as a
-window of its own inside one Neovim window: a confirm, a form, a menu. It is
-a fake window, so the hints for a real one apply (`design.md` section 6):
-its keys are `m.use_key` with a `desc`, they last while it is mounted and take
-over the screen's own keys meanwhile, it shows how to close it, and its `?`
-lists its own keys with `win:help`, not those of the screen under it.
+An `absolute` box acting as a window inside the window. Its `m.use_key` keys
+take over while it is mounted, and its `?` lists only them with `win:help`.
 
 ```lua
 local m = require("mochi")
@@ -969,22 +958,15 @@ local win = Mochi.window({ width = 44, height = 9, border = "rounded", enter = t
 local view = Mochi.view(win, { hide_cursor = true })
 
 local Dialog = m.component(function()
-  local keys = {
-    { "y", "restart", function()
-      status("restarted")
-      asking(false)
-    end },
-    { "q", "cancel", function()
-      asking(false)
-    end },
-  }
-  local lhs = { "?" }
-  for _, key in ipairs(keys) do
-    m.use_key(key[1], key[3], { desc = key[2] })
-    lhs[#lhs + 1] = key[1]
-  end
+  m.use_key("y", function()
+    status("restarted")
+    asking(false)
+  end, { desc = "restart" })
+  m.use_key("q", function()
+    asking(false)
+  end, { desc = "cancel" })
   m.use_key("?", function()
-    win:help({ title = "Restart api?", keys = lhs })
+    win:help({ title = "Restart api?", keys = { "y", "q", "?" } })
   end, { desc = "show the keys" })
 
   return m.block({
@@ -997,8 +979,6 @@ local Dialog = m.component(function()
     style = "MochiSurface",
     m.block("Restart api?", "MochiTitle"),
     m.block("It drops the open connections.", "MochiMuted"),
-    -- The choices that matter stand out from the hint below them. This is
-    -- one way to do it, not the way: design.md section 6 has the hints.
     m.flex({
       margin_top = 1,
       gap = 2,
@@ -1026,9 +1006,6 @@ win:map("n", "q", function()
 end, { desc = "close" })
 asking(true)
 ```
-
-While the dialog is open its `q` and `?` win over the window's own, and once
-it unmounts `q` closes the window again and `?` lists the window's keys.
 
 ## A line cursor and a range of lines
 

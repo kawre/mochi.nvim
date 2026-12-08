@@ -191,10 +191,7 @@ Three ways to bind keys; pick by what the key does:
 | A key of a component: it works while the component is mounted | `m.use_key(lhs, fn)` inside `m.component` |
 | A key of the window: it lives as long as the window (`q`, an action's letter) | `win:map("n", lhs, fn, { desc = "..." })` |
 
-- **Every key has a `desc`.** `?` is mapped in every `Mochi.window`, as `q`
-  is, to `win:help()`: a popup of the buffer's keys, each with its `desc`.
-  `m.use_key` keys show the `desc` of the binding that runs now, and a key
-  the window had before comes back when the component unmounts.
+- **`?` lists the window's keys by their `desc`** (`win:help()`).
 
 - **`snap = true` moves by columns.** `j`/`k` keep to the card the cursor is
   in, and `h`/`l` cross to the nearest button in the card beside it, so cards
