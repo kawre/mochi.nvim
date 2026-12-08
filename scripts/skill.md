@@ -213,6 +213,25 @@ The ones every UI meets. Those of one prop are in `api.md`, beside it.
   another version does not work, `reference/migration.md` lists the breaking
   changes of each release.
 
+## If mochi itself seems wrong
+
+When mochi does something its docs say it should not (a wrong layout, an
+error from inside `lua/mochi/`, a key or a frame that misbehaves):
+
+1. First rule out your own code: check the call against `reference/` and
+   `api.md`, and the version against `reference/migration.md`.
+2. If it still looks like mochi, tell the user in one line, such as "This
+   looks like a mochi.nvim bug: X does Y. I can write it up for the
+   maintainers if you want." Then carry on with the task, working around it
+   if you can. Do nothing more about it: no repro, no searching, no issue.
+3. Only if the user asks, write a minimal repro (a script that runs with
+   `nvim --clean`, the plugin on the runtimepath), with the output of
+   `nvim --version`, the mochi version (the plugin manager's lock file, such
+   as `lazy-lock.json`) and `:checkhealth mochi`, and draft an issue for
+   https://github.com/kawre/mochi.nvim/issues: what you expected, what
+   happened, the repro. Give the draft to the user to file. Never file it, or
+   comment on GitHub, yourself.
+
 ## Reference
 
 Read only the file for what you are working on.
