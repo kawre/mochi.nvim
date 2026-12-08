@@ -125,6 +125,26 @@ larger text: a stat tile shows
 one color. Keep the unit and the number apart, and right-align columns of
 numbers so they line up.
 
+**Big text is ASCII art, never cells of color.** A title or a number larger
+than a cell is written in a figlet-style font of line characters (`_`, `|`,
+`/`, `\`, `(`, `)`), one `m.block` per line, in `MochiTitle` or the accent:
+
+```text
+                         _      _
+ _ __ ___    ___    ___ | |__  (_)
+| '_ ` _ \  / _ \  / __|| '_ \ | |
+| | | | | || (_) || (__ | | | || |
+|_| |_| |_| \___/  \___||_| |_||_|
+```
+
+Do not build letters out of filled cells (`█`, `▀`, `▄`, or blocks with a
+background) on a grid of your own: they read as smudges at the sizes a
+terminal allows, break with the font, and cost a box per cell. Write the
+letters into the code: `figlet` is often not installed on the user's machine,
+so do not call it at runtime. Keep a big title to one word or a number, no
+wider than the narrowest window it must fit (80 columns), with a plain-text
+fallback below that width.
+
 ## 3. Layout: space, cards, alignment
 
 - **Center what is small, fill only what is big.** A screen of a few cards
