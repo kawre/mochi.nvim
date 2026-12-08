@@ -861,15 +861,19 @@ function M:help(opts)
 		)
 		longest = math.max(longest, vim.api.nvim_strwidth(lines[i]))
 	end
+	local title = opts.title or "Keys"
 	self.help_win = M({
 		text = lines,
-		width = math.max(longest, vim.api.nvim_strwidth(opts.title or "Keys") + 4, 18),
+		width = math.max(longest, vim.api.nvim_strwidth(title) + 14, 18),
 		height = math.max(#lines, 1),
 		border = "rounded",
-		title = " " .. (opts.title or "Keys") .. " ",
-		title_pos = "center",
-		footer = { { " q ", "MochiKey" }, { " close ", "MochiFaint" } },
-		footer_pos = "right",
+		-- Close is a bold chip at the top right, as on every window.
+		title = {
+			{ " " .. title .. "  ", "MochiTitle" },
+			{ " q ", "MochiKey" },
+			{ " close ", "MochiTitle" },
+		},
+		title_pos = "right",
 		backdrop = false,
 		zindex = (self.opts.zindex or 50) + 10,
 		enter = true,

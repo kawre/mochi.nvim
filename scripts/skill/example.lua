@@ -152,10 +152,14 @@ local function open_actions(i)
 		width = 30,
 		height = 4,
 		border = "rounded",
-		title = " " .. services[i].name .. " ",
-		title_pos = "center",
-		-- What closes shows how; `?` lists the keys, as in every window.
-		footer = " ? keys · q close ",
+		-- Close is bold, at the top right; `?`, a hint, is faint below.
+		title = {
+			{ " " .. services[i].name .. "  ", "MochiTitle" },
+			{ " q ", "MochiKey" },
+			{ " close ", "MochiTitle" },
+		},
+		title_pos = "right",
+		footer = { { " ? keys ", "MochiFaint" } },
 		footer_pos = "right",
 		enter = true,
 		dim = 0.5,
@@ -211,16 +215,19 @@ local App = m.component(function()
 
 	return m.block({
 		padding = { 1, 2 },
-		m.block("services", "Title"),
+		m.flex({
+			justify = "between",
+			m.inline("services", "Title"),
+			m.flex({ m.inline(" q ", "MochiKey"), m.inline(" close", "MochiTitle") }),
+		}),
 		m.flex({
 			gap = 2,
 			margin_top = 1,
 			m.block({ width = 24, rows }),
 			m.block({ grow = 1, min_width = 0, Details(), Logs() }),
 		}),
-		-- The keys this screen adds are on `?`, each with its `desc`; the
-		-- one line of keys says where they are and how to close.
-		m.block({ margin_top = 1, "↵ actions · ? keys · q close", style = "MochiFaint" }),
+		-- Hints to move around are faint; close is bold, at the top.
+		m.block({ margin_top = 1, "↵ actions · ? keys", style = "MochiFaint" }),
 		-- Laid out apart from the flow, shown while there is something to say.
 		m.show(
 			function()

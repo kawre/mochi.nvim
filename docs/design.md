@@ -125,9 +125,13 @@ larger text: a stat tile shows
 one color. Keep the unit and the number apart, and right-align columns of
 numbers so they line up.
 
-**Big text is ASCII art, never cells of color.** A title or a number larger
-than a cell is written in a figlet-style font of line characters (`_`, `|`,
-`/`, `\`, `(`, `)`), one `m.block` per line, in `MochiTitle` or the accent:
+**Big text reads best as ASCII art.** When a title or a number should be
+larger than a cell, a figlet-style font of line characters (`_`, `|`, `/`,
+`\`) tends to work better than letters built from filled cells (`█`, `▀`,
+`▄`, or boxes with a background): at the sizes a terminal allows, filled
+letters blur into smudges, depend on the font drawing block characters
+seamlessly, and cost a box per cell, while line letters stay legible in any
+font and theme. For example, one `m.block` per line:
 
 ```text
                          _      _
@@ -137,13 +141,11 @@ than a cell is written in a figlet-style font of line characters (`_`, `|`,
 |_| |_| |_| \___/  \___||_| |_||_|
 ```
 
-Do not build letters out of filled cells (`█`, `▀`, `▄`, or blocks with a
-background) on a grid of your own: they read as smudges at the sizes a
-terminal allows, break with the font, and cost a box per cell. Write the
-letters into the code: `figlet` is often not installed on the user's machine,
-so do not call it at runtime. Keep a big title to one word or a number, no
-wider than the narrowest window it must fit (80 columns), with a plain-text
-fallback below that width.
+`figlet` is often not installed, so writing the letters into the code is
+safer than calling it at runtime. A big word takes a lot of width; a plain
+fallback for narrow windows keeps it from breaking the layout. Other ways to
+make text big, or no big text at all, are fine where the design calls for
+them.
 
 ## 3. Layout: space, cards, alignment
 
@@ -209,79 +211,57 @@ space after it, and the same icon for the same thing everywhere.
 - **Errors** say what happened and what to do, with the state badge, inside
   the UI: a toast, not `vim.notify` alone.
 
-## 6. The user never guesses a key
+## 6. Keys the user does not have to guess
 
-Four rules, in every UI, whatever the style:
+Hints, each with why it helps. They are about what the user can find, not
+about how it looks: how each one shows is a design choice that fits the
+style of section 0 and the UI you are building. The examples are one way of
+many.
 
-1. **Nothing works that the screen does not show.** Every key that does
-   something is on the screen where it acts, or in the window's `?` list; a
-   key the user can only find by reading the code is a bug.
-2. **`h`/`j`/`k`/`l` only move.** They, and Neovim's other motions (`w`, `b`,
-   `e`, `0`, `$`, `gg`, `G`, `<C-d>`, `<C-u>`), keep the meaning they have in
-   every buffer: the cursor moves, or, in a view that hides it, the selection
-   moves the same way (`j` down, `l` right). Never bind them to anything else:
-   not to switch a page, a tab or a pane, not to open, toggle, scroll another
-   pane or delete. Pages and tabs go on `<Tab>`/`<S-Tab>`, `[`/`]` or numbers;
-   actions go on other letters. Leave `:` alone, and `/` unless the UI has a
-   search of its own.
-3. **Every window has `?`.** `Mochi.window` maps it, as it maps `q`, to a
-   popup of the window's keys, each with the `desc` of its mapping. So every
-   key gets a `desc`: `win:map("n", "r", refresh, { desc = "refresh" })`,
-   `m.use_key("x", stop, { desc = "stop the service" })`. A key mapped without
-   one is listed with nothing beside it, and a `q` you map yourself to destroy
-   the view needs `{ desc = "close" }` again. A box drawn over the content as
-   a window of its own (a dialog, a menu: `position = "absolute"` or
-   `"fixed"`) is a window too: its keys are `m.use_key` while it is mounted,
-   and its own `?` calls `win:help({ title = ..., keys = ... })` with its
-   keys, so it lists them and not the screen's (recipe *A dialog drawn over
-   the content*).
-4. **What closes shows how.** Every window that can be closed, the app and
-   each popup, shows its close key and `?` where the eye ends: in the
-   border's footer, `footer = { { " ? ", "MochiKey" }, { " keys  ", "MochiFaint" }, { " q ", "MochiKey" }, { " close ", "MochiFaint" } }`
-   with `footer_pos = "right"`, or, with no border, one line in `MochiFaint`
-   at the foot of the content. `q` always closes the window it is in, as in
-   every plugin; an action that quits Neovim itself gets another key, such as
-   `Q`, never `q`. A popup that also closes on `<Esc>` may say so.
+1. **The user knows what to press.** Every key that does something can
+   be found from the screen: on the thing it acts on, in a hint, or in the
+   `?` list. A key only the code knows about is a key nobody uses.
+2. **`h`/`j`/`k`/`l` keep their meaning.** They and Neovim's other motions
+   (`w`, `b`, `gg`, `G`, `<C-d>`, ...) move, as in every buffer: the cursor,
+   or, in a view that hides it, the selection, in the same direction. Their
+   meaning is in the user's fingers, so giving them another job (turning a
+   page, switching a tab, deleting) surprises them; other keys fit those
+   better.
+3. **`?` answers in every window.** `Mochi.window` maps `?`, as it maps `q`, to
+   a list of the window's keys built from the `desc` of each mapping, so give
+   every key a `desc` (`win:map(..., { desc = "refresh" })`,
+   `m.use_key(..., { desc = ... })`), including a `q` you map yourself. A box
+   drawn over the content that acts as a window of its own (a dialog, a menu
+   with `position = "absolute"` or `"fixed"`) is a window too. Its own `?`
+   can call `win:help({ title = ..., keys = ... })` to list its own keys
+   rather than the screen's (recipe *A dialog drawn over the content*).
+4. **What can close shows how.** A window or dialog that closes is easier to
+   leave when the way out is in sight, not only behind `?`. `q` closes what it is in, as in every
+   plugin, so users reach for it first; something that quits Neovim itself
+   is safer on another key.
+5. **What matters stands out from what helps.** Two kinds of keys are on a
+   screen. *Hints* help the user get around: moving, tabs, `?`. They are
+   quiet and can be left out where every Neovim user knows them. *Actions
+   that matter*, such as closing, confirming, cancelling, and above all
+   anything that destroys something, are part of the interface. They deserve
+   a clear place of their own, with their key on them: in a faint line of
+   hints the eye passes over them.
 
-Then place each key where it is used:
+Some ways to get there, to take or leave:
 
-- **Moving** (`j`/`k`, `<Tab>`) needs no hint: it is the one thing every
-  Neovim user knows, and it is on `?`. Keys that only this screen has (`1-5`
-  for recent files) show on the rows they act on.
-- **Actions** that start something (new file, find, refresh, sync) are part of
-  the screen: a row or a button inside the content, in a group of its own
-  with a muted heading, its key on the row (`+ New file` with `n` at the
-  right end, in `MochiTitle`, and in a `MochiKey` chip while the row is
-  selected). They are found where the user looks, and
-  they read as things to do, apart from the keys that move.
-- **What an item does** belongs on the item. A row that opens shows it: it can
-  be selected, the selection raises it, and the selected row carries the hint
-  (`› open`, `↵`) at its right end. A row that does nothing is not selectable,
-  and the cursor skips it, so it is never a question which rows open. Never
-  one `↵ open` for the whole screen that leaves the user to guess.
-- **Places you go to** (a tab, a pane, a section reached with a key) carry
-  that key on their own label: `<Tab>` beside the tab strip, `1 Containers
-  2 Images` on the top tabs, `l Logs  i Inspect` only where `l` and `i` do
-  not move (rule 2: in a list that moves with `h`/`l`, take other keys). Never
-  only in a row of actions elsewhere, where `L Logs` next to `x Remove` reads
-  as something done to the item. A key that works only while a pane is
-  focused shows in that pane, and the focus shows on its border.
-- **A key that toggles** says what it does now: `f fullscreen` while the
-  panels are side by side, `f back` while one fills the screen.
-- **A chip and its label have a space between them.** The chip is padded
-  (`" l "` in `MochiKey`) and one plain space follows it before the label:
-  `[ l ] Logs`, never `[ l ]Logs` with the label against the chip. Between
-  two chip-and-label pairs, leave two spaces or a `gap = 2`.
-- **Chips on rows one under another do not touch.** Two filled chips in the
-  same column on neighbouring rows run together into one bar of color, and
-  the keys stop reading as keys. In a list of actions, give the rows a
-  `gap = 1`, or show the key as text (`MochiTitle` or `MochiKeyLabel`, no
-  background) and keep the filled chip for the selected row.
-
-The footer of rule 4 is the only line of keys a screen needs. A longer bar of
-keys is only for a tool with many keys that are not obvious, such as an
-editor of its own, and even there in muted text with the key in `MochiKey`,
-not a row of bright chips.
+- Actions that start something (new file, find, refresh) can be rows or
+  buttons in the content, with their key on them, found where the user
+  looks.
+- What an item does can belong on the item: the selected row says it opens.
+  A row that does nothing is not selectable, so the user does not wonder
+  which rows open.
+- Places you go to (a tab, a pane) can carry their key on their own label,
+  and a key that works only in a focused pane can show in that pane.
+- A key that toggles can say what it does now (`f back` while a panel fills
+  the screen).
+- If keys show as chips, leave a space between a chip and its label, and
+  keep chips on neighbouring rows from touching, or they run into a bar of
+  color.
 
 ## 7. Motion that says what changed
 
@@ -308,9 +288,8 @@ Beauty is what makes a fast UI pleasant, not a replacement for one:
 
 - The first screen answers the question the UI exists for, without a key
   press: the failing check, the number that changed, the next meeting.
-- Every action has a single-letter key, shown where the action is, and a
-  `desc` for `?` (section 6); `j`/`k` move and nothing else, `<CR>` opens,
-  `q` closes and says so in the footer, `?` lists every key.
+- Every action has a key the user can find, and a `desc` for `?`
+  (section 6); `j`/`k` move and nothing else, `q` closes.
 - Feedback comes at once: a pressed key changes something in the same frame,
   or a spinner says it is on its way.
 - It works at 80 columns and 24 rows, and in a large window it stays a
@@ -376,13 +355,12 @@ highlights, then take a screenshot and look at it:
 - [ ] Something moves when the UI opens, and when the data changes.
 - [ ] Actions are rows or buttons in the content with their key on them; no
       bar of chips.
-- [ ] Every key the UI maps is on the screen or on `?`, and has a `desc`:
-      press `?` in each window (`keys = "?"` in the screenshot) and compare
-      the list with what the code maps.
-- [ ] `h`/`j`/`k`/`l` and the other motions move, and do nothing else.
-- [ ] Every window that closes, popups included, shows `q close` and
-      `? keys` in its footer or on its last line. `q` closes, and timers stop
-      on close.
+- [ ] Every key the UI maps can be found from the screen or `?`, and has a
+      `desc`: press `?` in each window and compare the list with the code.
+- [ ] `h`/`j`/`k`/`l` and the other motions only move.
+- [ ] Every window and dialog that closes shows how; `q` closes, and timers
+      stop on close.
+- [ ] Closing, confirming and destructive actions stand out from the hints.
 - [ ] A row that opens shows it when selected; a row that does not cannot be
       selected.
 - [ ] Every filled box has even padding, with no blank row on one side.

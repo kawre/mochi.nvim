@@ -261,7 +261,7 @@ T["help"]["a box with keys of its own lists only its keys, under its title"] = f
 		" q  cancel ",
 		" y  restart ",
 	})
-	eq(child.lua_get("vim.api.nvim_win_get_config(0).title[1][1]"), " Restart api? ")
+	eq(child.lua_get("vim.api.nvim_win_get_config(0).title[1][1]"), " Restart api?  ")
 end
 
 T["use_key"] = new_set()

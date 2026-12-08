@@ -199,12 +199,11 @@ The ones every UI meets. Those of one prop are in `api.md`, beside it.
   closes on `q` by default, and `:q` closes it too, so on every window that
   hosts a view, modals included, destroy the view on
   `win:on("WinClosed", cleanup, { win = true })`.
-- **The user never guesses a key.** Every key gets a `desc` (`win:map("n",
-  "r", refresh, { desc = "refresh" })`, `m.use_key(lhs, fn, { desc = ... })`):
-  `?` in every `Mochi.window` lists the keys with it. Every window that can
-  close, popups and dialogs drawn over the content included, shows
-  `? keys · q close` in its footer or on its last row. `h`/`j`/`k`/`l` only
-  move. The rules are `design.md` section 6.
+- **Keys the user does not have to guess.** Give every key a `desc`, so the
+  `?` that every `Mochi.window` has lists it. It helps when what closes shows
+  how, actions that matter stand out from hints, and `h`/`j`/`k`/`l` keep
+  moving. How to show each is a design choice; the hints and their reasons
+  are in `design.md` section 6.
 - **A long line widens its column.** Text that must stay on one line gets
   `white_space = "nowrap"`, `overflow_x = "hidden"` and `text_overflow = "…"`,
   and the card or column around it `overflow_x = "hidden"`: `api.md`,
