@@ -472,10 +472,12 @@ local HAND_WRITTEN = {
 	"scripts/skill.md",
 	"scripts/skill/api.md",
 	"scripts/skill/setup.md",
-	"docs/recipes.md",
 	"docs/design.md",
 	"scripts/skill/example.lua",
 }
+for name in vim.fs.dir("docs/recipes") do
+	HAND_WRITTEN[#HAND_WRITTEN + 1] = "docs/recipes/" .. name
+end
 
 T["every name the skill's own text uses exists"] = function()
 	local m = require("mochi")

@@ -1144,14 +1144,19 @@ local function skills(api)
 	local template = read(root .. "/scripts/skill.md")
 	write(dir .. "/SKILL.md", (template:gsub("{{version}}", version())))
 	-- The example app, written by hand, as it is, and the recipes and the
-	-- design guide, which are docs/recipes.md and docs/design.md: one source,
-	-- for people in docs/ and for agents here.
+	-- design guide, which are docs/recipes/ and docs/design.md: one source,
+	-- for people in docs/ and for agents here. A recipe per file, so an agent
+	-- reads only the one it needs.
 	for name, kind in vim.fs.dir(root .. "/scripts/skill") do
 		if kind == "file" then
 			write(dir .. "/" .. name, read(root .. "/scripts/skill/" .. name))
 		end
 	end
-	write(dir .. "/recipes.md", read(root .. "/docs/recipes.md"))
+	for name, kind in vim.fs.dir(root .. "/docs/recipes") do
+		if kind == "file" then
+			write(dir .. "/recipes/" .. name, read(root .. "/docs/recipes/" .. name))
+		end
+	end
 	write(dir .. "/design.md", read(root .. "/docs/design.md"))
 	-- An agent building on mochi.nvim has no use for its insides, which are
 	-- in docs/api for those working on it.
@@ -1180,8 +1185,8 @@ Start with the skill, then the topic of the API you need.
 ## Guide
 
 - [skills/mochi/SKILL.md](skills/mochi/SKILL.md): how to build UIs with mochi.nvim, with examples and pitfalls
-- [docs/recipes.md](docs/recipes.md): complete, tested patterns, from the common ones to the ones with a trap
-- [docs/design.md](docs/design.md): how a UI should look and feel: palette, hierarchy, layout, symbols, state and motion
+- [docs/recipes/README.md](docs/recipes/README.md): complete, tested patterns, one per file
+- [docs/design.md](docs/design.md): how a UI should look and feel: styles, colors, hints and screenshots
 - [skills/mochi/example.lua](skills/mochi/example.lua): a whole app in one file
 
 ## API

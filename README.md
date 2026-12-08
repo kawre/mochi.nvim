@@ -261,7 +261,7 @@ can see why something is laid out the way it is.
 - [docs/api](docs/api) has the Lua API by topic, generated from the comments in
   the code.
 - [llms.txt](llms.txt) points agents to everything, and
-  [docs/recipes.md](docs/recipes.md) has tested patterns for
+  [docs/recipes](docs/recipes/README.md) has tested patterns for
   the interfaces people ask for most.
 
 ## Development

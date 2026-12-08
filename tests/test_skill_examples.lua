@@ -1,6 +1,6 @@
 ---@module 'mini.test'
 
--- The code the skill gives to agents, run: every block of docs/recipes.md
+-- The code the skill gives to agents, run: every block of docs/recipes/
 -- and the whole of scripts/skill/example.lua, so the examples keep working as
 -- the API changes, and what the text says about them stays true.
 
@@ -26,10 +26,32 @@ local function blocks(path)
 			else
 				code[#code + 1] = line
 			end
-		elseif line:match("^## ") then
-			heading = line:sub(4)
+		elseif line:match("^##? ") then
+			heading = line:match("^##? (.*)")
 		elseif line == "```lua" then
 			code = {}
+		end
+	end
+	return out
+end
+
+-- The recipes, a file each, and the index that lists them.
+local RECIPE_DIR = "docs/recipes"
+local RECIPE_FILES = {}
+for name in vim.fs.dir(RECIPE_DIR) do
+	if name:match("%.md$") and name ~= "README.md" then
+		RECIPE_FILES[#RECIPE_FILES + 1] = RECIPE_DIR .. "/" .. name
+	end
+end
+table.sort(RECIPE_FILES)
+
+--- The `lua` blocks of every recipe, each with its file.
+local function recipe_blocks()
+	local out = {}
+	for _, path in ipairs(RECIPE_FILES) do
+		for _, block in ipairs(blocks(path)) do
+			block.path = path
+			out[#out + 1] = block
 		end
 	end
 	return out
@@ -156,7 +178,12 @@ end
 
 --- The code of the recipe with this heading.
 local function recipe(heading)
-	return recipe_in("docs/recipes.md", heading)
+	for _, block in ipairs(recipe_blocks()) do
+		if block.heading == heading then
+			return block.code
+		end
+	end
+	error("no recipe '" .. heading .. "'")
 end
 
 local function wait(ms)
@@ -169,7 +196,7 @@ local function run(code)
 end
 
 -- Every recipe runs as it is, and shows what it is for.
-for _, block in ipairs(blocks("docs/recipes.md")) do
+for _, block in ipairs(recipe_blocks()) do
 	T["recipe: " .. block.heading] = function()
 		local shows = SHOWS[block.heading]
 		assert(shows, "recipe '" .. block.heading .. "' has no line in SHOWS")
@@ -201,12 +228,12 @@ T["the design guide has no Lua code to copy"] = function()
 	)
 end
 
-T["every recipe is in the contents"] = function()
-	local text = read("docs/recipes.md")
-	local contents = text:match("Contents:(.-)\n\n")
-	for _, block in ipairs(blocks("docs/recipes.md")) do
-		local first = block.heading:sub(1, 1):lower() .. block.heading:sub(2)
-		eq(contents:lower():find(first:lower():sub(1, 12), 1, true) ~= nil, true)
+-- An agent opens one recipe from the index, by what it is building.
+T["every recipe is in the index, with its heading and file"] = function()
+	local index = read(RECIPE_DIR .. "/README.md")
+	for _, block in ipairs(recipe_blocks()) do
+		local link = ("[%s](%s)"):format(block.heading, vim.fs.basename(block.path))
+		eq({ link, index:find(link, 1, true) ~= nil }, { link, true })
 	end
 end
 
@@ -221,19 +248,6 @@ T["the details panel follows the selected row"] = function()
 	-- Nothing it draws is wider than its window.
 	for _, line in ipairs(child.lua_get([[check.dump({ print = false })]])) do
 		eq(line:find("OVERFLOW", 1, true), nil)
-	end
-end
-
--- An agent finds a recipe through the table in SKILL.md, by its heading.
-T["every recipe is in the skill's table, by its heading"] = function()
-	local skill = read("scripts/skill.md")
-	local table_text = skill:match("| You are building |.-\n\n")
-	for _, block in ipairs(blocks("docs/recipes.md")) do
-		local cell = "| " .. block.heading .. " |"
-		local listed = table_text:find(cell, 1, true)
-			or table_text:find("| " .. block.heading .. ";", 1, true)
-			or table_text:find("; " .. block.heading .. " |", 1, true)
-		eq({ block.heading, listed ~= nil }, { block.heading, true })
 	end
 end
 
@@ -601,7 +615,7 @@ end
 
 -- What the skill names must exist and be public, or an agent calls what is
 -- not there, or what the next release takes away.
-local SKILL_TEXT = { "scripts/skill.md", "scripts/skill/api.md", "docs/recipes.md" }
+local SKILL_TEXT = { "scripts/skill.md", "scripts/skill/api.md", unpack(RECIPE_FILES) }
 
 T["every view method the skill names is public"] = function()
 	local source = read("lua/mochi/view/init.lua")

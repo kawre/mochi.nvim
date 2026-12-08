@@ -4,7 +4,7 @@
 --
 --   :luafile skills/mochi/example.lua
 --
--- The patterns are in recipes.md, one at a time.
+-- The patterns are in recipes/, one at a time.
 local m = require("mochi")
 
 ---------------------------------------------------------------------------
