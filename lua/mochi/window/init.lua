@@ -16,8 +16,6 @@ local styles = require("mochi.window.styles")
 ---@field package events { event: string|string[], opts: mochi.window.Event, id?: integer }[]
 ---@field package meta table<string, any>
 ---@field package closed? boolean
----@field package opener? integer the window that was current when it opened
----@field package layout? { tab: integer, wins: integer[], size: table<integer, integer[]> } sizes of the windows before a split opened
 ---@overload fun(opts?: mochi.window.config|{}): mochi.window
 local M = Mochi.object()
 
@@ -545,11 +543,6 @@ function M:open_win()
 		enter = false
 	end
 	local opts = self:win_opts()
-	-- Where the cursor was, to go back to on close.
-	self.opener = enter and vim.api.nvim_get_current_win() or nil
-	if position ~= "float" and position ~= "current" then
-		self.layout = M.sizes()
-	end
 	if position == "float" then
 		self.win = vim.api.nvim_open_win(self.buf, enter, opts)
 	elseif position == "current" then
@@ -876,68 +869,10 @@ function M:on_close()
 	if self.opts.on_close then
 		self.opts.on_close(self)
 	end
-	-- Go back to the window it was opened from, when it is the current one:
-	-- a popup over a popup gives the cursor back to the one under it, not to
-	-- whichever window Neovim picks.
+	-- Go back to the previous window when closing,
+	-- and it's the current window
 	if vim.api.nvim_get_current_win() == self.win then
-		local opener = self.opener
-		if
-			not (
-				opener
-				and opener ~= self.win
-				and vim.api.nvim_win_is_valid(opener)
-				and vim.api.nvim_win_get_tabpage(opener) == vim.api.nvim_get_current_tabpage()
-				and pcall(vim.api.nvim_set_current_win, opener)
-			)
-		then
-			pcall(vim.cmd.wincmd, "p")
-		end
-	end
-	-- A split took room from the windows beside it: give them their sizes back
-	-- once it has gone, if the layout is still the one it opened in.
-	local layout = self.layout
-	self.layout = nil
-	if layout then
-		vim.schedule(function()
-			M.restore_sizes(layout)
-		end)
-	end
-end
-
---- The sizes of the windows of a tab, the current one by default, that are
---- not floats.
----@param tab? integer
----@return { tab: integer, wins: integer[], size: table<integer, integer[]> }
----@package
-function M.sizes(tab)
-	local layout = { tab = tab or vim.api.nvim_get_current_tabpage(), wins = {}, size = {} }
-	for _, win in ipairs(vim.api.nvim_tabpage_list_wins(layout.tab)) do
-		if vim.api.nvim_win_get_config(win).relative == "" then
-			layout.wins[#layout.wins + 1] = win
-			layout.size[win] = { vim.api.nvim_win_get_width(win), vim.api.nvim_win_get_height(win) }
-		end
-	end
-	return layout
-end
-
---- Sizes the windows as `M.sizes` found them, when the same windows are open.
----@param layout { tab: integer, wins: integer[], size: table<integer, integer[]> }
----@package
-function M.restore_sizes(layout)
-	if not vim.api.nvim_tabpage_is_valid(layout.tab) then
-		return
-	end
-	local now = M.sizes(layout.tab)
-	if not vim.deep_equal(now.wins, layout.wins) or vim.deep_equal(now.size, layout.size) then
-		return
-	end
-	-- Twice: a window that grows can be held back by one not yet shrunk.
-	for _ = 1, 2 do
-		for _, win in ipairs(layout.wins) do
-			local size = layout.size[win]
-			pcall(vim.api.nvim_win_set_width, win, size[1])
-			pcall(vim.api.nvim_win_set_height, win, size[2])
-		end
+		pcall(vim.cmd.wincmd, "p")
 	end
 end
 

@@ -174,7 +174,7 @@ Neovim does differently.
    alignment, spacing, truncation and warnings.
 2. Drive it: every key it binds, then dump again.
 3. Close it: `leaks()` is all zero.
-4. Look at it once it works: a screenshot, as `design.md` section 10 says.
+4. Look at it once it works: a screenshot, as `design.md` section 9 says.
 
 In a live Neovim, `:Mochi inspect` shows the element tree and box model.
 

@@ -169,11 +169,11 @@ Text is the slowest way to say a state. Use a symbol, and color it:
 | busy | `m.loader({ name = "dots" })`, never a static "Loading..." |
 | separator | `·` between items, `│` between columns, `─` under a header |
 
-Nerd Font icons give each card and each kind of item its own face. Write them
-with `Mochi.util.icon(0xf126, "*")`, which survives being copied and falls
-back for users without a Nerd Font; a fallback of the same width keeps the
-layout. Keep an icon to one cell, a space after it, and the same icon for the
-same thing everywhere.
+Nerd Font icons give each card and each kind of item its own face, and most
+users of Neovim UIs have them. Write them by code point, which survives being
+copied: `vim.fn.nr2char(0xf233)` is a server, `0xf071` a warning, `0xf0e7` a
+bolt, `0xf126` a branch. Keep an icon to one cell, a
+space after it, and the same icon for the same thing everywhere.
 
 ## 5. State you can see
 
@@ -267,26 +267,7 @@ Beauty is what makes a fast UI pleasant, not a replacement for one:
   centered column of readable width, unless its content needs the room. Check both with the script in *Check a UI
   without looking at it* (`vim.o.columns, vim.o.lines = 80, 24`, then 160, 45).
 
-## 9. Friendly in every moment
-
-Hints for the moments around the main screen; how each looks is up to you.
-
-- **Focus is plain.** Users find their place faster when one thing visibly
-  has focus; a cursor pointing at nothing useful can be hidden (`hide_cursor`).
-- **No blank windows.** A blank window reads as broken, so data that loads
-  tends to need a state for on its way, empty, and failed (with what to do next).
-- **Any size.** Windows get resized; laying out again, truncating with `…`,
-  and a short note when too small hold up better than one fixed size.
-- **The user's setup.** Colors from the `Mochi` groups follow any colorscheme,
-  light ones too, and `Mochi.util.icon` gives users without a Nerd Font a fallback.
-- **Back out one step.** Closing a popup returns to where the user was, which
-  `Mochi.window` does for focus.
-- **Actions answer.** A visible sign that something happened removes doubt; a
-  question first is worth it for what cannot be undone.
-- **No trace.** Stop timers and jobs on close; `Mochi.window` already keeps its
-  buffers unlisted and restores the sizes of the windows around a split.
-
-## 10. Look at it, and ask
+## 9. Look at it, and ask
 
 A frame of text tells you what is on the screen, not how it looks: whether the
 shades are far enough apart, whether the accent is the only thing that
@@ -354,5 +335,3 @@ highlights, then take a screenshot and look at it:
       one `m.grid` with shared columns, not flex rows sized by counting.
 - [ ] Nothing overflows or wraps at 80×24; a screen of a few cards is centered
       in a large window, not stretched.
-- [ ] Loading, empty and failed states render, and it holds up resized and
-      under a light colorscheme.
