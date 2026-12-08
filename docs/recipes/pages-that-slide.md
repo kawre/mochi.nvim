@@ -21,10 +21,11 @@ Mochi.view(win, { hide_cursor = true }):render(m.block({
   end, { duration = 250 }),
 }))
 
-win:map("n", "l", function()
-  page(math.min(#pages, page() + 1))
-end)
-win:map("n", "h", function()
-  page(math.max(1, page() - 1))
-end)
+-- `h` and `l` stay movement, so pages go on other keys.
+win:map("n", "<Tab>", function()
+  page(page() % #pages + 1)
+end, { desc = "next page" })
+win:map("n", "<S-Tab>", function()
+  page((page() - 2) % #pages + 1)
+end, { desc = "previous page" })
 ```

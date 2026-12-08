@@ -237,6 +237,16 @@ T["every recipe is in the index, with its heading and file"] = function()
 	end
 end
 
+T["pages slide with <Tab> and <S-Tab>"] = function()
+	run(recipe("Pages that slide"))
+	child.type_keys("<Tab>")
+	child.lua("vim.wait(600, function() return false end)")
+	eq(child.lua_get("screen_text()"):find("Details", 1, true) ~= nil, true)
+	child.type_keys("<S-Tab>")
+	child.lua("vim.wait(600, function() return false end)")
+	eq(child.lua_get("screen_text()"):find("Overview", 1, true) ~= nil, true)
+end
+
 T["the details panel follows the selected row"] = function()
 	run(recipe("A list with a details panel"))
 	child.lua([[check = Mochi.devkit.check(); check.feed("")]])
@@ -351,16 +361,6 @@ T["the timer stops and the view unregisters on destroy, and does not when only t
 	eq(child.lua_get("timers()"), 2)
 	child.type_keys("q")
 	eq(child.lua_get("timers()"), 1)
-end
-
-T["pages slide with l and h"] = function()
-	run(recipe("Pages that slide"))
-	child.type_keys("l")
-	child.lua("vim.wait(600, function() return false end)")
-	eq(child.lua_get("screen_text()"):find("Details", 1, true) ~= nil, true)
-	child.type_keys("h")
-	child.lua("vim.wait(600, function() return false end)")
-	eq(child.lua_get("screen_text()"):find("Overview", 1, true) ~= nil, true)
 end
 
 T["a reactive border_style switches its border highlight in place"] = function()
