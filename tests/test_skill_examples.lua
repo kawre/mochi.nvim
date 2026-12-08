@@ -511,7 +511,10 @@ T["a dialog over the content has its own keys and ?, and gives them back when it
 	eq(text:find("drops the open", 1, true), nil)
 	-- the window's own keys are back: ? lists them, q closes the window
 	child.type_keys("?")
-	eq(child.lua_get("vim.api.nvim_buf_get_lines(0, 0, -1, false)")[1]:find("<CR>", 1, true) ~= nil, true)
+	eq(
+		child.lua_get("vim.api.nvim_buf_get_lines(0, 0, -1, false)")[1]:find("<CR>", 1, true) ~= nil,
+		true
+	)
 	child.type_keys("q", "q")
 	eq(child.lua_get("next(Mochi.views) == nil"), true)
 end

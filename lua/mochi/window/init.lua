@@ -854,7 +854,11 @@ function M:help(opts)
 	end)
 	local lines, longest = {}, 0
 	for i, row in ipairs(rows) do
-		lines[i] = (" %s%s  %s "):format(row.key, (" "):rep(width - vim.api.nvim_strwidth(row.key)), row.desc)
+		lines[i] = (" %s%s  %s "):format(
+			row.key,
+			(" "):rep(width - vim.api.nvim_strwidth(row.key)),
+			row.desc
+		)
 		longest = math.max(longest, vim.api.nvim_strwidth(lines[i]))
 	end
 	self.help_win = M({
@@ -871,7 +875,10 @@ function M:help(opts)
 		enter = true,
 		bo = { modifiable = false },
 		keys = { ["?"] = "close", ["<Esc>"] = "close" },
-		wo = { cursorline = true, winhighlight = "Normal:MochiNormal,FloatBorder:MochiBorder,FloatTitle:MochiTitle" },
+		wo = {
+			cursorline = true,
+			winhighlight = "Normal:MochiNormal,FloatBorder:MochiBorder,FloatTitle:MochiTitle",
+		},
 	})
 	local ns = vim.api.nvim_create_namespace("mochi.window.help")
 	for i, row in ipairs(rows) do

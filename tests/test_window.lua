@@ -233,7 +233,9 @@ T["help"]["? lists every key of the window with its desc, and ? closes the list"
 end
 
 T["help"]["can be turned off"] = function()
-	child.lua([[win = Mochi.window({ width = 20, height = 3, enter = true, keys = { ["?"] = false } })]])
+	child.lua(
+		[[win = Mochi.window({ width = 20, height = 3, enter = true, keys = { ["?"] = false } })]]
+	)
 	eq(child.lua_get([[vim.fn.maparg("?", "n", false, true).buffer]]), vim.NIL)
 end
 
@@ -284,7 +286,8 @@ T["use_key"]["a key says what it does now, and the window's own key comes back"]
 			return out
 		end
 	]])
-	local before = { ["<CR>"] = "press what is under the cursor", ["?"] = "show the keys", q = "close" }
+	local before =
+		{ ["<CR>"] = "press what is under the cursor", ["?"] = "show the keys", q = "close" }
 	eq(child.lua_get("keys()"), before)
 	child.lua("open(true)")
 	eq(child.lua_get("keys()"), { ["<CR>"] = "restart", ["?"] = "show the keys", q = "cancel" })
