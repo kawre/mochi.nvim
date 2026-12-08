@@ -206,4 +206,111 @@ T["dim"]["closing the outer popup first leaves the inner one dimming"] = functio
 	eq(child.lua_get("after_inner"), 0)
 end
 
+T["focus"] = new_set()
+
+T["focus"]["closing a popup over a popup gives the cursor back to the one under it"] = function()
+	child.lua([[
+		main = vim.api.nvim_get_current_win()
+		outer = Mochi.window({ width = 0.6, height = 0.6, enter = true })
+		inner = Mochi.window({ width = 0.3, height = 0.3, enter = true })
+		-- Some other window was visited in between, so the previous one is not the opener.
+		vim.api.nvim_set_current_win(main)
+		vim.api.nvim_set_current_win(inner.win)
+		inner:close()
+		after_inner = vim.api.nvim_get_current_win() == outer.win
+		outer:close()
+		after_outer = vim.api.nvim_get_current_win() == main
+	]])
+	eq(child.lua_get("after_inner"), true)
+	eq(child.lua_get("after_outer"), true)
+end
+
+T["focus"]["closing with :q goes back to the window it was opened from"] = function()
+	child.lua([[
+		vim.cmd("vsplit")
+		left = vim.api.nvim_get_current_win()
+		vim.cmd("wincmd l")
+		right = vim.api.nvim_get_current_win()
+		vim.api.nvim_set_current_win(left)
+		popup = Mochi.window({ width = 0.5, height = 0.5, enter = true })
+	]])
+	child.cmd("quit")
+	eq(child.lua_get("vim.api.nvim_get_current_win() == left"), true)
+end
+
+T["layout"] = new_set()
+
+T["layout"]["a split gives the windows beside it their sizes back when it closes"] = function()
+	child.lua([[
+		vim.o.equalalways = true
+		vim.cmd("vsplit")
+		left = vim.api.nvim_get_current_win()
+		vim.api.nvim_win_set_width(left, 30)
+		before = { vim.api.nvim_win_get_width(left), vim.api.nvim_win_get_height(left) }
+		panel = Mochi.window({ position = "right", width = 20 })
+	]])
+	child.lua("panel:close()")
+	child.lua("vim.wait(50, function() return false end)")
+	eq(
+		child.lua_get("{ vim.api.nvim_win_get_width(left), vim.api.nvim_win_get_height(left) }"),
+		child.lua_get("before")
+	)
+end
+
+T["layout"]["leaves the sizes alone when the windows changed meanwhile"] = function()
+	child.lua([[
+		panel = Mochi.window({ position = "right", width = 20, enter = false })
+		vim.cmd("split")
+		new = vim.api.nvim_get_current_win()
+		vim.api.nvim_win_set_height(new, 5)
+		panel:close()
+		vim.wait(50, function() return false end)
+	]])
+	eq(child.lua_get("vim.api.nvim_win_get_height(new)"), 5)
+end
+
+T["layout"]["leaves no buffer in the buffer list"] = function()
+	child.lua([[
+		listed = #vim.fn.getbufinfo({ buflisted = 1 })
+		win = Mochi.window({ width = 0.5, height = 0.5 })
+		while_open = #vim.fn.getbufinfo({ buflisted = 1 })
+		buf = win.buf
+		win:close()
+		wiped = not vim.api.nvim_buf_is_valid(buf)
+	]])
+	eq(child.lua_get("while_open == listed"), true)
+	eq(child.lua_get("wiped"), true)
+end
+
+T["icons"] = new_set()
+
+T["icons"]["follow the nerd_font option, then vim.g.have_nerd_font"] = function()
+	child.lua([[
+		got = {}
+		got[1] = Mochi.util.icon(0xf126, "*")
+		vim.g.have_nerd_font = false
+		got[2] = Mochi.util.icon(0xf126, "*")
+		require("mochi").setup({ nerd_font = true })
+		got[3] = Mochi.util.icon(0xf126, "*")
+		require("mochi").setup({ nerd_font = false })
+		got[4] = Mochi.util.icon("x")
+	]])
+	eq(child.lua_get("got"), { vim.fn.nr2char(0xf126), "*", vim.fn.nr2char(0xf126), "*" })
+end
+
+T["icons"]["a loader that needs a Nerd Font turns into dots without one"] = function()
+	child.lua([[
+		m = require("mochi")
+		vim.g.have_nerd_font = false
+		win = Mochi.window({ width = 10, height = 2 })
+		view = Mochi.view(win)
+		view:render(m.block({ m.loader({ name = "moon" }) }))
+		require("mochi.reactive").flush()
+		line = vim.api.nvim_buf_get_lines(win.buf, 0, 1, false)[1]
+		dots = require("mochi.view.components").loaders.dots.frames
+		is_dot = vim.tbl_contains(dots, vim.trim(line))
+	]])
+	eq(child.lua_get("is_dot"), true)
+end
+
 return T

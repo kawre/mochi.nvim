@@ -121,6 +121,10 @@ local Logs = m.component(function()
 
 	return m.block({
 		m.block("logs", "Comment"),
+		-- Until the first line comes, say that it is on its way.
+		m.show(function()
+			return #lines() == 0
+		end, m.block({ m.loader({ name = "dots" }), m.inline(" waiting for logs", "Comment") })),
 		-- The key keeps a row's UI when the list changes. Read `line()` inside a
 		-- function, or the row shows what it was first made with.
 		m.each(lines, function(line)
@@ -247,6 +251,10 @@ local win = Mochi.window({
 })
 local view = Mochi.view(win, { hide_cursor = true })
 view:render(App())
+-- `:q` closes it too: the view goes with the window however it closes.
+win:on("WinClosed", function()
+	view:destroy()
+end, { win = true })
 
 win:map("n", "q", function()
 	close(view, win)

@@ -15,7 +15,8 @@ a start screen centered in the window · a picker to find a file ·
 open on startup without a file ·
 fullscreen for one panel · a popup that changes its parent ·
 a line cursor and a range of lines · a canvas animation inside a layout ·
-live data from a command · entrances one after another ·
+live data from a command · loading, empty and failed ·
+entrances one after another ·
 a panel that opens and closes · rows that come and go ·
 a toast that slides in · colors from the colorscheme · check a UI without looking at it
 
@@ -1137,6 +1138,83 @@ win:map("n", "q", function()
   view:destroy()
   win:close()
 end)
+```
+
+## Loading, empty and failed
+
+Data that arrives later passes through states the main screen does not
+show: on its way, nothing there, and failed. One way to handle them is a
+single signal for the state and content of its own for each. The wording and
+look here are placeholders, only there to show the mechanism: design each
+state for the UI it is in (`design.md` section 9).
+
+```lua
+local m = require("mochi")
+
+-- Prints nothing, so it ends empty. Try { "sh", "-c", "echo oops >&2; exit 1" }
+-- for the error, or { "ls" } for rows.
+local CMD = { "true" }
+
+local status = m.signal("loading") -- "loading" | "empty" | "error" | "ready"
+local rows = m.signal({})
+local err = m.signal("")
+local job
+
+local function load()
+  if job then
+    job:kill(15)
+  end
+  status("loading")
+  job = vim.system(CMD, { text = true }, function(result)
+    vim.schedule(function()
+      if result.code ~= 0 then
+        err(vim.trim(result.stderr or "") ~= "" and vim.trim(result.stderr) or ("exit " .. result.code))
+        status("error")
+        return
+      end
+      local out = vim.trim(result.stdout or "")
+      rows(out == "" and {} or vim.split(out, "\n", { plain = true }))
+      status(#rows() == 0 and "empty" or "ready")
+    end)
+  end)
+end
+
+local Data = m.component(function()
+  load()
+  m.on_cleanup(function()
+    if job then
+      job:kill(15)
+    end
+  end)
+  -- A function child is built again when `status` changes: one branch per state.
+  return m.block(function()
+    local s = status()
+    if s == "loading" then
+      return m.block({ m.loader({ name = "dots", style = "MochiAccent" }), m.inline(" loading", "MochiMuted") })
+    elseif s == "empty" then
+      return m.block({ m.block("Nothing here yet", "MochiText"), m.block("r loads again", "MochiMuted") })
+    elseif s == "error" then
+      return m.block({
+        m.block({ m.inline(" failed ", "MochiErrBadge"), m.inline(" " .. err(), "MochiErr") }),
+        m.block("r tries again", "MochiMuted"),
+      })
+    end
+    local list = {}
+    for i, line in ipairs(rows()) do
+      list[i] = m.block({ white_space = "nowrap", overflow_x = "hidden", text_overflow = "…", line })
+    end
+    return list
+  end)
+end)
+
+local win = Mochi.window({ width = 40, height = 8, border = "rounded", enter = true })
+local view = Mochi.view(win)
+view:render(m.block({ padding = { 0, 1 }, m.block("Data", "MochiTitle"), Data() }))
+
+win:map("n", "r", load, { desc = "load again" })
+win:on("WinClosed", function()
+  view:destroy()
+end, { win = true })
 ```
 
 ## Entrances one after another, and a number that counts up

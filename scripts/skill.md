@@ -87,7 +87,8 @@ view:render(m.block({
 ## Design it
 
 Read `design.md` before the first screen; its section 0 is the style
-question above.
+question above, and section 9 the moments every UI meets: loading, empty,
+failed, too small, closing.
 
 ## Start from a recipe
 
@@ -108,6 +109,7 @@ building one.
 | A message that comes and goes | Toast; A toast that slides in |
 | A clock, stats, anything on a timer | Live data from a timer |
 | Output of a shell command | Live data from a command |
+| Data that loads, can be empty or can fail | Loading, empty and failed |
 | Tabs or steps | Pages that slide |
 | A name or path cut to fit | One line that ends in an ellipsis |
 | The focused card stands out | Border that lights up |
@@ -174,7 +176,7 @@ Neovim does differently.
    alignment, spacing, truncation and warnings.
 2. Drive it: every key it binds, then dump again.
 3. Close it: `leaks()` is all zero.
-4. Look at it once it works: a screenshot, as `design.md` section 9 says.
+4. Look at it once it works: a screenshot, as `design.md` section 10 says.
 
 In a live Neovim, `:Mochi inspect` shows the element tree and box model.
 

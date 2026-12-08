@@ -2,6 +2,9 @@
 local M = {
 	user = {
 		logging = true,
+		--- Whether icons from a Nerd Font are drawn (`Mochi.util.icon`, loaders).
+		--- Unset, it follows `vim.g.have_nerd_font`, and is true without that.
+		-- nerd_font = true,
 		animate = {
 			--- The most frames a second animations move at, `math.huge` for no cap.
 			--- Match it to the display, such as 60, 120 or 180.

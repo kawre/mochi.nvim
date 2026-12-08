@@ -170,10 +170,13 @@ Text is the slowest way to say a state. Use a symbol, and color it:
 | separator | `·` between items, `│` between columns, `─` under a header |
 
 Nerd Font icons give each card and each kind of item its own face, and most
-users of Neovim UIs have them. Write them by code point, which survives being
-copied: `vim.fn.nr2char(0xf233)` is a server, `0xf071` a warning, `0xf0e7` a
-bolt, `0xf126` a branch. Keep an icon to one cell, a
-space after it, and the same icon for the same thing everywhere.
+users of Neovim UIs have them, but not all. Write them with
+`Mochi.util.icon(code_point, fallback)`, which survives being copied and gives
+the fallback to users without a Nerd Font (`nerd_font` in `setup`, or
+`vim.g.have_nerd_font`): `Mochi.util.icon(0xf126, "*")` is a branch, or `*`.
+Pick a fallback of the same width, so the layout holds either way. Keep an
+icon to one cell, a space after it, and the same icon for the same thing
+everywhere.
 
 ## 5. State you can see
 
@@ -267,7 +270,48 @@ Beauty is what makes a fast UI pleasant, not a replacement for one:
   centered column of readable width, unless its content needs the room. Check both with the script in *Check a UI
   without looking at it* (`vim.o.columns, vim.o.lines = 80, 24`, then 160, 45).
 
-## 9. Look at it, and ask
+## 9. Friendly in every moment
+
+A UI is judged as much by its awkward moments as by its main screen: while it
+waits, when there is nothing to show, when something fails, when the window
+is small, and when it closes. These are hints to weigh, not rules: how each
+moment looks, and whether it matters for this UI, is yours to decide in the
+style chosen in section 0.
+
+- **Knowing where you are.** People find their place faster when it is plain
+  what has focus: the window, the row, the control. With several panes, it
+  helps when only one reads as active. A cursor that points at nothing
+  useful tends to distract; `hide_cursor` on the view, or keeping it on the
+  selection, are two ways out.
+- **Something to see in every state.** A blank window reads as broken. Data
+  that arrives later usually has three moments besides the main one: on its
+  way, nothing there, and failed. They feel best when designed together with
+  the main state, and a failure is kinder when it says what to do next.
+- **Any size.** Editors get resized and split. A UI that lays itself out
+  again, cuts long text with an ellipsis rather than wrapping or clipping it,
+  and says so in a line when the window is too small to work in (`m.show`
+  with a fallback, on `view:columns()` and `view:rows()`) holds up better
+  than one drawn for a single size.
+- **The user's editor, not yours.** Colors taken from the colorscheme, through
+  the `Mochi` groups or `Mochi.util.theme`, keep working on light, dark and
+  transparent themes, where a fixed hex color often does not. Icons with a
+  fallback (section 4) reach users without a Nerd Font.
+- **Getting around without thinking.** Moves feel natural when the same kind
+  of move works the same way in every screen, and when backing out goes
+  back one step rather than out of everything. `Mochi.window` gives the
+  cursor back to the window a popup was opened from, so focus lands where it
+  was.
+- **Actions that answer.** A change that shows it happened, where the user is
+  looking, removes the doubt of whether a key worked. For something that
+  cannot be undone, a question first, saying what will happen, is usually
+  worth the extra key press.
+- **Leaving no trace.** People notice when a plugin leaves things behind.
+  `Mochi.window` keeps its buffers out of the buffer list, sets its options
+  for its own windows only, and gives the windows around a split their sizes
+  back when it closes; timers, jobs and autocommands the UI starts are worth
+  stopping with it.
+
+## 10. Look at it, and ask
 
 A frame of text tells you what is on the screen, not how it looks: whether the
 shades are far enough apart, whether the accent is the only thing that
@@ -335,3 +379,12 @@ highlights, then take a screenshot and look at it:
       one `m.grid` with shared columns, not flex rows sized by counting.
 - [ ] Nothing overflows or wraps at 80×24; a screen of a few cards is centered
       in a large window, not stretched.
+- [ ] Data that loads has something to show while it loads, when it is
+      empty and when it fails, and you have seen each rendered.
+- [ ] It holds up when resized, and when the window is smaller than it
+      needs.
+- [ ] It reads well under a light colorscheme and without a Nerd Font
+      (`vim.g.have_nerd_font = false`).
+- [ ] Closing a popup puts focus back where it was; closing the UI leaves no
+      buffer in `:ls`, the windows as they were, and nothing running.
+- [ ] Changes show that they happened, and what cannot be undone asks first.

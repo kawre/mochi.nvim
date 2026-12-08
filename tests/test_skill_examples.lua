@@ -59,6 +59,12 @@ local SHOWS = {
 	["A line cursor and a range of lines"] = "local function take",
 	["A canvas animation inside a layout"] = "●",
 	["Live data from a command"] = "Output",
+	-- It starts loading, and ends empty once the command has run.
+	["Loading, empty and failed"] = function()
+		return child.lua_get([[vim.wait(2000, function()
+			return screen_text():find("Nothing here yet", 1, true) ~= nil
+		end)]])
+	end,
 	["Entrances one after another, and a number that counts up"] = "sessions this week",
 	["A panel that opens and closes"] = "Details",
 	["Rows that come and go"] = "apples",
