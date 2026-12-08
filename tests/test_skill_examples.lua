@@ -56,6 +56,7 @@ local SHOWS = {
 	["Open on startup without a file"] = "Good morning",
 	["Fullscreen for one panel"] = "Files",
 	["A popup that changes its parent"] = "api is running",
+	["A dialog drawn over the content"] = "Restart api?",
 	["A line cursor and a range of lines"] = "local function take",
 	["A canvas animation inside a layout"] = "●",
 	["Live data from a command"] = "Output",
@@ -339,12 +340,12 @@ T["the timer stops and the view unregisters on destroy, and does not when only t
 	eq(child.lua_get("timers()"), 1)
 end
 
-T["pages slide with l and h"] = function()
+T["pages slide with <Tab> and <S-Tab>"] = function()
 	run(recipe("Pages that slide"))
-	child.type_keys("l")
+	child.type_keys("<Tab>")
 	child.lua("vim.wait(600, function() return false end)")
 	eq(child.lua_get("screen_text()"):find("Details", 1, true) ~= nil, true)
-	child.type_keys("h")
+	child.type_keys("<S-Tab>")
 	child.lua("vim.wait(600, function() return false end)")
 	eq(child.lua_get("screen_text()"):find("Overview", 1, true) ~= nil, true)
 end
@@ -494,6 +495,25 @@ T["a popup answers into its parent, and leaves no view behind"] = function()
 	eq(text:find("api is stopped", 1, true) ~= nil, true)
 	eq(text:find("Restart", 1, true) == nil, true)
 	eq(child.lua_get("vim.tbl_count(Mochi.views)"), 1)
+end
+
+T["a dialog over the content has its own keys and ?, and gives them back when it closes"] = function()
+	run(recipe("A dialog drawn over the content"))
+	child.type_keys("?")
+	eq(child.lua_get("vim.api.nvim_buf_get_lines(0, 0, -1, false)"), {
+		" ?  show the keys ",
+		" q  cancel ",
+		" y  restart ",
+	})
+	child.type_keys("q", "y")
+	local text = child.lua_get("screen_text()")
+	eq(text:find("api is restarted", 1, true) ~= nil, true)
+	eq(text:find("drops the open", 1, true), nil)
+	-- the window's own keys are back: ? lists them, q closes the window
+	child.type_keys("?")
+	eq(child.lua_get("vim.api.nvim_buf_get_lines(0, 0, -1, false)")[1]:find("<CR>", 1, true) ~= nil, true)
+	child.type_keys("q", "q")
+	eq(child.lua_get("next(Mochi.views) == nil"), true)
 end
 
 T["the cursor moves a line, v starts a range, c puts a note under its end"] = function()

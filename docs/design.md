@@ -189,18 +189,45 @@ space after it, and the same icon for the same thing everywhere.
 - **Errors** say what happened and what to do, with the state badge, inside
   the UI: a toast, not `vim.notify` alone.
 
-## 6. Keys and actions live where they are used
+## 6. The user never guesses a key
 
-A row of key chips along the bottom of the screen is the habit of an old TUI,
-and it shouts: bright chips for `j/k move` and `q quit` that everyone already
-knows, next to `n new` that nobody can find. Split the keys by what they are:
+Four rules, in every UI, whatever the style:
 
-- **Moving and closing** (`j`/`k`, `<Tab>`, `q`, `<Esc>`, `<CR>`) are known to
-  every Neovim user. Do not list them, in chips or in text: no
-  `j/k move · ↵ open · q quit` line, faint or not. Keys that only this screen
-  has (`1-5` for recent files) show on the rows they act on. At most one line
-  in `MochiFaint` at the foot of the content says the rest is on `?`, and only
-  when `?` opens something.
+1. **Nothing works that the screen does not show.** Every key that does
+   something is on the screen where it acts, or in the window's `?` list; a
+   key the user can only find by reading the code is a bug.
+2. **`h`/`j`/`k`/`l` only move.** They, and Neovim's other motions (`w`, `b`,
+   `e`, `0`, `$`, `gg`, `G`, `<C-d>`, `<C-u>`), keep the meaning they have in
+   every buffer: the cursor moves, or, in a view that hides it, the selection
+   moves the same way (`j` down, `l` right). Never bind them to anything else:
+   not to switch a page, a tab or a pane, not to open, toggle, scroll another
+   pane or delete. Pages and tabs go on `<Tab>`/`<S-Tab>`, `[`/`]` or numbers;
+   actions go on other letters. Leave `:` alone, and `/` unless the UI has a
+   search of its own.
+3. **Every window has `?`.** `Mochi.window` maps it, as it maps `q`, to a
+   popup of the window's keys, each with the `desc` of its mapping. So every
+   key gets a `desc`: `win:map("n", "r", refresh, { desc = "refresh" })`,
+   `m.use_key("x", stop, { desc = "stop the service" })`. A key mapped without
+   one is listed with nothing beside it, and a `q` you map yourself to destroy
+   the view needs `{ desc = "close" }` again. A box drawn over the content as
+   a window of its own (a dialog, a menu: `position = "absolute"` or
+   `"fixed"`) is a window too: its keys are `m.use_key` while it is mounted,
+   and its own `?` calls `win:help({ title = ..., keys = ... })` with its
+   keys, so it lists them and not the screen's (recipe *A dialog drawn over
+   the content*).
+4. **What closes shows how.** Every window that can be closed, the app and
+   each popup, shows its close key and `?` where the eye ends: in the
+   border's footer, `footer = { { " ? ", "MochiKey" }, { " keys  ", "MochiFaint" }, { " q ", "MochiKey" }, { " close ", "MochiFaint" } }`
+   with `footer_pos = "right"`, or, with no border, one line in `MochiFaint`
+   at the foot of the content. `q` always closes the window it is in, as in
+   every plugin; an action that quits Neovim itself gets another key, such as
+   `Q`, never `q`. A popup that also closes on `<Esc>` may say so.
+
+Then place each key where it is used:
+
+- **Moving** (`j`/`k`, `<Tab>`) needs no hint: it is the one thing every
+  Neovim user knows, and it is on `?`. Keys that only this screen has (`1-5`
+  for recent files) show on the rows they act on.
 - **Actions** that start something (new file, find, refresh, sync) are part of
   the screen: a row or a button inside the content, in a group of its own
   with a muted heading, its key on the row (`+ New file` with `n` at the
@@ -213,11 +240,14 @@ knows, next to `n new` that nobody can find. Split the keys by what they are:
   and the cursor skips it, so it is never a question which rows open. Never
   one `↵ open` for the whole screen that leaves the user to guess.
 - **Places you go to** (a tab, a pane, a section reached with a key) carry
-  that key on their own label: `l Logs  i Inspect` on the tab strip of the
-  pane they switch, `1 Containers  2 Images` on the top tabs. Never only in a
-  row of actions elsewhere, where `l Logs` next to `x Remove` reads as
-  something done to the item. A key that works only while a pane is focused
-  shows in that pane, and the focus shows on its border.
+  that key on their own label: `<Tab>` beside the tab strip, `1 Containers
+  2 Images` on the top tabs, `l Logs  i Inspect` only where `l` and `i` do
+  not move (rule 2: in a list that moves with `h`/`l`, take other keys). Never
+  only in a row of actions elsewhere, where `L Logs` next to `x Remove` reads
+  as something done to the item. A key that works only while a pane is
+  focused shows in that pane, and the focus shows on its border.
+- **A key that toggles** says what it does now: `f fullscreen` while the
+  panels are side by side, `f back` while one fills the screen.
 - **A chip and its label have a space between them.** The chip is padded
   (`" l "` in `MochiKey`) and one plain space follows it before the label:
   `[ l ] Logs`, never `[ l ]Logs` with the label against the chip. Between
@@ -228,9 +258,10 @@ knows, next to `n new` that nobody can find. Split the keys by what they are:
   `gap = 1`, or show the key as text (`MochiTitle` or `MochiKeyLabel`, no
   background) and keep the filled chip for the selected row.
 
-A bar of keys at the bottom is only for a tool with many keys that are not
-obvious, such as an editor of its own, and even there in muted text with the
-key in `MochiKey`, not a row of bright chips.
+The footer of rule 4 is the only line of keys a screen needs. A longer bar of
+keys is only for a tool with many keys that are not obvious, such as an
+editor of its own, and even there in muted text with the key in `MochiKey`,
+not a row of bright chips.
 
 ## 7. Motion that says what changed
 
@@ -257,10 +288,9 @@ Beauty is what makes a fast UI pleasant, not a replacement for one:
 
 - The first screen answers the question the UI exists for, without a key
   press: the failing check, the number that changed, the next meeting.
-- Every action has a single-letter key, shown where the action is (section
-  6); `j`/`k` move, `<CR>` opens, `q` closes, `?` shows the rest. `q` always
-  closes the UI, as in every plugin: an action that quits Neovim itself gets
-  another key, such as `Q`, never `q`.
+- Every action has a single-letter key, shown where the action is, and a
+  `desc` for `?` (section 6); `j`/`k` move and nothing else, `<CR>` opens,
+  `q` closes and says so in the footer, `?` lists every key.
 - Feedback comes at once: a pressed key changes something in the same frame,
   or a spinner says it is on its way.
 - It works at 80 columns and 24 rows, and in a large window it stays a
@@ -325,8 +355,14 @@ highlights, then take a screenshot and look at it:
 - [ ] States are symbols with color; anything that waits has a spinner.
 - [ ] Something moves when the UI opens, and when the data changes.
 - [ ] Actions are rows or buttons in the content with their key on them; no
-      bar of chips and no hint line for keys everyone knows (`j/k`, `q`,
-      `<Esc>`, `<CR>`). `q` closes, and timers stop on close.
+      bar of chips.
+- [ ] Every key the UI maps is on the screen or on `?`, and has a `desc`:
+      press `?` in each window (`keys = "?"` in the screenshot) and compare
+      the list with what the code maps.
+- [ ] `h`/`j`/`k`/`l` and the other motions move, and do nothing else.
+- [ ] Every window that closes, popups included, shows `q close` and
+      `? keys` in its footer or on its last line. `q` closes, and timers stop
+      on close.
 - [ ] A row that opens shows it when selected; a row that does not cannot be
       selected.
 - [ ] Every filled box has even padding, with no blank row on one side.

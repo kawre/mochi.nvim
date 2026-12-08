@@ -113,6 +113,7 @@ building one.
 | The focused card stands out | Border that lights up |
 | A menu of actions over the UI | Popup over a dimmed screen |
 | A popup whose answer changes the screen under it | A popup that changes its parent |
+| A confirm, form or menu drawn inside the window, over the content | A dialog drawn over the content |
 | Progress | Animated progress bar |
 | A status line at the bottom | Footer pinned to the bottom |
 | A start screen, a dashboard, a menu of a few rows | A start screen centered in the window; Open on startup without a file |
@@ -198,6 +199,12 @@ The ones every UI meets. Those of one prop are in `api.md`, beside it.
   closes on `q` by default, and `:q` closes it too, so on every window that
   hosts a view, modals included, destroy the view on
   `win:on("WinClosed", cleanup, { win = true })`.
+- **The user never guesses a key.** Every key gets a `desc` (`win:map("n",
+  "r", refresh, { desc = "refresh" })`, `m.use_key(lhs, fn, { desc = ... })`):
+  `?` in every `Mochi.window` lists the keys with it. Every window that can
+  close, popups and dialogs drawn over the content included, shows
+  `? keys · q close` in its footer or on its last row. `h`/`j`/`k`/`l` only
+  move. The rules are `design.md` section 6.
 - **A long line widens its column.** Text that must stay on one line gets
   `white_space = "nowrap"`, `overflow_x = "hidden"` and `text_overflow = "…"`,
   and the card or column around it `overflow_x = "hidden"`: `api.md`,

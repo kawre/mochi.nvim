@@ -189,7 +189,12 @@ Three ways to bind keys; pick by what the key does:
 | Rows or buttons the user moves between and presses: a menu, a list that opens things, choices in a popup | `Mochi.view(win, { snap = true })` and an `m.button` per row. `j`/`k`, the mouse and `<CR>` come with it; `on_hover` styles the row under the cursor, `on_press` runs it. |
 | The selection drives something else on the screen (a details panel), or the selection must persist while the cursor is elsewhere | `snap` as above, with `on_hover` writing the selection to a signal the rest reads (recipe *A list with a details panel*); or, with no cursor at all, the signal moved by `m.use_key("j", ...)` (recipe *List moved with keys*) |
 | A key of a component: it works while the component is mounted | `m.use_key(lhs, fn)` inside `m.component` |
-| A key of the window: it lives as long as the window (`q`, an action's letter) | `win:map("n", lhs, fn)` |
+| A key of the window: it lives as long as the window (`q`, an action's letter) | `win:map("n", lhs, fn, { desc = "..." })` |
+
+- **Every key has a `desc`.** `?` is mapped in every `Mochi.window`, as `q`
+  is, to `win:help()`: a popup of the buffer's keys, each with its `desc`.
+  `m.use_key` keys show the `desc` of the binding that runs now, and a key
+  the window had before comes back when the component unmounts.
 
 - **`snap = true` moves by columns.** `j`/`k` keep to the card the cursor is
   in, and `h`/`l` cross to the nearest button in the card beside it, so cards

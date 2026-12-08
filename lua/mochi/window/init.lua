@@ -16,6 +16,7 @@ local styles = require("mochi.window.styles")
 ---@field package events { event: string|string[], opts: mochi.window.Event, id?: integer }[]
 ---@field package meta table<string, any>
 ---@field package closed? boolean
+---@field package help_win? mochi.window
 ---@overload fun(opts?: mochi.window.config|{}): mochi.window
 local M = Mochi.object()
 
@@ -807,6 +808,77 @@ function M:unmap(mode, lhs, opts)
 	end
 	if self:buf_valid() then
 		vim.keymap.del(mode, lhs, vim.tbl_extend("keep", opts or {}, { buffer = self.buf }))
+	end
+end
+
+--- Shows the keys of the window in a popup over it, each with what it does
+--- (the `desc` of its mapping), or closes the popup when it is open. Every
+--- window has it on `?`, as it has `close` on `q`, unless `keys` sets `?` to
+--- `false`. A key mapped without a `desc` shows with none, so give each one.
+---
+--- A box drawn over the content as a window of its own (`position =
+--- "absolute"` or `"fixed"`, with keys of its own) binds `?` to this with
+--- `keys`, the keys it has, and `title`, its name, so that its `?` lists its
+--- own keys and not those of the screen under it.
+---@param opts? { keys?: string[], title?: string }
+function M:help(opts)
+	opts = opts or {}
+	if self.help_win and self.help_win:valid() then
+		self.help_win:close()
+		self.help_win = nil
+		return
+	end
+	if not self:buf_valid() then
+		return
+	end
+	local rows, width = {}, 0
+	local only ---@type table<string, true>?
+	if opts.keys then
+		only = {}
+		for _, key in ipairs(opts.keys) do
+			only[vim.fn.keytrans(vim.keycode(key))] = true
+		end
+	end
+	for _, map in ipairs(vim.api.nvim_buf_get_keymap(self.buf, "n")) do
+		local key = map.lhsraw and vim.fn.keytrans(map.lhsraw) or map.lhs
+		if not only or only[key] then
+			rows[#rows + 1] = { key = key, desc = map.desc or "" }
+			width = math.max(width, vim.api.nvim_strwidth(key))
+		end
+	end
+	table.sort(rows, function(a, b)
+		if a.key:lower() == b.key:lower() then
+			return a.key < b.key
+		end
+		return a.key:lower() < b.key:lower()
+	end)
+	local lines, longest = {}, 0
+	for i, row in ipairs(rows) do
+		lines[i] = (" %s%s  %s "):format(row.key, (" "):rep(width - vim.api.nvim_strwidth(row.key)), row.desc)
+		longest = math.max(longest, vim.api.nvim_strwidth(lines[i]))
+	end
+	self.help_win = M({
+		text = lines,
+		width = math.max(longest, vim.api.nvim_strwidth(opts.title or "Keys") + 4, 18),
+		height = math.max(#lines, 1),
+		border = "rounded",
+		title = " " .. (opts.title or "Keys") .. " ",
+		title_pos = "center",
+		footer = { { " q ", "MochiKey" }, { " close ", "MochiFaint" } },
+		footer_pos = "right",
+		backdrop = false,
+		zindex = (self.opts.zindex or 50) + 10,
+		enter = true,
+		bo = { modifiable = false },
+		keys = { ["?"] = "close", ["<Esc>"] = "close" },
+		wo = { cursorline = true, winhighlight = "Normal:MochiNormal,FloatBorder:MochiBorder,FloatTitle:MochiTitle" },
+	})
+	local ns = vim.api.nvim_create_namespace("mochi.window.help")
+	for i, row in ipairs(rows) do
+		vim.api.nvim_buf_set_extmark(self.help_win.buf, ns, i - 1, 1, {
+			end_col = 1 + #row.key,
+			hl_group = "MochiTitle",
+		})
 	end
 end
 

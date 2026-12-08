@@ -154,6 +154,9 @@ local function open_actions(i)
 		border = "rounded",
 		title = " " .. services[i].name .. " ",
 		title_pos = "center",
+		-- What closes shows how; `?` lists the keys, as in every window.
+		footer = " ? keys · q close ",
+		footer_pos = "right",
 		enter = true,
 		dim = 0.5,
 	})
@@ -179,7 +182,7 @@ local function open_actions(i)
 	}))
 	pop:map("n", "q", function()
 		close(view, pop)
-	end)
+	end, { desc = "close" })
 end
 
 ---------------------------------------------------------------------------
@@ -193,13 +196,13 @@ local App = m.component(function()
 
 	m.use_key("j", function()
 		selected(selected() % #services + 1)
-	end)
+	end, { desc = "down" })
 	m.use_key("k", function()
 		selected((selected() - 2) % #services + 1)
-	end)
+	end, { desc = "up" })
 	m.use_key("<CR>", function()
 		open_actions(selected())
-	end)
+	end, { desc = "actions" })
 
 	local rows = {}
 	for i in ipairs(services) do
@@ -215,7 +218,9 @@ local App = m.component(function()
 			m.block({ width = 24, rows }),
 			m.block({ grow = 1, min_width = 0, Details(), Logs() }),
 		}),
-		m.block({ margin_top = 1, "j/k select, enter actions, q close", style = "Comment" }),
+		-- The keys this screen adds are on `?`, each with its `desc`; the
+		-- one line of keys says where they are and how to close.
+		m.block({ margin_top = 1, "↵ actions · ? keys · q close", style = "MochiFaint" }),
 		-- Laid out apart from the flow, shown while there is something to say.
 		m.show(
 			function()
@@ -250,4 +255,4 @@ view:render(App())
 
 win:map("n", "q", function()
 	close(view, win)
-end)
+end, { desc = "close" })

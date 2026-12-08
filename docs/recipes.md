@@ -14,6 +14,7 @@ dimmed screen · animated progress bar · footer pinned to the bottom ·
 a start screen centered in the window · a picker to find a file ·
 open on startup without a file ·
 fullscreen for one panel · a popup that changes its parent ·
+a dialog drawn over the content ·
 a line cursor and a range of lines · a canvas animation inside a layout ·
 live data from a command · entrances one after another ·
 a panel that opens and closes · rows that come and go ·
@@ -43,14 +44,14 @@ local view = Mochi.view(win, { hide_cursor = true, press_key = false })
 view:render(m.block({
   padding = { 1, 2 },
   m.block("My app", "Title"),
-  m.block("press q to close", "Comment"),
+  m.block("? keys · q close", "MochiFaint"),
 }))
 
 -- The view first, then the window (SKILL.md, Pitfalls).
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```
 
 Count the rows: content taller than the window is cut off at the bottom, so
@@ -80,7 +81,7 @@ local function Card(title, children)
   })
 end
 
-local win = Mochi.window({ width = 40, height = 8, border = "rounded", enter = true })
+local win = Mochi.window({ width = 40, height = 8, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 Mochi.view(win):render(m.block({
   Card("Projects", {
     m.block("mochi.nvim"),
@@ -107,13 +108,13 @@ local List = m.component(function(props)
   end
   m.use_key("j", function()
     move(1)
-  end)
+  end, { desc = "down" })
   m.use_key("k", function()
     move(-1)
-  end)
+  end, { desc = "up" })
   m.use_key("<CR>", function()
     props.on_select(props.items[selected()])
-  end)
+  end, { desc = "open" })
 
   local rows = {}
   for i, item in ipairs(props.items) do
@@ -127,7 +128,7 @@ local List = m.component(function(props)
   return m.block(rows)
 end)
 
-local win = Mochi.window({ width = 30, height = 6, border = "rounded", enter = true })
+local win = Mochi.window({ width = 30, height = 6, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 local view = Mochi.view(win, { hide_cursor = true })
 win:on("WinClosed", function()
   view:destroy()
@@ -177,24 +178,24 @@ for i, item in ipairs(items) do
   })
 end
 
-local win = Mochi.window({ width = 44, height = 3, border = "rounded", enter = true })
+local win = Mochi.window({ width = 44, height = 3, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 local view = Mochi.view(win, { hide_cursor = true, press_key = false })
 view:render(m.flex({ gap = 2, buttons }))
 
 for i, item in ipairs(items) do
   win:map("n", item.key, function()
     focus(i)
-  end)
+  end, { desc = "focus " .. item.label })
 end
 win:map("n", "l", function()
   focus(focus() % #items + 1)
-end)
+end, { desc = "next button" })
 win:map("n", "h", function()
   focus((focus() - 2) % #items + 1)
-end)
+end, { desc = "previous button" })
 win:map("n", "<CR>", function()
   open(focus())
-end)
+end, { desc = "open" })
 ```
 
 ## A list with a details panel
@@ -217,7 +218,7 @@ local commits = {
 }
 local selected = m.signal(1)
 
-local win = Mochi.window({ width = 90, height = 7, border = "rounded", title = " git log ", enter = true })
+local win = Mochi.window({ width = 90, height = 7, border = "rounded", title = " git log ", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 -- `snap` keeps the cursor on the rows and hovers the first one on open.
 local view = Mochi.view(win, { hide_cursor = true, snap = true })
 
@@ -330,7 +331,7 @@ local App = m.component(function()
 
   m.use_key("s", function()
     flash("Saved")
-  end)
+  end, { desc = "save" })
 
   return m.block({
     m.block("press s to save", "Comment"),
@@ -353,14 +354,14 @@ local App = m.component(function()
   })
 end)
 
-local win = Mochi.window({ width = 40, height = 6, border = "rounded", enter = true })
+local win = Mochi.window({ width = 40, height = 6, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 local view = Mochi.view(win)
 view:render(App())
 
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```
 
 ## Live data from a timer
@@ -393,7 +394,7 @@ local Clock = m.component(function()
   return m.inline(now, "Number")
 end)
 
-local win = Mochi.window({ width = 30, height = 3, border = "rounded", enter = true })
+local win = Mochi.window({ width = 30, height = 3, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 local view = Mochi.view(win)
 view:render(m.block({
   m.inline("It is ", "Comment"),
@@ -403,14 +404,16 @@ view:render(m.block({
 win:map("n", "q", function()
   view:destroy() -- stops the timer and unregisters the view, then the window goes
   win:close()
-end)
+end, { desc = "close" })
 ```
 
 ## Pages that slide
 
 `m.motion.slide` shows the page for a key and slides when the key changes. The
 old page unmounts when it is gone, so its keys and timers stop with it. Each
-page fills the width of the slide, which clips them as they move.
+page fills the width of the slide, which clips them as they move. Pages turn
+on `<Tab>` and `<S-Tab>`, never on `h`/`l`, which keep moving the cursor
+(`design.md` section 6).
 
 ```lua
 local m = require("mochi")
@@ -418,7 +421,7 @@ local m = require("mochi")
 local pages = { "Overview", "Details", "Settings" }
 local page = m.signal(1)
 
-local win = Mochi.window({ width = 40, height = 6, border = "rounded", enter = true })
+local win = Mochi.window({ width = 40, height = 6, border = "rounded", footer = " <Tab> next page · ? keys · q close ", footer_pos = "right", enter = true })
 Mochi.view(win, { hide_cursor = true }):render(m.block({
   m.motion.slide(page, function(i)
     return m.block({
@@ -429,12 +432,13 @@ Mochi.view(win, { hide_cursor = true }):render(m.block({
   end, { duration = 250 }),
 }))
 
-win:map("n", "l", function()
-  page(math.min(#pages, page() + 1))
-end)
-win:map("n", "h", function()
-  page(math.max(1, page() - 1))
-end)
+-- Pages are not a motion: `h` and `l` keep moving the cursor.
+win:map("n", "<Tab>", function()
+  page(page() % #pages + 1)
+end, { desc = "next page" })
+win:map("n", "<S-Tab>", function()
+  page((page() - 2) % #pages + 1)
+end, { desc = "previous page" })
 ```
 
 ## One line that ends in an ellipsis
@@ -450,7 +454,7 @@ does not expand past the window.
 ```lua
 local m = require("mochi")
 
-local win = Mochi.window({ width = 40, height = 3, border = "rounded", enter = true })
+local win = Mochi.window({ width = 40, height = 3, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 Mochi.view(win):render(m.flex({
   gap = 1,
   m.inline("MKP-142", "Identifier"),
@@ -484,11 +488,12 @@ Mochi.view(win):render(m.block({
   end,
   padding = { 0, 1 },
   "content",
+  m.block("t light · ? keys · q close", "MochiFaint"),
 }))
 
 win:map("n", "t", function()
   lit(not lit())
-end)
+end, { desc = "light the border" })
 ```
 
 ## Popup over a dimmed screen
@@ -506,6 +511,8 @@ local function open_actions(name)
     border = "rounded",
     title = " " .. name .. " ",
     title_pos = "center",
+    footer = " ? keys · q close ",
+    footer_pos = "right",
     enter = true,
     dim = 0.5,
   })
@@ -537,7 +544,7 @@ local function open_actions(name)
       vim.notify("remove " .. name)
     end),
   }))
-  pop:map("n", "q", close)
+  pop:map("n", "q", close, { desc = "close" })
 end
 
 open_actions("api")
@@ -568,14 +575,14 @@ local Bar = m.component(function()
   })
 end)
 
-local win = Mochi.window({ width = 40, height = 3, border = "rounded", enter = true })
+local win = Mochi.window({ width = 40, height = 3, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 local view = Mochi.view(win)
 view:render(Bar())
 
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```
 
 ## Footer pinned to the bottom
@@ -589,7 +596,7 @@ of the window. `height = "full"` does not do this.
 local m = require("mochi")
 
 local HEIGHT = 12
-local win = Mochi.window({ width = 50, height = HEIGHT, border = "rounded", enter = true })
+local win = Mochi.window({ width = 50, height = HEIGHT, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 local view = Mochi.view(win)
 
 view:render(m.block({
@@ -610,7 +617,7 @@ view:render(m.block({
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```
 
 ## A start screen centered in the window
@@ -675,7 +682,7 @@ end
 -- An action is a row of the screen, with its key on it.
 local function Action(a)
   local hovered = m.signal(false)
-  win:map("n", a.key, a.run)
+  win:map("n", a.key, a.run, { desc = a.label })
   return m.button({
     width = "full",
     on_press = a.run,
@@ -710,6 +717,8 @@ column[#column + 1] = m.block({ "Actions", style = "MochiMuted", padding_top = 1
 for _, a in ipairs(actions) do
   column[#column + 1] = Action(a)
 end
+-- What closes says how, and `?` lists every key, the actions' included.
+column[#column + 1] = m.block({ "? keys · q close", style = "MochiFaint", padding_top = 1 })
 
 -- A few rows are a column of their own width, centered in the window both ways.
 view:render(m.flex({
@@ -730,7 +739,7 @@ view:render(m.flex({
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```
 
 `width = "full"` makes a button as wide as its column; give it no `padding`,
@@ -789,7 +798,7 @@ missed `VimEnter`, so check at once then.
 local m = require("mochi")
 
 local function open()
-  local win = Mochi.window({ width = 40, height = 3, border = "rounded", enter = true })
+  local win = Mochi.window({ width = 40, height = 3, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
   local view = Mochi.view(win)
   view:render(m.block({ "Good morning", style = "MochiTitle", padding = { 0, 1 } }))
   win:on("WinClosed", function()
@@ -861,12 +870,12 @@ local function Logs(count)
   })
 end
 
-local win = Mochi.window({ width = 70, height = 12, border = "rounded", enter = true })
+local win = Mochi.window({ width = 70, height = 12, border = "rounded", footer = " f one panel · ? keys · q close ", footer_pos = "right", enter = true })
 Mochi.view(win):render(m.show(full, Logs(8), m.flex({ gap = 1, Files(), Logs(3) })))
 
 win:map("n", "f", function()
   full(not full())
-end)
+end, { desc = "one panel or both" })
 ```
 
 ## A popup that changes its parent
@@ -880,7 +889,7 @@ local m = require("mochi")
 
 local status = m.signal("running")
 
-local win = Mochi.window({ width = 40, height = 5, border = "rounded", enter = true })
+local win = Mochi.window({ width = 40, height = 5, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 local view = Mochi.view(win, { press_key = false })
 view:render(m.block({
   padding = { 0, 1 },
@@ -894,6 +903,8 @@ local function open_actions()
     height = 3,
     border = "rounded",
     title = " api ",
+    footer = " s stop · q close ",
+    footer_pos = "right",
     enter = true,
     dim = 0.5,
   })
@@ -922,14 +933,87 @@ local function open_actions()
       end,
     }),
   }))
-  pop:map("n", "q", close)
+  pop:map("n", "q", close, { desc = "close" })
   pop:map("n", "s", function()
     choose("stopped")
-  end)
+  end, { desc = "stop" })
 end
 
-win:map("n", "<CR>", open_actions)
+win:map("n", "<CR>", open_actions, { desc = "actions" })
 ```
+
+## A dialog drawn over the content
+
+A box over the content, `position = "absolute"` with a border, can act as a
+window of its own inside one Neovim window: a confirm, a form, a menu. It is
+a fake window, so it follows the rules of a real one (`design.md` section 6):
+its keys are `m.use_key` with a `desc`, they last while it is mounted and take
+over the screen's own keys meanwhile, its `q` closes it and says so on its
+last row, and its `?` lists its own keys with `win:help`, not those of the
+screen under it.
+
+```lua
+local m = require("mochi")
+
+local asking = m.signal(false)
+local status = m.signal("running")
+
+local win = Mochi.window({ width = 44, height = 9, border = "rounded", footer = " r restart · ? keys · q close ", footer_pos = "right", enter = true })
+local view = Mochi.view(win, { hide_cursor = true })
+
+local Dialog = m.component(function()
+  local keys = {
+    { "y", "restart", function()
+      status("restarted")
+      asking(false)
+    end },
+    { "q", "cancel", function()
+      asking(false)
+    end },
+  }
+  local lhs = { "?" }
+  for _, key in ipairs(keys) do
+    m.use_key(key[1], key[3], { desc = key[2] })
+    lhs[#lhs + 1] = key[1]
+  end
+  m.use_key("?", function()
+    win:help({ title = "Restart api?", keys = lhs })
+  end, { desc = "show the keys" })
+
+  return m.block({
+    position = "absolute",
+    top = 1,
+    left = 4,
+    z = 10,
+    border = "rounded",
+    padding = { 0, 1 },
+    style = "MochiSurface",
+    m.block("Restart api?", "MochiTitle"),
+    m.block("It drops the open connections.", "MochiMuted"),
+    m.block({ margin_top = 1, "y restart · ? keys · q cancel", style = "MochiFaint" }),
+  })
+end)
+
+view:render(m.block({
+  position = "relative",
+  height = "full",
+  padding = { 0, 1 },
+  m.block({ m.inline("api is "), m.inline(status, "String") }),
+  m.show(asking, Dialog),
+}))
+
+win:map("n", "r", function()
+  asking(true)
+end, { desc = "restart" })
+win:map("n", "q", function()
+  view:destroy()
+  win:close()
+end, { desc = "close" })
+asking(true)
+```
+
+While the dialog is open its `q` and `?` win over the window's own, and once
+it unmounts `q` closes the window again and `?` lists the window's keys.
 
 ## A line cursor and a range of lines
 
@@ -998,25 +1082,25 @@ for i, text in ipairs(lines) do
   })
 end
 
-local win = Mochi.window({ width = 60, height = 14, border = "rounded", enter = true })
+local win = Mochi.window({ width = 60, height = 14, border = "rounded", footer = " v range · c comment · ? keys · q close ", footer_pos = "right", enter = true })
 Mochi.view(win, { hide_cursor = true }):render(m.block(rows))
 
 win:map("n", "j", function()
   cursor(math.min(#lines, cursor() + 1))
-end)
+end, { desc = "next line" })
 win:map("n", "k", function()
   cursor(math.max(1, cursor() - 1))
-end)
+end, { desc = "previous line" })
 win:map("n", "v", function()
   anchor(anchor() == nil and cursor() or nil)
-end)
+end, { desc = "start or end a range" })
 win:map("n", "c", function()
   local lo, hi = range()
   local list = vim.deepcopy(notes())
   list[#list + 1] = { to = hi, label = lo .. "–" .. hi, text = "why not use math.min here?" }
   notes(list)
   anchor(nil)
-end)
+end, { desc = "comment on the range" })
 ```
 
 ## A canvas animation inside a layout
@@ -1060,7 +1144,7 @@ local Wave = m.component(function()
   })
 end)
 
-local win = Mochi.window({ width = 30, height = 7, border = "rounded", enter = true })
+local win = Mochi.window({ width = 30, height = 7, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 local view = Mochi.view(win)
 view:render(m.block({
   padding = { 0, 1 },
@@ -1072,7 +1156,7 @@ view:render(m.block({
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```
 
 ## Live data from a command
@@ -1128,15 +1212,15 @@ local Output = m.component(function()
   })
 end)
 
-local win = Mochi.window({ width = 40, height = 6, border = "rounded", enter = true })
+local win = Mochi.window({ width = 40, height = 6, border = "rounded", footer = " r refresh · ? keys · q close ", footer_pos = "right", enter = true })
 local view = Mochi.view(win)
 view:render(m.block({ padding = { 0, 1 }, m.block("Output", "Title"), Output() }))
 
-win:map("n", "r", refresh)
+win:map("n", "r", refresh, { desc = "refresh" })
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```
 
 ## Entrances one after another, and a number that counts up
@@ -1161,7 +1245,7 @@ for i, item in ipairs(ITEMS) do
   end, m.block(item), m.block(" "))
 end
 
-local win = Mochi.window({ width = 36, height = 7, border = "rounded", enter = true })
+local win = Mochi.window({ width = 36, height = 7, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 Mochi.view(win):render(m.block({
   padding = { 0, 1 },
   m.block({
@@ -1196,7 +1280,7 @@ local m = require("mochi")
 
 local open = m.signal(false)
 
-local win = Mochi.window({ width = 40, height = 8, border = "rounded", enter = true })
+local win = Mochi.window({ width = 40, height = 8, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 local view = Mochi.view(win, { hide_cursor = true })
 view:render(m.block({
   padding = { 0, 1 },
@@ -1222,11 +1306,11 @@ view:render(m.block({
 
 win:map("n", "<CR>", function()
   open(not open())
-end)
+end, { desc = "open or close the details" })
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```
 
 ## Rows that come and go
@@ -1242,7 +1326,7 @@ local m = require("mochi")
 local items = m.signal({ "apples", "bread", "coffee" })
 local count = #items()
 
-local win = Mochi.window({ width = 40, height = 10, border = "rounded", enter = true })
+local win = Mochi.window({ width = 40, height = 10, border = "rounded", footer = " a add · d remove · ? keys · q close ", footer_pos = "right", enter = true })
 local view = Mochi.view(win, { hide_cursor = true })
 view:render(m.block({
   padding = { 0, 1 },
@@ -1267,14 +1351,14 @@ win:map("n", "a", function()
   local next_items = vim.list_slice(items())
   next_items[#next_items + 1] = "item " .. count
   items(next_items)
-end)
+end, { desc = "add a row" })
 win:map("n", "d", function()
   items(vim.list_slice(items(), 2))
-end)
+end, { desc = "remove a row" })
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```
 
 ## A toast that slides in
@@ -1303,7 +1387,7 @@ local function toast(text)
   )
 end
 
-local win = Mochi.window({ width = 40, height = 6, border = "rounded", enter = true })
+local win = Mochi.window({ width = 40, height = 6, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 local view = Mochi.view(win, { hide_cursor = true })
 view:render(m.block({
   -- What the toast is placed against, and what hides it past the edge.
@@ -1337,13 +1421,13 @@ view:render(m.block({
 
 win:map("n", "s", function()
   toast("Saved")
-end)
+end, { desc = "save" })
 win:map("n", "q", function()
   timer:stop()
   timer:close()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```
 
 ## Colors from the colorscheme
@@ -1362,7 +1446,7 @@ Mochi.util.theme("Build", function(p)
   return { Badge = { fg = p.base, bg = p.ok, bold = true } }
 end)
 
-local win = Mochi.window({ width = 30, height = 3, border = "rounded", enter = true })
+local win = Mochi.window({ width = 30, height = 3, border = "rounded", footer = " ? keys · q close ", footer_pos = "right", enter = true })
 Mochi.view(win):render(m.block({
   m.inline("Build ", "MochiBuild.Accent"),
   m.inline(" passing ", "MochiBuild.Badge"),
@@ -1392,7 +1476,7 @@ check.track_timers() -- before the UI opens, so leaks() counts its timers
 -- The UI under test. A real script opens the user's module instead:
 -- `require("ui.git_log").open()`, or `dofile(path).open()`.
 local count = m.signal(0)
-local win = Mochi.window({ position = "float", width = 30, height = 5, border = "rounded", enter = true })
+local win = Mochi.window({ position = "float", width = 30, height = 5, border = "rounded", footer = " + count · ? keys · q close ", footer_pos = "right", enter = true })
 local view = Mochi.view(win)
 view:render(m.block({
   padding = { 0, 1 },
@@ -1407,11 +1491,11 @@ view:render(m.block({
 }))
 win:map("n", "+", function()
   count(count() + 1)
-end)
+end, { desc = "count up" })
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 
 check.dump({ label = "initial" })
 check.feed("+++")

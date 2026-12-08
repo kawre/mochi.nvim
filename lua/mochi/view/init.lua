@@ -1350,6 +1350,7 @@ end, api.nvim_create_namespace("mochi_clicks"))
 ---@param keys? string|string[]|false
 ---@package
 function M:bind_press(keys)
+	local PRESS_DESC = "press what is under the cursor"
 	if keys == false then
 		return
 	end
@@ -1364,12 +1365,14 @@ function M:bind_press(keys)
 						api.nvim_feedkeys(vim.keycode(lhs), "n", false)
 					end
 				end,
+				desc = PRESS_DESC,
 			},
 		}
 		self.key_stacks["n " .. lhs] = stack
 		self.win:map("n", lhs, function()
 			stack[#stack].fn()
-		end)
+		end, { desc = PRESS_DESC })
+		stack.spec = self.win.keys[#self.win.keys]
 		self.press_keys = self.press_keys or {}
 		table.insert(self.press_keys, lhs)
 	end
