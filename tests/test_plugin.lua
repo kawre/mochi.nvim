@@ -44,4 +44,16 @@ T["--noplugin: require('mochi') still sets Mochi"] = function()
 	eq(child.lua_get([[type(Mochi.views)]]), "table")
 end
 
+T[":Mochi is there without setup(), and loads mochi.cmd on first use"] = function()
+	start()
+	eq(child.fn.exists(":Mochi"), 2)
+	eq(child.lua_get([[package.loaded["mochi"] == nil]]), true)
+	eq(child.lua_get([[package.loaded["mochi.cmd"] == nil]]), true)
+	eq(child.fn.getcompletion("Mochi ins", "cmdline"), { "inspect" })
+	eq(child.lua_get([[package.loaded["mochi.cmd"] ~= nil]]), true)
+	child.lua([[called = false; Mochi.devkit.inspect = function() called = true end]])
+	child.cmd("Mochi inspect")
+	eq(child.lua_get([[called]]), true)
+end
+
 return T
