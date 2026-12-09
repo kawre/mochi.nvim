@@ -61,7 +61,9 @@ Native leaves all this out and uses `Normal`, `Comment`, `CursorLine` and
   near what it acts on. `h`/`j`/`k`/`l` stay movement, since users press them
   without thinking. How to close is always visible, with `q` closing as users
   expect. Close, confirm and destructive actions stand apart from navigation
-  hints.
+  hints. Every key needs a `desc` (`win:map` and `m.use_key` take one),
+  since `?` in any mochi window lists the keys by it; a screen with more keys
+  than fit can show the main ones and say that `?` has the rest.
 - **Motion should say what changed**: entrances, a panel opening, a number
   counting up, short and eased out. Motion that never stops pulls the eye from
   the content. Timers stop in `m.on_cleanup`.
