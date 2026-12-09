@@ -57,6 +57,13 @@ Native leaves all this out and uses `Normal`, `Comment`, `CursorLine` and
 - **Symbols say state faster than words** (`●` `✓` `✗` `›`), and
   `m.loader` beats a static "Loading...". Nerd Font icons are fine, by code
   point and one cell wide.
+- **Rows in a list read fastest when they share one shape**: a narrow column
+  for a state symbol, the name, then what is known about the item as small
+  symbols after it (ahead/behind, done, dirty). The selected row raises with
+  `MochiSelectedBar`, so where the cursor is and which item is current never
+  look alike.
+- **Key hints can sit on the window's own border** (the `footer` option),
+  where they take no row and keep a small window compact.
 - **Keys the user never has to guess.** Every key can be found on the screen
   near what it acts on. `h`/`j`/`k`/`l` stay movement, since users press them
   without thinking. How to close is always visible, with `q` closing as users
