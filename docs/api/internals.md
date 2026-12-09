@@ -7,7 +7,7 @@ What the view, the engine and the object system use inside. Plugins built on moc
 Contents:
 
 - mochi.animation
-- mochi.cmd: complete, exec, parse, rec_complete, setup
+- mochi.cmd: complete, exec, parse, rec_complete
 - mochi.config: merge, supports
 - mochi.core
 - mochi.core.children
