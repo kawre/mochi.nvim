@@ -519,9 +519,6 @@ mochi.cmd.rec_complete()                            *mochi.cmd.rec_complete()*
     function mochi.cmd.rec_complete(args: string[], options: string[], cmds: table<string, any>)
       -> string[]
 
-mochi.cmd.setup()                                          *mochi.cmd.setup()*
-    function mochi.cmd.setup()
-
 ==============================================================================
 mochi.config                                                    *mochi.config*
 
