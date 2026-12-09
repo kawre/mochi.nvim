@@ -62,6 +62,9 @@ Native leaves all this out and uses `Normal`, `Comment`, `CursorLine` and
   symbols after it (ahead/behind, done, dirty). The selected row raises with
   `MochiSelectedBar`, so where the cursor is and which item is current never
   look alike.
+- **The pane that takes the keys shows it**: its border in the accent
+  (`border_style` takes a function), the others in `MochiBorder`. With two
+  or more panes, the user then sees at a glance where `j`/`k` go.
 - **Key hints can sit on the window's own border** (the `footer` option),
   where they take no row and keep a small window compact. A confirm or other
   action popup can put its actions there too (`y Delete  n Cancel`). Border
