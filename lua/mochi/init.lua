@@ -195,7 +195,6 @@ function M.setup(opts)
 	local animate = Mochi.config.user.animate or {}
 	Mochi.animate.vrr = animate.vrr ~= false
 	Mochi.animate.set_fps(animate.fps or 60)
-	Mochi.cmd.setup()
 end
 
 return M
