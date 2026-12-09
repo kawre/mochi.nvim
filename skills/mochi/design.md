@@ -63,7 +63,10 @@ Native leaves all this out and uses `Normal`, `Comment`, `CursorLine` and
   `MochiSelectedBar`, so where the cursor is and which item is current never
   look alike.
 - **Key hints can sit on the window's own border** (the `footer` option),
-  where they take no row and keep a small window compact.
+  where they take no row and keep a small window compact. A confirm or other
+  action popup can put its actions there too (`y Delete  n Cancel`). Border
+  text is highlighted chunks the cursor cannot reach, so each such action
+  needs its own key.
 - **Keys the user never has to guess.** Every key can be found on the screen
   near what it acts on. `h`/`j`/`k`/`l` stay movement, since users press them
   without thinking. How to close is always visible, with `q` closing as users
