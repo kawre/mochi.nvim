@@ -58,8 +58,10 @@ Native leaves all this out and uses `Normal`, `Comment`, `CursorLine` and
   `m.loader` beats a static "Loading...". Nerd Font icons are fine, by code
   point and one cell wide.
 - **Rows in a list read fastest when they share one shape**: a narrow column
-  for a state symbol, the name, then what is known about the item as small
-  symbols after it (ahead/behind, done, dirty). The selected row raises with
+  for a state symbol when the items have a state (running, current, done;
+  a saved request has none, so a dot there is only noise), the name, then
+  what is known about the item as small symbols after it (ahead/behind,
+  dirty). The selected row raises with
   `MochiSelectedBar`, so where the cursor is and which item is current never
   look alike.
 - **The pane that takes the keys shows it**: its border in the accent
