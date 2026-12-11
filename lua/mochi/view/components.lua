@@ -413,7 +413,9 @@ function M.loader_names(pick)
 end
 
 ---@class mochi.view.loader
----@field name? mochi.view.loader_name which loader, a random one by default
+---@field name? mochi.view.loader_name which loader, a random one by default;
+--- one that needs a Nerd Font turns into `dots` when `Mochi.util.nerd_font()`
+--- says there is none, and the random one is drawn from those that do not
 ---@field pick? mochi.view.loader_pick which loaders the random one is drawn from
 ---@field style? mochi.factory.element.style|fun(): mochi.factory.element.style? color of the mark
 ---@field interval? integer ms per frame
@@ -428,8 +430,17 @@ function M.loader(props)
 	Loader = Loader
 		or m.component(function(opts)
 			local name = opts.name
+			local nerd_font = Mochi.util.nerd_font()
+			-- Without a Nerd Font, a loader that needs one turns into dots.
+			if name and not nerd_font and M.loaders[name] and M.loaders[name].nerd_font then
+				name = "dots"
+			end
 			if not name then
-				local names = M.loader_names(opts.pick)
+				local pick = opts.pick
+				if not nerd_font and (not pick or pick.nerd_font == nil) then
+					pick = vim.tbl_extend("force", pick or {}, { nerd_font = false })
+				end
+				local names = M.loader_names(pick)
 				name = names[math.random(#names)]
 					or error(("no loader matches %s"):format(vim.inspect(opts.pick)), 0)
 			end

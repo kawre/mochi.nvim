@@ -238,6 +238,37 @@ T["focus"]["closing with :q goes back to the window it was opened from"] = funct
 	eq(child.lua_get("vim.api.nvim_get_current_win() == left"), true)
 end
 
+T["icons"] = new_set()
+
+T["icons"]["follow the nerd_font option, then vim.g.have_nerd_font"] = function()
+	child.lua([[
+		got = {}
+		got[1] = Mochi.util.icon(0xf126, "*")
+		vim.g.have_nerd_font = false
+		got[2] = Mochi.util.icon(0xf126, "*")
+		require("mochi").setup({ nerd_font = true })
+		got[3] = Mochi.util.icon(0xf126, "*")
+		require("mochi").setup({ nerd_font = false })
+		got[4] = Mochi.util.icon("x")
+	]])
+	eq(child.lua_get("got"), { vim.fn.nr2char(0xf126), "*", vim.fn.nr2char(0xf126), "*" })
+end
+
+T["icons"]["a loader that needs a Nerd Font turns into dots without one"] = function()
+	child.lua([[
+		m = require("mochi")
+		vim.g.have_nerd_font = false
+		win = Mochi.window({ width = 10, height = 2 })
+		view = Mochi.view(win)
+		view:render(m.block({ m.loader({ name = "moon" }) }))
+		require("mochi.reactive").flush()
+		line = vim.api.nvim_buf_get_lines(win.buf, 0, 1, false)[1]
+		dots = require("mochi.view.components").loaders.dots.frames
+		is_dot = vim.tbl_contains(dots, vim.trim(line))
+	]])
+	eq(child.lua_get("is_dot"), true)
+end
+
 T["help"] = new_set()
 
 T["help"]["? lists every key of the window with its desc, and ? closes the list"] = function()
