@@ -206,6 +206,38 @@ T["dim"]["closing the outer popup first leaves the inner one dimming"] = functio
 	eq(child.lua_get("after_inner"), 0)
 end
 
+T["focus"] = new_set()
+
+T["focus"]["closing a popup over a popup gives the cursor back to the one under it"] = function()
+	child.lua([[
+		main = vim.api.nvim_get_current_win()
+		outer = Mochi.window({ width = 0.6, height = 0.6, enter = true })
+		inner = Mochi.window({ width = 0.3, height = 0.3, enter = true })
+		-- Some other window was visited in between, so the previous one is not the opener.
+		vim.api.nvim_set_current_win(main)
+		vim.api.nvim_set_current_win(inner.win)
+		inner:close()
+		after_inner = vim.api.nvim_get_current_win() == outer.win
+		outer:close()
+		after_outer = vim.api.nvim_get_current_win() == main
+	]])
+	eq(child.lua_get("after_inner"), true)
+	eq(child.lua_get("after_outer"), true)
+end
+
+T["focus"]["closing with :q goes back to the window it was opened from"] = function()
+	child.lua([[
+		vim.cmd("vsplit")
+		left = vim.api.nvim_get_current_win()
+		vim.cmd("wincmd l")
+		right = vim.api.nvim_get_current_win()
+		vim.api.nvim_set_current_win(left)
+		popup = Mochi.window({ width = 0.5, height = 0.5, enter = true })
+	]])
+	child.cmd("quit")
+	eq(child.lua_get("vim.api.nvim_get_current_win() == left"), true)
+end
+
 T["icons"] = new_set()
 
 T["icons"]["follow the nerd_font option, then vim.g.have_nerd_font"] = function()
