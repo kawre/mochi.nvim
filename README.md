@@ -289,4 +289,4 @@ The video and the GIF above are recorded by `scripts/showcase`: run
 
 Found a bug? Open an issue. Built something you like with it? Post it in
 [Showcase](https://github.com/kawre/mochi.nvim/discussions/categories/showcase)
-with a screenshot and the code, so others can see and borrow it.
+with a video, a GIF or a screenshot, so others can see what it looks like.

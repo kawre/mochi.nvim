@@ -5,6 +5,20 @@ body:
       value: |
         Built something with mochi.nvim? Show it off here. Dashboards, pickers,
         dialogs, games and small widgets are all welcome.
+
+        Show it, don't paste it: a short video, a GIF or a screenshot says more
+        than the code, and people scroll through this category to see what
+        mochi can look like.
+  - type: textarea
+    id: media
+    attributes:
+      label: Video, GIF or screenshot
+      description: |
+        Drag an MP4, a GIF or images in here. A recording of it in use is
+        best: open it, click around, resize the window. Several screenshots
+        work too.
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:
@@ -12,29 +26,11 @@ body:
       description: A sentence or two on what you built and what it is for.
     validations:
       required: true
-  - type: textarea
-    id: media
+  - type: input
+    id: link
     attributes:
-      label: Screenshot or GIF
-      description: Drag images or a short recording in here.
-    validations:
-      required: true
-  - type: textarea
-    id: code
-    attributes:
-      label: Code
-      description: |
-        The Lua, or a link to your repo or dotfiles. Code that renders into
-        `Mochi.playground.preview` runs as is in `:Mochi playground`, so others
-        can try it right away.
-      render: lua
+      label: Link
+      description: Your repo or dotfiles, if you want others to try it. No need to paste code here.
+      placeholder: https://github.com/you/dotfiles
     validations:
       required: false
-  - type: input
-    id: version
-    attributes:
-      label: mochi version
-      description: The release or commit you built it on.
-      placeholder: v0.13.0
-    validations:
-      required: true
