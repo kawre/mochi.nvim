@@ -1371,7 +1371,7 @@ function M:bind_press(keys)
 		self.key_stacks["n " .. lhs] = stack
 		self.win:map("n", lhs, function()
 			stack[#stack].fn()
-		end, { desc = PRESS_DESC })
+		end, { desc = PRESS_DESC, _window = true })
 		stack.spec = self.win.keys[#self.win.keys]
 		self.press_keys = self.press_keys or {}
 		table.insert(self.press_keys, lhs)

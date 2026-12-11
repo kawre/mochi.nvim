@@ -32,6 +32,10 @@ end
 local function describe(win, stack)
 	local top = stack[#stack]
 	local desc = top.opts and top.opts.desc or top.desc
+	-- The view's press is the window's own key until a component takes it.
+	if stack.spec._window ~= nil then
+		stack.spec._window = #stack == 1
+	end
 	if stack.spec.desc ~= desc then
 		stack.spec.desc = desc
 		if win:buf_valid() then

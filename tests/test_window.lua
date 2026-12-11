@@ -218,10 +218,13 @@ T["help"]["? lists every key of the window with its desc, and ? closes the list"
 	child.type_keys("?")
 	eq(child.lua_get("vim.api.nvim_get_current_win() ~= win.win"), true)
 	eq(child.lua_get("vim.api.nvim_buf_get_lines(0, 0, -1, false)"), {
-		" <CR>  press what is under the cursor ",
-		" ?     show the keys ",
-		" q     close ",
-		" r     refresh ",
+		"",
+		"      r   refresh  ",
+		"  " .. ("─"):rep(38) .. "  ",
+		"      ?   show the keys  ",
+		"  Enter   press what is under the cursor  ",
+		"      q   close  ",
+		"",
 	})
 	child.type_keys("?")
 	eq(child.lua_get("vim.api.nvim_get_current_win() == win.win"), true)
@@ -230,6 +233,45 @@ T["help"]["? lists every key of the window with its desc, and ? closes the list"
 	eq(child.lua_get("vim.api.nvim_get_current_win() == win.win"), true)
 	child.type_keys("?", "<Esc>")
 	eq(child.lua_get("vim.api.nvim_get_current_win() == win.win"), true)
+end
+
+T["help"]["names keys as a keyboard does, keeps the order they were bound, and the window's own keys below"] = function()
+	child.lua([[
+		local m = require("mochi")
+		win = Mochi.window({ width = 60, height = 6, border = "rounded", enter = true })
+		Mochi.view(win):render(m.component(function()
+			m.use_key("x", function() end, { desc = "toggle" })
+			m.use_key("<C-r>", function() end, { desc = "refresh" })
+			m.use_key("<S-Tab>", function() end, { desc = "back" })
+			m.use_key("gg", function() end)
+			-- The press, taken by the content, is the content's key now.
+			m.use_key("<CR>", function() end, { desc = "restart" })
+			return m.block("x")
+		end)())
+		require("mochi.reactive").flush()
+	]])
+	child.type_keys("?")
+	local lines = child.lua_get("vim.api.nvim_buf_get_lines(0, 0, -1, false)")
+	local keys = {}
+	for _, line in ipairs(lines) do
+		local key, desc = line:match("^%s+(%S+)   (%S.-)%s*$")
+		if key then
+			keys[#keys + 1] = key .. " " .. desc
+		elseif line:find("─", 1, true) then
+			keys[#keys + 1] = "---"
+		end
+	end
+	-- Enter keeps the place of the press, which was bound before the rest.
+	eq(keys, {
+		"Enter restart",
+		"x toggle",
+		"Ctrl-r refresh",
+		"Shift-Tab back",
+		"gg ·",
+		"---",
+		"? show the keys",
+		"q close",
+	})
 end
 
 T["help"]["can be turned off"] = function()
