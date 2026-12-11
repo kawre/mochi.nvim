@@ -206,7 +206,7 @@ Source: `lua/mochi/view/components.lua`
 Fields:
 
 - `interval`: `integer?` - ms per frame
-- `name`: `mochi.view.loader_name?` - which loader, a random one by default
+- `name`: `mochi.view.loader_name?` - which loader, a random one by default; one that needs a Nerd Font turns into `dots` when `Mochi.util.nerd_font()` says there is none, and the random one is drawn from those that do not
 - `pick`: `mochi.view.loader_pick?` - which loaders the random one is drawn from
 - `style`: `(mochi.factory.element.style|fun(): mochi.factory.element.style?)?` - color of the mark
 

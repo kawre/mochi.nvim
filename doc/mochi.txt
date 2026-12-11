@@ -2823,10 +2823,24 @@ mochi.util.color()                                        *mochi.util.color()*
     A color of a highlight group as `#rrggbb`, from the first of `group` that
     has it, or nil.
 
+mochi.util.icon()                                          *mochi.util.icon()*
+    function mochi.util.icon(icon: string|integer, fallback?: string)
+      -> string
+    A Nerd Font icon, or `fallback` for users without one (`nerd_font`):
+    `Mochi.util.icon(0xf126, "*")` is a branch, or `*`. Give a fallback of
+    the same width as the icon, so the layout does not move.
+
 mochi.util.is_transparent()                      *mochi.util.is_transparent()*
     function mochi.util.is_transparent()
       -> boolean
     Check if the colorscheme is transparent.
+
+mochi.util.nerd_font()                                *mochi.util.nerd_font()*
+    function mochi.util.nerd_font()
+      -> boolean
+    Whether to draw icons from a Nerd Font: `nerd_font` in `setup` when set,
+    else `vim.g.have_nerd_font` when the config sets it (as kickstart.nvim
+    does), else true, since most users of Neovim UIs have one.
 
 mochi.util.palette()                                    *mochi.util.palette()*
     function mochi.util.palette(opts?: mochi.palette.opts)
@@ -3519,7 +3533,7 @@ mochi.view.loader.interval                        *mochi.view.loader.interval*
 
 mochi.view.loader.name                                *mochi.view.loader.name*
     mochi.view.loader_name?
-    which loader, a random one by default
+    which loader, a random one by default; one that needs a Nerd Font turns into `dots` when `Mochi.util.nerd_font()` says there is none, and the random one is drawn from those that do not
 
 mochi.view.loader.pick                                *mochi.view.loader.pick*
     mochi.view.loader_pick?
