@@ -2640,6 +2640,38 @@ local function columns_view()
 	]])
 end
 
+T["snap"]["a view in another window hovers by its own cursor"] = function()
+	run([[
+		view = Mochi.view(win, { snap = true })
+		hovered = nil
+		tick = reactive.signal(0)
+		local function item(name)
+			return m.block({
+				width = 10,
+				name,
+				on_press = function() end,
+				on_hover = function(on) if on then hovered = name end end,
+			})
+		end
+		view:render(m.flex({ function() tick(); return item("left") end, item("right") }))
+		reactive.flush()
+		vim.api.nvim_win_set_cursor(win.win, { 1, 0 })
+		vim.api.nvim_exec_autocmds("CursorMoved", { buffer = view.win.buf })
+	]])
+	eq(child.lua_get("hovered"), "left")
+	-- Another window has the cursor, far to the right, as a picker beside a
+	-- dashboard does, and the view draws again meanwhile.
+	run([[
+		vim.cmd("vsplit")
+		vim.cmd("enew")
+		vim.api.nvim_buf_set_lines(0, 0, -1, false, { ("x"):rep(40) })
+		vim.api.nvim_win_set_cursor(0, { 1, 15 })
+		tick(1)
+		reactive.flush()
+	]])
+	eq(child.lua_get("hovered"), "left")
+end
+
 T["snap"]["columns"] = new_set()
 
 T["snap"]["columns"]["j and k stay in the column"] = function()

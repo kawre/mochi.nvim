@@ -1277,9 +1277,13 @@ end
 --- Innermost interactive node under the cursor.
 ---@return integer?
 function M:node_at_cursor()
-	local cursor = api.nvim_win_get_cursor(self.win.win)
-	local col = vim.fn.virtcol(".") - 1
-	return self.engine:node_at(cursor[1] - 1, col)
+	-- The cursor of this view's window, which need not be the current one: a
+	-- view draws again while another window has the cursor, and `virtcol(".")`
+	-- would read the column there.
+	local row, col = api.nvim_win_call(self.win.win, function()
+		return vim.fn.line("."), vim.fn.virtcol(".") - 1
+	end)
+	return self.engine:node_at(row - 1, col)
 end
 
 --- Presses what is under the mouse, which `mouse` from `getmousepos()` points at,
