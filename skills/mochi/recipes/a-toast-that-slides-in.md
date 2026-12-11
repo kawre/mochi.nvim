@@ -58,11 +58,11 @@ view:render(m.block({
 
 win:map("n", "s", function()
   toast("Saved")
-end)
+end, { desc = "save" })
 win:map("n", "q", function()
   timer:stop()
   timer:close()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```

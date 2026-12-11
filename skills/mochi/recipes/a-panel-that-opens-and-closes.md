@@ -37,9 +37,9 @@ view:render(m.block({
 
 win:map("n", "<CR>", function()
   open(not open())
-end)
+end, { desc = "open or close the panel" })
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```
