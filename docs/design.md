@@ -55,8 +55,9 @@ Native leaves all this out and uses `Normal`, `Comment`, `CursorLine` and
   that big.
 - **Columns that line up are one `m.grid`**, not flex rows sized by counting.
 - **Symbols say state faster than words** (`●` `✓` `✗` `›`), and
-  `m.loader` beats a static "Loading...". Nerd Font icons are fine, by code
-  point and one cell wide.
+  `m.loader` beats a static "Loading...". Nerd Font icons are fine, one cell
+  wide, through `Mochi.util.icon(0xf126, "*")`, which falls back for users
+  without a Nerd Font.
 - **Rows in a list read fastest when they share one shape**: a narrow column
   for a state symbol when the items have a state (running, current, done;
   a saved request has none, so a dot there is only noise), the name, then
