@@ -6,7 +6,7 @@
 
 Contents:
 
-- mochi.window: window, buf_valid, close, destroy, focus, hide, is_floating, line, lines, map, on, on_show, redraw, show, size, text, toggle, undim, unmap, update, valid, win_valid
+- mochi.window: window, buf_valid, close, destroy, focus, help, hide, is_floating, line, lines, map, on, on_show, redraw, show, size, text, toggle, undim, unmap, update, valid, win_valid
 - mochi.window.Action
 - mochi.window.Backdrop
 - mochi.window.config

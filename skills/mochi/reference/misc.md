@@ -10,7 +10,7 @@ Contents:
 - mochi.logger
 - mochi.palette
 - mochi.palette.opts
-- mochi.util: blend, color, is_transparent, palette, set_hl, theme, throttle
+- mochi.util: blend, color, icon, is_transparent, nerd_font, palette, set_hl, theme, throttle
 
 ## mochi.list
 
