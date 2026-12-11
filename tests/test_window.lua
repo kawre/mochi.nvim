@@ -238,4 +238,113 @@ T["focus"]["closing with :q goes back to the window it was opened from"] = funct
 	eq(child.lua_get("vim.api.nvim_get_current_win() == left"), true)
 end
 
+T["help"] = new_set()
+
+T["help"]["? lists every key of the window with its desc, and ? closes the list"] = function()
+	child.lua([[
+		local m = require("mochi")
+		win = Mochi.window({ width = 40, height = 6, border = "rounded", enter = true })
+		Mochi.view(win, { snap = true }):render(m.button({ "go", on_press = function() end }))
+		win:map("n", "r", function() end, { desc = "refresh" })
+	]])
+	child.type_keys("?")
+	eq(child.lua_get("vim.api.nvim_get_current_win() ~= win.win"), true)
+	eq(child.lua_get("vim.api.nvim_buf_get_lines(0, 0, -1, false)"), {
+		"",
+		"      r   refresh  ",
+		"  " .. ("─"):rep(38) .. "  ",
+		"      ?   show the keys  ",
+		"  Enter   press what is under the cursor  ",
+		"      q   close  ",
+		"",
+	})
+	child.type_keys("?")
+	eq(child.lua_get("vim.api.nvim_get_current_win() == win.win"), true)
+	-- <Esc> and q close it too, and q there leaves the window under it open
+	child.type_keys("?", "q")
+	eq(child.lua_get("vim.api.nvim_get_current_win() == win.win"), true)
+	child.type_keys("?", "<Esc>")
+	eq(child.lua_get("vim.api.nvim_get_current_win() == win.win"), true)
+end
+
+T["help"]["names keys as a keyboard does, keeps the order they were bound, and the window's own keys below"] = function()
+	child.lua([[
+		local m = require("mochi")
+		win = Mochi.window({ width = 60, height = 6, border = "rounded", enter = true })
+		Mochi.view(win):render(m.component(function()
+			m.use_key("x", function() end, { desc = "toggle" })
+			m.use_key("<C-r>", function() end, { desc = "refresh" })
+			m.use_key("<S-Tab>", function() end, { desc = "back" })
+			m.use_key("gg", function() end)
+			-- The press, taken by the content, is the content's key now.
+			m.use_key("<CR>", function() end, { desc = "restart" })
+			return m.block("x")
+		end)())
+		require("mochi.reactive").flush()
+	]])
+	child.type_keys("?")
+	local lines = child.lua_get("vim.api.nvim_buf_get_lines(0, 0, -1, false)")
+	local keys = {}
+	for _, line in ipairs(lines) do
+		local key, desc = line:match("^%s+(%S+)   (%S.-)%s*$")
+		if key then
+			keys[#keys + 1] = key .. " " .. desc
+		elseif line:find("─", 1, true) then
+			keys[#keys + 1] = "---"
+		end
+	end
+	-- Enter keeps the place of the press, which was bound before the rest.
+	eq(keys, {
+		"Enter restart",
+		"x toggle",
+		"Ctrl-r refresh",
+		"Shift-Tab back",
+		"gg ·",
+		"---",
+		"? show the keys",
+		"q close",
+	})
+end
+
+T["help"]["can be turned off"] = function()
+	child.lua(
+		[[win = Mochi.window({ width = 20, height = 3, enter = true, keys = { ["?"] = false } })]]
+	)
+	eq(child.lua_get([[vim.fn.maparg("?", "n", false, true).buffer]]), vim.NIL)
+end
+
+T["use_key"] = new_set()
+
+T["use_key"]["a key says what it does now, and the window's own key comes back"] = function()
+	child.lua([[
+		local m = require("mochi")
+		open = m.signal(false)
+		win = Mochi.window({ width = 40, height = 8, border = "rounded", enter = true })
+		local Dialog = m.component(function()
+			m.use_key("q", function() open(false) end, { desc = "cancel" })
+			m.use_key("<CR>", function() end, { desc = "restart" })
+			return m.block("Restart api?")
+		end)
+		Mochi.view(win):render(m.block({ "base", m.show(open, Dialog) }))
+		function keys()
+			require("mochi.reactive").flush()
+			local out = {}
+			for _, map in ipairs(vim.api.nvim_buf_get_keymap(win.buf, "n")) do
+				out[map.lhs] = map.desc or ""
+			end
+			return out
+		end
+	]])
+	local before =
+		{ ["<CR>"] = "press what is under the cursor", ["?"] = "show the keys", q = "close" }
+	eq(child.lua_get("keys()"), before)
+	child.lua("open(true)")
+	eq(child.lua_get("keys()"), { ["<CR>"] = "restart", ["?"] = "show the keys", q = "cancel" })
+	child.lua("open(false)")
+	eq(child.lua_get("keys()"), before)
+	-- and q closes the window again
+	child.type_keys("q")
+	eq(child.lua_get("win:win_valid() == true"), false)
+end
+
 return T

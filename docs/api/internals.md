@@ -46,12 +46,6 @@ function mochi.cmd.rec_complete(args: string[], options: string[], cmds: table<s
   -> string[]
 ```
 
-### mochi.cmd.setup()
-
-```lua
-function mochi.cmd.setup()
-```
-
 ## mochi.config
 
 Source: `lua/mochi/config.lua`

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.1](https://github.com/kawre/mochi.nvim/compare/v0.13.0...v0.13.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **cmd:** make :Mochi work without setup() ([#121](https://github.com/kawre/mochi.nvim/issues/121)) ([48ea940](https://github.com/kawre/mochi.nvim/commit/48ea9406f42ef2db15be9a702521dce2d93cf250))
+
 ## [0.13.0](https://github.com/kawre/mochi.nvim/compare/v0.12.0...v0.13.0) (2026-12-06)
 
 
