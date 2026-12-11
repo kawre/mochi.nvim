@@ -72,7 +72,8 @@ Native leaves all this out and uses `Normal`, `Comment`, `CursorLine` and
   where they take no row and keep a small window compact. A confirm or other
   action popup can put its actions there too (`y Delete  n Cancel`). Border
   text is highlighted chunks the cursor cannot reach, so each such action
-  needs its own key.
+  needs its own key. Start and end it with the same plain space, so a key
+  drawn as a chip touches the border on neither side.
 - **Keys the user never has to guess.** Every key can be found on the screen
   near what it acts on. `h`/`j`/`k`/`l` stay movement, since users press them
   without thinking. How to close is always visible, with `q` closing as users
