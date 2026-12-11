@@ -67,6 +67,35 @@ function M.wo(win, bo)
 		vim.api.nvim_set_option_value(k, v, { win = win, scope = "local" })
 	end
 end
+--- Whether to draw icons from a Nerd Font: `nerd_font` in `setup` when set,
+--- else `vim.g.have_nerd_font` when the config sets it (as kickstart.nvim
+--- does), else true, since most users of Neovim UIs have one.
+---@return boolean
+function M.nerd_font()
+	local opt = Mochi.config.user.nerd_font
+	if opt ~= nil then
+		return opt == true
+	end
+	local have = vim.g.have_nerd_font
+	if have ~= nil then
+		return have == true or have == 1
+	end
+	return true
+end
+
+--- A Nerd Font icon, or `fallback` for users without one (`nerd_font`):
+--- `Mochi.util.icon(0xf126, "*")` is a branch, or `*`. Give a fallback of
+--- the same width as the icon, so the layout does not move.
+---@param icon string|integer the icon, or its code point
+---@param fallback? string drawn without a Nerd Font, `*` by default
+---@return string
+function M.icon(icon, fallback)
+	if not M.nerd_font() then
+		return fallback or "*"
+	end
+	return type(icon) == "number" and vim.fn.nr2char(icon) or icon --[[@as string]]
+end
+
 --- Calls `fn` at once, and then at most once every `ms` while it keeps being
 --- asked for, with the last ask always answered: for what fires many times in a
 --- row, such as each step of dragging a window's edge.
