@@ -16,6 +16,8 @@ local styles = require("mochi.window.styles")
 ---@field package events { event: string|string[], opts: mochi.window.Event, id?: integer }[]
 ---@field package meta table<string, any>
 ---@field package closed? boolean
+---@field package opener? integer the window that was current when it opened
+---@field package help_win? mochi.window
 ---@overload fun(opts?: mochi.window.config|{}): mochi.window
 local M = Mochi.object()
 
@@ -543,6 +545,8 @@ function M:open_win()
 		enter = false
 	end
 	local opts = self:win_opts()
+	-- Where the cursor was, to go back to on close.
+	self.opener = enter and vim.api.nvim_get_current_win() or nil
 	if position == "float" then
 		self.win = vim.api.nvim_open_win(self.buf, enter, opts)
 	elseif position == "current" then
@@ -810,12 +814,186 @@ function M:unmap(mode, lhs, opts)
 	end
 end
 
+--- Names of special keys as a keyboard shows them.
+local KEY_NAMES = {
+	CR = "Enter",
+	Esc = "Esc",
+	Tab = "Tab",
+	BS = "Backspace",
+	Space = "Space",
+	Del = "Delete",
+	Up = "↑",
+	Down = "↓",
+	Left = "←",
+	Right = "→",
+}
+local MODIFIERS = { C = "Ctrl", S = "Shift", M = "Alt", A = "Alt", D = "Cmd" }
+
+--- A key as a keyboard names it: `<C-R>` is `Ctrl-r`, `<CR>` is `Enter`, and
+--- `dd` stays `dd`.
+---@param lhs string as `keytrans` gives it
+---@return string
+local function key_label(lhs)
+	return (
+		lhs:gsub("<([^<>]+)>", function(inner)
+			local parts = vim.split(inner, "-", { plain = true })
+			local key = table.remove(parts)
+			if key == "" then
+				-- `<C-->`: the key is the minus itself.
+				table.remove(parts)
+				key = "-"
+			end
+			local out = {}
+			for _, mod in ipairs(parts) do
+				out[#out + 1] = MODIFIERS[mod] or mod
+			end
+			if #parts > 0 and #key == 1 then
+				key = key:lower()
+			end
+			out[#out + 1] = KEY_NAMES[key] or key
+			return table.concat(out, "-")
+		end)
+	)
+end
+
+--- Shows the keys of the window in a popup over it, each with what it does
+--- (the `desc` of its mapping), or closes the popup when it is open. The keys
+--- the content binds come first, in the order they were bound, and the
+--- window's own keys, such as `q` and `?`, below them. Every window has it on
+--- `?`, as it has `close` on `q`, unless `keys` sets `?` to `false`. A key
+--- mapped without a `desc` shows with none, so give each one.
+function M:help()
+	if self.help_win and self.help_win:valid() then
+		self.help_win:close()
+		self.help_win = nil
+		return
+	end
+	if not self:buf_valid() then
+		return
+	end
+
+	-- The binding of each key now is the last one set for it, by the key as
+	-- `keytrans` spells it: `<C-r>` and `<C-R>` are one key.
+	local function spell(lhs)
+		return vim.fn.keytrans(vim.keycode(lhs))
+	end
+	local live = {}
+	for i, spec in ipairs(self.keys) do
+		if (spec.mode or "n") == "n" then
+			live[spell(spec[1])] = { index = i, spec = spec }
+		end
+	end
+
+	local own, window = {}, {}
+	local strwidth = vim.api.nvim_strwidth
+	local key_width = 0
+	for _, map in ipairs(vim.api.nvim_buf_get_keymap(self.buf, "n")) do
+		local key = map.lhsraw and vim.fn.keytrans(map.lhsraw) or map.lhs
+		local found = live[spell(map.lhs)]
+		local spec = found and found.spec
+		local row = {
+			label = key_label(key),
+			desc = map.desc or "",
+			order = found and found.index or math.huge,
+			key = key,
+		}
+		-- Actions of the window, such as `close`, and the view's press.
+		local is_window = spec and (type(spec[2]) == "string" or spec._window)
+		table.insert(is_window and window or own, row)
+		key_width = math.max(key_width, strwidth(row.label))
+	end
+	local function by_order(a, b)
+		if a.order ~= b.order then
+			return a.order < b.order
+		end
+		return a.key:lower() < b.key:lower()
+	end
+	table.sort(own, by_order)
+	-- The window's own keys are set in no particular order: by name, then.
+	table.sort(window, function(a, b)
+		return a.label:lower() < b.label:lower()
+	end)
+
+	-- Rows of text, and the highlights on each: a key is in the accent, the window's
+	-- own keys are quieter, and a rule parts the two.
+	local PAD = "  "
+	local lines, marks, longest = { "" }, {}, 0
+	local function add(row, key_hl, desc_hl)
+		-- Keys end at one edge, so the descriptions start in one column.
+		local chip = row.label
+		local lead = PAD .. (" "):rep(key_width - strwidth(row.label))
+		local gap = "   "
+		local desc = row.desc ~= "" and row.desc or "·"
+		local line = lead .. chip .. gap .. desc .. PAD
+		lines[#lines + 1] = line
+		longest = math.max(longest, strwidth(line))
+		local desc_col = #lead + #chip + #gap
+		marks[#marks + 1] = { #lines - 1, #lead, #lead + #chip, key_hl }
+		marks[#marks + 1] = {
+			#lines - 1,
+			desc_col,
+			desc_col + #desc,
+			row.desc ~= "" and desc_hl or "MochiFaint",
+		}
+	end
+	for _, row in ipairs(own) do
+		add(row, "MochiTitle", "MochiText")
+	end
+	local rule
+	if #own > 0 and #window > 0 then
+		lines[#lines + 1] = ""
+		rule = #lines
+	end
+	for _, row in ipairs(window) do
+		add(row, "MochiMuted", "MochiMuted")
+	end
+	lines[#lines + 1] = ""
+
+	local title = "Keys"
+	local width = math.max(longest, strwidth(title) + 14, 18)
+	if rule then
+		lines[rule] = PAD .. ("─"):rep(width - 2 * #PAD) .. PAD
+		marks[#marks + 1] = { rule - 1, 0, #lines[rule], "MochiBorder" }
+	end
+
+	self.help_win = M({
+		text = lines,
+		width = width,
+		height = #lines,
+		border = "rounded",
+		-- Close is a bold chip at the top right, as on every window.
+		title = {
+			{ " " .. title .. "  ", "MochiTitle" },
+			{ " q ", "MochiKey" },
+			{ " close ", "MochiTitle" },
+		},
+		title_pos = "right",
+		backdrop = false,
+		zindex = (self.opts.zindex or 50) + 10,
+		enter = true,
+		bo = { modifiable = false },
+		keys = { ["?"] = "close", ["<Esc>"] = "close" },
+		wo = {
+			cursorline = false,
+			winhighlight = "Normal:MochiNormal,FloatBorder:MochiBorder,FloatTitle:MochiTitle",
+		},
+	})
+	local ns = vim.api.nvim_create_namespace("mochi.window.help")
+	for _, mark in ipairs(marks) do
+		vim.api.nvim_buf_set_extmark(self.help_win.buf, ns, mark[1], mark[2], {
+			end_col = mark[3],
+			hl_group = mark[4],
+		})
+	end
+end
+
 ---@package
 function M:_keymap_set(spec)
 	local opts = vim.deepcopy(spec)
 	opts[1] = nil
 	opts[2] = nil
 	opts.mode = nil
+	opts._window = nil
 	-- `buffer`, not `buf`, which only Neovim 0.13 and later know.
 	---@diagnostic disable-next-line: cast-type-mismatch
 	---@cast opts vim.keymap.set.Opts|{ buffer?: integer }
@@ -869,10 +1047,22 @@ function M:on_close()
 	if self.opts.on_close then
 		self.opts.on_close(self)
 	end
-	-- Go back to the previous window when closing,
-	-- and it's the current window
+	-- Go back to the window it was opened from, when it is the current one:
+	-- a popup over a popup gives the cursor back to the one under it, not to
+	-- whichever window Neovim picks.
 	if vim.api.nvim_get_current_win() == self.win then
-		pcall(vim.cmd.wincmd, "p")
+		local opener = self.opener
+		if
+			not (
+				opener
+				and opener ~= self.win
+				and vim.api.nvim_win_is_valid(opener)
+				and vim.api.nvim_win_get_tabpage(opener) == vim.api.nvim_get_current_tabpage()
+				and pcall(vim.api.nvim_set_current_win, opener)
+			)
+		then
+			pcall(vim.cmd.wincmd, "p")
+		end
 	end
 end
 

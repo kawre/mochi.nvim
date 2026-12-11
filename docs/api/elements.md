@@ -211,7 +211,8 @@ Renders `content` while `when()` is truthy, and `fallback` otherwise.
 function mochi.use_key(lhs: string, fn: function, opts?: vim.keymap.set.Opts|{ mode?: string|string[] })
 ```
 
-Binds a key for as long as the calling component stays mounted.
+Binds a key for as long as the calling component stays mounted. Give it a
+`desc`: the window's `?` lists it.
 
 ### mochi.use_view()
 

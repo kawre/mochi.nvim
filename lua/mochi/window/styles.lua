@@ -15,6 +15,7 @@ M.default = {
 	bo = {},
 	keys = {
 		q = "close",
+		["?"] = { "help", desc = "show the keys" },
 	},
 }
 

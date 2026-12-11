@@ -243,7 +243,8 @@ mochi.show()                                                    *mochi.show()*
 
 mochi.use_key()                                              *mochi.use_key()*
     function mochi.use_key(lhs: string, fn: function, opts?: vim.keymap.set.Opts|{ mode?: string|string[] })
-    Binds a key for as long as the calling component stays mounted.
+    Binds a key for as long as the calling component stays mounted. Give it a
+    `desc`: the window's `?` lists it.
 
 mochi.use_view()                                            *mochi.use_view()*
     function mochi.use_view()
@@ -2822,10 +2823,24 @@ mochi.util.color()                                        *mochi.util.color()*
     A color of a highlight group as `#rrggbb`, from the first of `group` that
     has it, or nil.
 
+mochi.util.icon()                                          *mochi.util.icon()*
+    function mochi.util.icon(icon: string|integer, fallback?: string)
+      -> string
+    A Nerd Font icon, or `fallback` for users without one (`nerd_font`):
+    `Mochi.util.icon(0xf126, "*")` is a branch, or `*`. Give a fallback of
+    the same width as the icon, so the layout does not move.
+
 mochi.util.is_transparent()                      *mochi.util.is_transparent()*
     function mochi.util.is_transparent()
       -> boolean
     Check if the colorscheme is transparent.
+
+mochi.util.nerd_font()                                *mochi.util.nerd_font()*
+    function mochi.util.nerd_font()
+      -> boolean
+    Whether to draw icons from a Nerd Font: `nerd_font` in `setup` when set,
+    else `vim.g.have_nerd_font` when the config sets it (as kickstart.nvim
+    does), else true, since most users of Neovim UIs have one.
 
 mochi.util.palette()                                    *mochi.util.palette()*
     function mochi.util.palette(opts?: mochi.palette.opts)
@@ -2984,7 +2999,9 @@ mochi.view:unmount()                                    *mochi.view:unmount()*
 mochi.view:width()                                        *mochi.view:width()*
     mochi.view:width()
       -> integer
-    Width to lay out at, which hidden windows can only estimate.
+    Width to lay out at, which hidden windows can only estimate. Only the text
+    area counts: a number, sign or fold column takes cells from the left, and a
+    frame laid out for the whole window would scroll sideways under them.
 
 ==============================================================================
 mochi.view.border_preset                            *mochi.view.border_preset*
@@ -3516,7 +3533,7 @@ mochi.view.loader.interval                        *mochi.view.loader.interval*
 
 mochi.view.loader.name                                *mochi.view.loader.name*
     mochi.view.loader_name?
-    which loader, a random one by default
+    which loader, a random one by default; one that needs a Nerd Font turns into `dots` when `Mochi.util.nerd_font()` says there is none, and the random one is drawn from those that do not
 
 mochi.view.loader.pick                                *mochi.view.loader.pick*
     mochi.view.loader_pick?
@@ -3922,6 +3939,15 @@ mochi.window:destroy()                                *mochi.window:destroy()*
 mochi.window:focus()                                    *mochi.window:focus()*
     mochi.window:focus()
     Makes it the current window.
+
+mochi.window:help()                                      *mochi.window:help()*
+    mochi.window:help()
+    Shows the keys of the window in a popup over it, each with what it does
+    (the `desc` of its mapping), or closes the popup when it is open. The keys
+    the content binds come first, in the order they were bound, and the
+    window's own keys, such as `q` and `?`, below them. Every window has it on
+    `?`, as it has `close` on `q`, unless `keys` sets `?` to `false`. A key
+    mapped without a `desc` shows with none, so give each one.
 
 mochi.window:hide()                                      *mochi.window:hide()*
     mochi.window:hide()

@@ -246,6 +246,7 @@ function M:new(win, opts)
 	end
 
 	on("WinScrolled", function()
+		self:keep_left()
 		self:update_scroll()
 		self:place_images()
 	end, { pattern = "*" })
@@ -307,10 +308,46 @@ function M:new(win, opts)
 	end
 end
 
---- Width to lay out at, which hidden windows can only estimate.
+--- Width to lay out at, which hidden windows can only estimate. Only the text
+--- area counts: a number, sign or fold column takes cells from the left, and a
+--- frame laid out for the whole window would scroll sideways under them.
 ---@return integer
 function M:width()
-	return self.win:win_valid() and api.nvim_win_get_width(self.win.win) or vim.o.columns
+	if not self.win:win_valid() then
+		return vim.o.columns
+	end
+	local info = vim.fn.getwininfo(self.win.win)[1]
+	return math.max(info.width - info.textoff, 1)
+end
+
+--- Scrolls back to the first column when the window went sideways with nothing
+--- to show there, as `zl`, a sideways wheel or 'virtualedit' can do: the frame
+--- fits its width, so a scrolled one is only cut on the left. Content wider
+--- than the window, such as `white_space = "nowrap"`, still scrolls to be seen.
+---@package
+function M:keep_left()
+	local win = self.win.win
+	if not self.win:win_valid() then
+		return
+	end
+	api.nvim_win_call(win, function()
+		local view = vim.fn.winsaveview()
+		if view.leftcol == 0 then
+			return
+		end
+		local width = self:width()
+		local first, last = vim.fn.line("w0"), vim.fn.line("w$")
+		for _, line in ipairs(api.nvim_buf_get_lines(0, first - 1, last, false)) do
+			if vim.fn.strdisplaywidth(line) > width then
+				return
+			end
+		end
+		-- A cursor past the end of its line, with 'virtualedit', would scroll
+		-- the window right back: it comes onto the line.
+		local line = api.nvim_get_current_line()
+		local col = math.min(view.col, math.max(#line - 1, 0))
+		vim.fn.winrestview({ leftcol = 0, col = col, coladd = 0 })
+	end)
 end
 
 --- Lays out for the window's width if it changed, or `always`, returning
@@ -327,6 +364,8 @@ function M:sync_width(always)
 	self.commands:resize(width)
 	self.width_cells(width)
 	self.height_cells(self:height())
+	-- A narrower frame than before can leave the window scrolled past it.
+	self:keep_left()
 	return true
 end
 
@@ -1350,6 +1389,7 @@ end, api.nvim_create_namespace("mochi_clicks"))
 ---@param keys? string|string[]|false
 ---@package
 function M:bind_press(keys)
+	local PRESS_DESC = "press what is under the cursor"
 	if keys == false then
 		return
 	end
@@ -1364,12 +1404,14 @@ function M:bind_press(keys)
 						api.nvim_feedkeys(vim.keycode(lhs), "n", false)
 					end
 				end,
+				desc = PRESS_DESC,
 			},
 		}
 		self.key_stacks["n " .. lhs] = stack
 		self.win:map("n", lhs, function()
 			stack[#stack].fn()
-		end)
+		end, { desc = PRESS_DESC, _window = true })
+		stack.spec = self.win.keys[#self.win.keys]
 		self.press_keys = self.press_keys or {}
 		table.insert(self.press_keys, lhs)
 	end

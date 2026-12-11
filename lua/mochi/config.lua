@@ -2,6 +2,9 @@
 local M = {
 	user = {
 		logging = true,
+		--- Whether icons from a Nerd Font are drawn (`Mochi.util.icon`, loaders).
+		--- Unset, it follows `vim.g.have_nerd_font`, and is true without that.
+		-- nerd_font = true,
 		animate = {
 			--- The most frames a second animations move at, `math.huge` for no cap.
 			--- Match it to the display, such as 60, 120 or 180.
@@ -25,7 +28,7 @@ local M = {
 	name = "mochi.nvim",
 	--- The version of mochi.nvim. release-please sets it with the one in
 	--- Cargo.toml, which the engine reports as `require("mochi.core").version`.
-	version = "0.13.0", -- x-release-please-version
+	version = "0.13.1", -- x-release-please-version
 	--- The oldest Neovim mochi.nvim supports. CI tests every release from it up.
 	min_nvim = "0.10.0",
 	debug = false,

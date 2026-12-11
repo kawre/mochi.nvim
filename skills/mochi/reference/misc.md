@@ -187,6 +187,17 @@ function mochi.util.color(group: string|string[], prop?: string)
 A color of a highlight group as `#rrggbb`, from the first of `group` that
 has it, or nil.
 
+### mochi.util.icon()
+
+```lua
+function mochi.util.icon(icon: string|integer, fallback?: string)
+  -> string
+```
+
+A Nerd Font icon, or `fallback` for users without one (`nerd_font`):
+`Mochi.util.icon(0xf126, "*")` is a branch, or `*`. Give a fallback of
+the same width as the icon, so the layout does not move.
+
 ### mochi.util.is_transparent()
 
 ```lua
@@ -195,6 +206,17 @@ function mochi.util.is_transparent()
 ```
 
 Check if the colorscheme is transparent.
+
+### mochi.util.nerd_font()
+
+```lua
+function mochi.util.nerd_font()
+  -> boolean
+```
+
+Whether to draw icons from a Nerd Font: `nerd_font` in `setup` when set,
+else `vim.g.have_nerd_font` when the config sets it (as kickstart.nvim
+does), else true, since most users of Neovim UIs have one.
 
 ### mochi.util.palette()
 
