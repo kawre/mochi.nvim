@@ -51,5 +51,5 @@ view:render(m.block({
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end, { desc = "close" })
+end)
 ```

@@ -29,7 +29,7 @@ view:render(m.block({
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end, { desc = "close" })
+end)
 ```
 
 Count the rows: content taller than the window is cut off at the bottom, so

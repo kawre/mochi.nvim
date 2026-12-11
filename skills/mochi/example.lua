@@ -179,7 +179,7 @@ local function open_actions(i)
 	}))
 	pop:map("n", "q", function()
 		close(view, pop)
-	end, { desc = "close" })
+	end)
 end
 
 ---------------------------------------------------------------------------
@@ -193,13 +193,13 @@ local App = m.component(function()
 
 	m.use_key("j", function()
 		selected(selected() % #services + 1)
-	end, { desc = "next service" })
+	end)
 	m.use_key("k", function()
 		selected((selected() - 2) % #services + 1)
-	end, { desc = "previous service" })
+	end)
 	m.use_key("<CR>", function()
 		open_actions(selected())
-	end, { desc = "actions for the service" })
+	end)
 
 	local rows = {}
 	for i in ipairs(services) do
@@ -250,4 +250,4 @@ view:render(App())
 
 win:map("n", "q", function()
 	close(view, win)
-end, { desc = "close" })
+end)

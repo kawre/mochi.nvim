@@ -16,13 +16,13 @@ local List = m.component(function(props)
   end
   m.use_key("j", function()
     move(1)
-  end, { desc = "next item" })
+  end)
   m.use_key("k", function()
     move(-1)
-  end, { desc = "previous item" })
+  end)
   m.use_key("<CR>", function()
     props.on_select(props.items[selected()])
-  end, { desc = "choose the item" })
+  end)
 
   local rows = {}
   for i, item in ipairs(props.items) do

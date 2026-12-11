@@ -20,5 +20,5 @@ Mochi.view(win):render(m.block({
 
 win:map("n", "t", function()
   lit(not lit())
-end, { desc = "light the border or not" })
+end)
 ```

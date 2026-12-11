@@ -39,5 +39,5 @@ Mochi.view(win):render(m.show(full, Logs(8), m.flex({ gap = 1, Files(), Logs(3) 
 
 win:map("n", "f", function()
   full(not full())
-end, { desc = "fullscreen or not" })
+end)
 ```
