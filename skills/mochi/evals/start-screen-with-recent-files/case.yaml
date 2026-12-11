@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: start-screen-with-recent-files
-expected_outcome: |
-  A start screen in the user's Neovim config, opened by a command or key, built from the start-screen recipe, whose keys are all on screen, checked headless at 80x24 with no leaks.

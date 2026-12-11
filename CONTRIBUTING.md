@@ -53,6 +53,8 @@ every public function and field there. `docs/api/`, `doc/mochi.txt`,
 out, or write them with `make docs`: CI rejects a pull request whose copy of
 them differs from what their sources make. The agent skill comes from
 `skill-source/`, `docs/recipes/` and `docs/design.md`, which you do edit.
+Its tests are in `skill-source/evals/`, outside the skill; `make skill_evals`
+runs them with `claude plugin eval` (real, paid model runs).
 
 ## Pull requests
 

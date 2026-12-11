@@ -1180,13 +1180,8 @@ local function skills(api)
 			write(dir .. "/" .. name, read(root .. "/skill-source/" .. name))
 		end
 	end
-	-- The skill's tests, a folder each, where skill-creator and
-	-- `claude plugin eval` look for them.
-	for name, kind in vim.fs.dir(root .. "/skill-source/evals", { depth = 3 }) do
-		if kind == "file" then
-			write(dir .. "/evals/" .. name, read(root .. "/skill-source/evals/" .. name))
-		end
-	end
+	-- The skill's tests, in skill-source/evals/, stay out of it: users get the
+	-- skill as it is here. `make skill_evals` runs them on a copy.
 	for name, kind in vim.fs.dir(root .. "/docs/recipes") do
 		if kind == "file" then
 			write(dir .. "/recipes/" .. name, read(root .. "/docs/recipes/" .. name))
