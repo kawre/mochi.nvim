@@ -24,7 +24,28 @@ function M.use_view()
 	return view
 end
 
---- Binds a key for as long as the calling component stays mounted.
+--- Gives the key the `desc` of the binding it runs now, so that `?` lists
+--- what the key does now: a popup's `q` says what it closes while it is
+--- open, and the window's own `q` comes back once it has gone.
+---@param win mochi.window
+---@param stack { spec: mochi.window.Keys, [integer]: { opts?: table, desc?: string } }
+local function describe(win, stack)
+	local top = stack[#stack]
+	local desc = top.opts and top.opts.desc or top.desc
+	-- The view's press is the window's own key until a component takes it.
+	if stack.spec._window ~= nil then
+		stack.spec._window = #stack == 1
+	end
+	if stack.spec.desc ~= desc then
+		stack.spec.desc = desc
+		if win:buf_valid() then
+			win:_keymap_set(stack.spec)
+		end
+	end
+end
+
+--- Binds a key for as long as the calling component stays mounted. Give it a
+--- `desc`: the window's `?` lists it.
 ---@param lhs string
 ---@param fn function
 ---@param opts? vim.keymap.set.Opts|{ mode?: string|string[] }
@@ -39,7 +60,8 @@ function M.use_key(lhs, fn, opts)
 
 	-- Components can overlap, such as pages during a slide, so the latest one wins
 	-- and the key goes back to the one before it when that unmounts, or to the
-	-- view's own press when it was a press key.
+	-- view's own press when it was a press key, or to the window's own key,
+	-- such as `q`, when the window had one.
 	for _, m in ipairs(modes) do
 		local id = m .. " " .. lhs
 		local stack = view.key_stacks[id]
@@ -48,11 +70,15 @@ function M.use_key(lhs, fn, opts)
 			view.key_stacks[id] = stack
 			win:map(m, lhs, function()
 				stack[#stack].fn()
-			end, opts)
+			end, vim.deepcopy(opts))
+			stack.spec = win.keys[#win.keys]
 		end
 
 		local entry = { fn = fn, opts = opts }
 		table.insert(stack, entry)
+		if stack.spec then
+			describe(win, stack)
+		end
 
 		reactive.on_cleanup(function()
 			for i, other in ipairs(stack) do
@@ -62,9 +88,34 @@ function M.use_key(lhs, fn, opts)
 				end
 			end
 
-			if #stack == 0 then
-				view.key_stacks[id] = nil
-				win:unmap(m, lhs)
+			if #stack > 0 then
+				if stack.spec then
+					describe(win, stack)
+				end
+				return
+			end
+			view.key_stacks[id] = nil
+			-- Take away this binding only; a key the window had before it is
+			-- set again.
+			for i, spec in ipairs(win.keys) do
+				if spec == stack.spec then
+					table.remove(win.keys, i)
+					break
+				end
+			end
+			local before
+			for _, spec in ipairs(win.keys) do
+				if spec[1] == lhs and (spec.mode or "n") == m then
+					before = spec
+				end
+			end
+			if not win:buf_valid() then
+				return
+			end
+			if before then
+				win:_keymap_set(before)
+			else
+				pcall(vim.keymap.del, m, lhs, { buffer = win.buf })
 			end
 		end)
 	end
@@ -195,7 +246,6 @@ function M.setup(opts)
 	local animate = Mochi.config.user.animate or {}
 	Mochi.animate.vrr = animate.vrr ~= false
 	Mochi.animate.set_fps(animate.fps or 60)
-	Mochi.cmd.setup()
 end
 
 return M
