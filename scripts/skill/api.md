@@ -174,9 +174,10 @@ view:render(m.block({
 - `m.motion.slide(key, render, { duration?, forward? }?)` slides between pages
   as `key()` changes (`forward` is `fun(from, to): boolean`). Also a preset.
 - `m.use_view()` gives the view of the current component, and
-  `m.use_key(lhs, fn, opts?)` binds a key while the component is mounted
-  (overlapping components such as pages in `m.motion.slide` stack cleanly —
-  the latest one wins and the previous binding is restored on unmount).
+  `m.use_key(lhs, fn, { desc = "..." })` binds a key while the component is
+  mounted (overlapping components such as pages in `m.motion.slide` stack
+  cleanly — the latest one wins and the previous binding is restored on
+  unmount).
 - `m.provide` / `m.inject` pass values down without props.
 - `Mochi.list(items)` wraps a plain table with list methods:
   `Mochi.list(names):map(function(name) return m.block(name) end)` builds
@@ -191,8 +192,12 @@ Three ways to bind keys; pick by what the key does:
 | --- | --- |
 | Rows or buttons the user moves between and presses: a menu, a list that opens things, choices in a popup | `Mochi.view(win, { snap = true })` and an `m.button` per row. `j`/`k`, the mouse and `<CR>` come with it; `on_hover` styles the row under the cursor, `on_press` runs it. |
 | The selection drives something else on the screen (a details panel), or the selection must persist while the cursor is elsewhere | `snap` as above, with `on_hover` writing the selection to a signal the rest reads (recipe *A list with a details panel*); or, with no cursor at all, the signal moved by `m.use_key("j", ...)` (recipe *List moved with keys*) |
-| A key of a component: it works while the component is mounted | `m.use_key(lhs, fn)` inside `m.component` |
-| A key of the window: it lives as long as the window (`q`, an action's letter) | `win:map("n", lhs, fn)` |
+| A key of a component: it works while the component is mounted | `m.use_key(lhs, fn, { desc = "..." })` inside `m.component` |
+| A key of the window: it lives as long as the window (`q`, an action's letter) | `win:map("n", lhs, fn, { desc = "..." })` |
+
+Give every key a `desc`, a few words on what it does (`"next item"`,
+`"close"`): `?` in a mochi window lists the keys by it, and a key without
+one shows there with nothing beside it.
 
 - **`snap = true` moves by columns.** `j`/`k` keep to the card the cursor is
   in, and `h`/`l` cross to the nearest button in the card beside it, so cards

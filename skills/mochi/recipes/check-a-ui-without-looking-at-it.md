@@ -36,11 +36,11 @@ view:render(m.block({
 }))
 win:map("n", "+", function()
   count(count() + 1)
-end)
+end, { desc = "count up" })
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 
 check.dump({ label = "initial" })
 check.feed("+++")

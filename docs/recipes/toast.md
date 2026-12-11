@@ -31,7 +31,7 @@ local App = m.component(function()
 
   m.use_key("s", function()
     flash("Saved")
-  end)
+  end, { desc = "save" })
 
   return m.block({
     m.block("press s to save", "Comment"),
@@ -61,5 +61,5 @@ view:render(App())
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```

@@ -55,9 +55,9 @@ local win = Mochi.window({ width = 40, height = 6, border = "rounded", enter = t
 local view = Mochi.view(win)
 view:render(m.block({ padding = { 0, 1 }, m.block("Output", "Title"), Output() }))
 
-win:map("n", "r", refresh)
+win:map("n", "r", refresh, { desc = "refresh" })
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```

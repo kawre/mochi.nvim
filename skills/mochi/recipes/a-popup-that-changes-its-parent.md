@@ -51,11 +51,11 @@ local function open_actions()
       end,
     }),
   }))
-  pop:map("n", "q", close)
+  pop:map("n", "q", close, { desc = "cancel" })
   pop:map("n", "s", function()
     choose("stopped")
-  end)
+  end, { desc = "stop the service" })
 end
 
-win:map("n", "<CR>", open_actions)
+win:map("n", "<CR>", open_actions, { desc = "actions for the service" })
 ```

@@ -38,5 +38,5 @@ view:render(m.block({
 win:map("n", "q", function()
   view:destroy() -- stops the timer and unregisters the view, then the window goes
   win:close()
-end)
+end, { desc = "close" })
 ```

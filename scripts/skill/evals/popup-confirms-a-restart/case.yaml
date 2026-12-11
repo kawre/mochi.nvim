@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: popup-confirms-a-restart
+expected_outcome: |
+  A confirmation popup over the dashboard that updates the list when done, closes cleanly with q and :q, keeps the destructive action apart from navigation, and leaves no leaks.

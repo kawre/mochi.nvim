@@ -44,7 +44,7 @@ local function open_actions(name)
       vim.notify("remove " .. name)
     end),
   }))
-  pop:map("n", "q", close)
+  pop:map("n", "q", close, { desc = "close" })
 end
 
 open_actions("api")

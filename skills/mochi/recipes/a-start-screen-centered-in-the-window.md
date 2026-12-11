@@ -60,7 +60,7 @@ end
 -- An action is a row of the screen, with its key on it.
 local function Action(a)
   local hovered = m.signal(false)
-  win:map("n", a.key, a.run)
+  win:map("n", a.key, a.run, { desc = a.label })
   return m.button({
     width = "full",
     on_press = a.run,
@@ -115,7 +115,7 @@ view:render(m.flex({
 win:map("n", "q", function()
   view:destroy()
   win:close()
-end)
+end, { desc = "close" })
 ```
 
 `width = "full"` makes a button as wide as its column; give it no `padding`,
