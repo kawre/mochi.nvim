@@ -60,6 +60,19 @@ mochi.window:focus()
 
 Makes it the current window.
 
+### mochi.window:help()
+
+```lua
+mochi.window:help()
+```
+
+Shows the keys of the window in a popup over it, each with what it does
+(the `desc` of its mapping), or closes the popup when it is open. The keys
+the content binds come first, in the order they were bound, and the
+window's own keys, such as `q` and `?`, below them. Every window has it on
+`?`, as it has `close` on `q`, unless `keys` sets `?` to `false`. A key
+mapped without a `desc` shows with none, so give each one.
+
 ### mochi.window:hide()
 
 ```lua

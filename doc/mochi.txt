@@ -243,7 +243,8 @@ mochi.show()                                                    *mochi.show()*
 
 mochi.use_key()                                              *mochi.use_key()*
     function mochi.use_key(lhs: string, fn: function, opts?: vim.keymap.set.Opts|{ mode?: string|string[] })
-    Binds a key for as long as the calling component stays mounted.
+    Binds a key for as long as the calling component stays mounted. Give it a
+    `desc`: the window's `?` lists it.
 
 mochi.use_view()                                            *mochi.use_view()*
     function mochi.use_view()
@@ -3924,6 +3925,15 @@ mochi.window:destroy()                                *mochi.window:destroy()*
 mochi.window:focus()                                    *mochi.window:focus()*
     mochi.window:focus()
     Makes it the current window.
+
+mochi.window:help()                                      *mochi.window:help()*
+    mochi.window:help()
+    Shows the keys of the window in a popup over it, each with what it does
+    (the `desc` of its mapping), or closes the popup when it is open. The keys
+    the content binds come first, in the order they were bound, and the
+    window's own keys, such as `q` and `?`, below them. Every window has it on
+    `?`, as it has `close` on `q`, unless `keys` sets `?` to `false`. A key
+    mapped without a `desc` shows with none, so give each one.
 
 mochi.window:hide()                                      *mochi.window:hide()*
     mochi.window:hide()
