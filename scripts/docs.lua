@@ -7,7 +7,7 @@
 --   doc/mochi.txt        the same as Vim help, for `:help mochi`
 --   docs/engine.md        the engine, from the `//!` and `///` comments in Rust
 --   skills/mochi/   an Agent Skill, the format Claude, Codex and others
---                         read: SKILL.md from scripts/skill.md, and
+--                         read: SKILL.md from skill-source/skill.md, and
 --                         docs/api/*.md as reference/, and the breaking
 --                         changes of CHANGELOG.md as reference/migration.md
 --
@@ -1167,22 +1167,24 @@ end
 local function skills(api)
 	local dir = root .. "/skills/mochi"
 	vim.fn.delete(dir, "rf")
-	local template = read(root .. "/scripts/skill.md")
+	local template = read(root .. "/skill-source/skill.md")
 	write(dir .. "/SKILL.md", (template:gsub("{{version}}", version())))
-	-- The example app, written by hand, as it is, and the recipes and the
+	-- The rest of skill-source/ (the example app, written by hand, as it is,
+	-- and api.md and setup.md), and the recipes and the
 	-- design guide, which are docs/recipes/ and docs/design.md: one source,
 	-- for people in docs/ and for agents here. A recipe per file, so an agent
 	-- reads only the one it needs.
-	for name, kind in vim.fs.dir(root .. "/scripts/skill") do
-		if kind == "file" then
-			write(dir .. "/" .. name, read(root .. "/scripts/skill/" .. name))
+	for name, kind in vim.fs.dir(root .. "/skill-source") do
+		-- skill.md is the template of SKILL.md, written above.
+		if kind == "file" and name ~= "skill.md" then
+			write(dir .. "/" .. name, read(root .. "/skill-source/" .. name))
 		end
 	end
 	-- The skill's tests, a folder each, where skill-creator and
 	-- `claude plugin eval` look for them.
-	for name, kind in vim.fs.dir(root .. "/scripts/skill/evals", { depth = 3 }) do
+	for name, kind in vim.fs.dir(root .. "/skill-source/evals", { depth = 3 }) do
 		if kind == "file" then
-			write(dir .. "/evals/" .. name, read(root .. "/scripts/skill/evals/" .. name))
+			write(dir .. "/evals/" .. name, read(root .. "/skill-source/evals/" .. name))
 		end
 	end
 	for name, kind in vim.fs.dir(root .. "/docs/recipes") do

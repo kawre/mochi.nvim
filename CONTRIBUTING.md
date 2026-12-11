@@ -52,7 +52,7 @@ every public function and field there. `docs/api/`, `doc/mochi.txt`,
 `llms.txt` and `skills/mochi/` are written by CI after a merge. Leave them
 out, or write them with `make docs`: CI rejects a pull request whose copy of
 them differs from what their sources make. The agent skill comes from
-`scripts/skill.md`, `docs/recipes/` and `docs/design.md`, which you do edit.
+`skill-source/`, `docs/recipes/` and `docs/design.md`, which you do edit.
 
 ## Pull requests
 

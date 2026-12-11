@@ -1,7 +1,7 @@
 ---@module 'mini.test'
 
 -- The code the skill gives to agents, run: every block of docs/recipes/
--- and the whole of scripts/skill/example.lua, so the examples keep working as
+-- and the whole of skill-source/example.lua, so the examples keep working as
 -- the API changes, and what the text says about them stays true.
 
 local new_set = MiniTest.new_set
@@ -222,7 +222,7 @@ T["the design guide has no Lua code to copy"] = function()
 	eq(#blocks("docs/design.md"), 0)
 	eq(read("docs/design.md"):find("for reference only", 1, true) ~= nil, true)
 	eq(
-		read("scripts/skill.md"):find("All code in this skill is for reference only", 1, true)
+		read("skill-source/skill.md"):find("All code in this skill is for reference only", 1, true)
 			~= nil,
 		true
 	)
@@ -231,7 +231,7 @@ end
 -- SKILL.md links every recipe and reference file itself: an agent may only
 -- skim a file that another reference file points to.
 T["SKILL.md links every recipe, with its heading"] = function()
-	local skill = read("scripts/skill.md")
+	local skill = read("skill-source/skill.md")
 	for _, block in ipairs(recipe_blocks()) do
 		local link = ("[%s](recipes/%s)"):format(block.heading, vim.fs.basename(block.path))
 		eq({ link, skill:find(link, 1, true) ~= nil }, { link, true })
@@ -239,7 +239,7 @@ T["SKILL.md links every recipe, with its heading"] = function()
 end
 
 T["SKILL.md names every reference file"] = function()
-	local skill = read("scripts/skill.md")
+	local skill = read("skill-source/skill.md")
 	for name in vim.fs.dir("skills/mochi/reference") do
 		if name ~= "README.md" then
 			local path = "`reference/" .. name .. "`"
@@ -251,7 +251,7 @@ end
 -- design.md has no numbered sections, so a "section 6" elsewhere points at
 -- nothing.
 T["nothing points at a numbered section of design.md"] = function()
-	for _, path in ipairs({ "scripts/skill.md", "scripts/skill/api.md", unpack(RECIPE_FILES) }) do
+	for _, path in ipairs({ "skill-source/skill.md", "skill-source/api.md", unpack(RECIPE_FILES) }) do
 		eq({ path, read(path):find("section %d") }, { path, nil })
 	end
 end
@@ -284,7 +284,7 @@ end
 -- view must go, or it stays in `Mochi.views` with its timers.
 T["the short examples leave no view after q or :close"] = function()
 	local examples = {
-		["Minimal example"] = recipe_in("scripts/skill.md", "Minimal example"),
+		["Minimal example"] = recipe_in("skill-source/skill.md", "Minimal example"),
 		["List moved with keys"] = recipe("List moved with keys"),
 	}
 	for name, code in pairs(examples) do
@@ -442,7 +442,7 @@ T["a full-screen window fills the editor width and height"] = function()
 end
 
 T["example.lua runs, follows j, opens its actions and cleans up on q"] = function()
-	run(read("scripts/skill/example.lua"))
+	run(read("skill-source/example.lua"))
 	local text = child.lua_get("screen_text()")
 	eq(text:find("services", 1, true) ~= nil, true)
 	eq(text:find("api", 1, true) ~= nil, true)
@@ -634,7 +634,7 @@ end
 
 -- What the skill names must exist and be public, or an agent calls what is
 -- not there, or what the next release takes away.
-local SKILL_TEXT = { "scripts/skill.md", "scripts/skill/api.md", unpack(RECIPE_FILES) }
+local SKILL_TEXT = { "skill-source/skill.md", "skill-source/api.md", unpack(RECIPE_FILES) }
 
 T["every view method the skill names is public"] = function()
 	local source = read("lua/mochi/view/init.lua")
@@ -679,7 +679,7 @@ end
 T["the build script the skill tells agents to run is there"] = function()
 	eq(vim.fn.filereadable("build.lua"), 1)
 	MiniTest.expect.no_equality(
-		read("scripts/skill/setup.md"):find("nvim -l build.lua", 1, true),
+		read("skill-source/setup.md"):find("nvim -l build.lua", 1, true),
 		nil
 	)
 end
