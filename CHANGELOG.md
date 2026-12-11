@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.14.0](https://github.com/kawre/mochi.nvim/compare/v0.13.1...v0.14.0) (2026-12-11)
+
+
+### Features
+
+* **util:** fall back from Nerd Font icons for users without one ([#124](https://github.com/kawre/mochi.nvim/issues/124)) ([55c4bd2](https://github.com/kawre/mochi.nvim/commit/55c4bd2d16596bff6a0176157e3941c6e7203da7))
+* **window:** ? lists every window's keys ([#123](https://github.com/kawre/mochi.nvim/issues/123)) ([be159a9](https://github.com/kawre/mochi.nvim/commit/be159a9f075d8a35de0423ac3077ef40e74bc080))
+
+
+### Bug Fixes
+
+* **view:** a view hovers by its own window's cursor, not the current one ([#132](https://github.com/kawre/mochi.nvim/issues/132)) ([e0fdf3c](https://github.com/kawre/mochi.nvim/commit/e0fdf3c3e63195329ee894accf28dc77ea534d5b))
+* **view:** keep windows from scrolling sideways off the frame ([#122](https://github.com/kawre/mochi.nvim/issues/122)) ([434f02b](https://github.com/kawre/mochi.nvim/commit/434f02bc9fb3ab68871ded24fa916723ea01aa8d))
+* **window:** closing a popup gives the cursor back to the window it came from ([#127](https://github.com/kawre/mochi.nvim/issues/127)) ([9f66eac](https://github.com/kawre/mochi.nvim/commit/9f66eacc7a1475f662b020a8391d118f27c8fc43))
+
 ## [0.13.1](https://github.com/kawre/mochi.nvim/compare/v0.13.0...v0.13.1) (2026-12-09)
 
 
