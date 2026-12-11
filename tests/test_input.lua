@@ -841,9 +841,13 @@ end
 T["scroll"]["places the editor at the visible column in a horizontally scrolled view"] = function()
 	run([[
 		vim.wo.wrap = false
-		view:render(m.input({
-			value = "example", position = "absolute", left = 8, top = 0,
-			white_space = "pre-wrap", width = 12, ref = function(h) handle = h end,
+		-- Wider than the window, or the view would scroll back to the first column.
+		view:render(m.block({
+			m.block({ white_space = "nowrap", string.rep("x", 100) }),
+			m.input({
+				value = "example", position = "absolute", left = 8, top = 0,
+				white_space = "pre-wrap", width = 12, ref = function(h) handle = h end,
+			}),
 		}))
 		vim.api.nvim_win_set_cursor(win.win, { 1, 12 })
 		vim.fn.winrestview({ leftcol = 4 })

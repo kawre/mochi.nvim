@@ -4523,4 +4523,81 @@ T["protocol"]["a border that is not eight characters does not shift what follows
 	eq(child.lua_get("lines[2]:match('^left.*right$')") ~= vim.NIL, true)
 end
 
+T["sideways"] = new_set({
+	hooks = {
+		pre_case = function()
+			child.lua("vim.wo[win.win].wrap = false")
+		end,
+	},
+})
+
+local function leftcol()
+	return child.lua_get("vim.fn.winsaveview().leftcol")
+end
+
+T["sideways"]["lays out for the text area, past a sign column"] = function()
+	child.wo.signcolumn = "yes:2"
+	run([[
+		view:render(m.block(string.rep("lorem ipsum ", 20)))
+		reactive.flush()
+	]])
+	local width =
+		child.lua_get("vim.fn.getwininfo(win.win)[1].width - vim.fn.getwininfo(win.win)[1].textoff")
+	eq(width, 56)
+	for _, line in ipairs(child.lua_get("vim.api.nvim_buf_get_lines(win.buf, 0, -1, false)")) do
+		eq(child.lua_get("vim.fn.strdisplaywidth(...)", { line }) <= width, true)
+	end
+	child.type_keys("$")
+	eq(leftcol(), 0)
+end
+
+T["sideways"]["comes back to the first column when nothing is past the edge"] = function()
+	run([[
+		view:render(m.block("hello world"))
+		reactive.flush()
+	]])
+	child.type_keys("5zl")
+	eq(leftcol(), 0)
+	child.type_keys("zL")
+	eq(leftcol(), 0)
+end
+
+T["sideways"]["brings a cursor past the end back with virtualedit"] = function()
+	child.o.virtualedit = "all"
+	run([[
+		view:render(m.block("hello world"))
+		reactive.flush()
+	]])
+	child.type_keys("80l")
+	eq(leftcol(), 0)
+	eq(child.lua_get("vim.fn.virtcol('.') <= 60"), true)
+end
+
+T["sideways"]["still scrolls to content wider than the window"] = function()
+	run([[
+		view:render(m.block({ white_space = "nowrap", string.rep("x", 100) }))
+		reactive.flush()
+	]])
+	child.type_keys("$")
+	eq(leftcol() > 0, true)
+end
+
+T["sideways"]["comes back when the frame gets narrow enough"] = function()
+	run([[
+		wide = m.signal(true)
+		view:render(m.block({ white_space = "nowrap", function()
+			return wide() and string.rep("x", 100) or "short"
+		end }))
+		reactive.flush()
+	]])
+	child.type_keys("$")
+	eq(leftcol() > 0, true)
+	run([[
+		wide(false)
+		reactive.flush()
+	]])
+	child.type_keys("<Ignore>")
+	eq(leftcol(), 0)
+end
+
 return T
