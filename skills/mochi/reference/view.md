@@ -184,7 +184,9 @@ mochi.view:width()
   -> integer
 ```
 
-Width to lay out at, which hidden windows can only estimate.
+Width to lay out at, which hidden windows can only estimate. Only the text
+area counts: a number, sign or fold column takes cells from the left, and a
+frame laid out for the whole window would scroll sideways under them.
 
 ## mochi.view.code
 
