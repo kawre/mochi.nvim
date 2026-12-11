@@ -7,7 +7,7 @@
 --   doc/mochi.txt        the same as Vim help, for `:help mochi`
 --   docs/engine.md        the engine, from the `//!` and `///` comments in Rust
 --   skills/mochi/   an Agent Skill, the format Claude, Codex and others
---                         read: SKILL.md from scripts/skill.md, and
+--                         read: SKILL.md from skill-source/skill.md, and
 --                         docs/api/*.md as reference/, and the breaking
 --                         changes of CHANGELOG.md as reference/migration.md
 --
@@ -861,6 +861,31 @@ local function type_line(class)
 	return line
 end
 
+--- A file over 100 lines gets its contents at the top, after the line that
+--- says what it is about: an agent that reads only the start of a file still
+--- sees all that is in it. One line per class, with its functions.
+---@param out string[] the lines of the file: the comment, a blank, the title, a blank, the about line
+---@return string[]
+local function with_contents(out)
+	if #out <= 100 then
+		return out
+	end
+	local contents, current = { "", "Contents:", "" }, nil
+	for _, line in ipairs(out) do
+		local class = line:match("^## (.+)$")
+		local fn = line:match("^### .-[.:]([%w_]+)%(%)$")
+		if class then
+			current = #contents + 1
+			contents[current] = "- " .. class
+		elseif fn and current then
+			local sep = contents[current]:find(": ", 1, true) and ", " or ": "
+			contents[current] = contents[current] .. sep .. fn
+		end
+	end
+	local head = vim.list_slice(out, 1, 5)
+	return vim.list_extend(vim.list_extend(head, contents), out, 6)
+end
+
 --- One file of Markdown for each topic, and the index of them.
 ---@return table<string, string> files by name, and the index as `README.md`
 local function lua_markdown(classes)
@@ -909,6 +934,7 @@ local function lua_markdown(classes)
 				vim.list_extend(out, { "", "## Types", "", "The types named above.", "" })
 				vim.list_extend(out, types)
 			end
+			out = with_contents(out)
 			files[topic.file .. ".md"] = table.concat(out, "\n") .. "\n"
 			vim.list_extend(index, {
 				("- [%s.md](%s.md): %s"):format(topic.file, topic.file, topic.about),
@@ -1141,17 +1167,26 @@ end
 local function skills(api)
 	local dir = root .. "/skills/mochi"
 	vim.fn.delete(dir, "rf")
-	local template = read(root .. "/scripts/skill.md")
+	local template = read(root .. "/skill-source/skill.md")
 	write(dir .. "/SKILL.md", (template:gsub("{{version}}", version())))
-	-- The example app, written by hand, as it is, and the recipes and the
-	-- design guide, which are docs/recipes.md and docs/design.md: one source,
-	-- for people in docs/ and for agents here.
-	for name, kind in vim.fs.dir(root .. "/scripts/skill") do
-		if kind == "file" then
-			write(dir .. "/" .. name, read(root .. "/scripts/skill/" .. name))
+	-- The rest of skill-source/ (the example app, written by hand, as it is,
+	-- and api.md and setup.md), and the recipes and the
+	-- design guide, which are docs/recipes/ and docs/design.md: one source,
+	-- for people in docs/ and for agents here. A recipe per file, so an agent
+	-- reads only the one it needs.
+	for name, kind in vim.fs.dir(root .. "/skill-source") do
+		-- skill.md is the template of SKILL.md, written above.
+		if kind == "file" and name ~= "skill.md" then
+			write(dir .. "/" .. name, read(root .. "/skill-source/" .. name))
 		end
 	end
-	write(dir .. "/recipes.md", read(root .. "/docs/recipes.md"))
+	-- The skill's tests, in skill-source/evals/, stay out of it: users get the
+	-- skill as it is here. `make skill_evals` runs them on a copy.
+	for name, kind in vim.fs.dir(root .. "/docs/recipes") do
+		if kind == "file" then
+			write(dir .. "/recipes/" .. name, read(root .. "/docs/recipes/" .. name))
+		end
+	end
 	write(dir .. "/design.md", read(root .. "/docs/design.md"))
 	-- An agent building on mochi.nvim has no use for its insides, which are
 	-- in docs/api for those working on it.
@@ -1180,8 +1215,8 @@ Start with the skill, then the topic of the API you need.
 ## Guide
 
 - [skills/mochi/SKILL.md](skills/mochi/SKILL.md): how to build UIs with mochi.nvim, with examples and pitfalls
-- [docs/recipes.md](docs/recipes.md): complete, tested patterns, from the common ones to the ones with a trap
-- [docs/design.md](docs/design.md): how a UI should look and feel: palette, hierarchy, layout, symbols, state and motion
+- [docs/recipes](docs/recipes): complete, tested patterns, one per file
+- [docs/design.md](docs/design.md): how a UI should look and feel: styles, colors, hints and screenshots
 - [skills/mochi/example.lua](skills/mochi/example.lua): a whole app in one file
 
 ## API

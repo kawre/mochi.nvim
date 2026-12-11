@@ -4,6 +4,11 @@
 
 Signals, memos, effects, owners and scopes: what makes a view update.
 
+Contents:
+
+- mochi.reactive: dispose, effect, flush, inject, is_signal, memo, on_cleanup, provide, scope, signal, stats, untrack
+- Types
+
 ## mochi.reactive
 
 Source: `lua/mochi/reactive.lua`

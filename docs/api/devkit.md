@@ -4,6 +4,17 @@
 
 Tools for working on mochi.nvim: the inspector, a check of a UI without a screen, screenshots, the stress test and the playground.
 
+Contents:
+
+- mochi.devkit: check, inspect, screenshot
+- mochi.devkit.check: dump, feed, leaks, track_timers
+- mochi.devkit.check.dump_opts
+- mochi.devkit.check.leaks
+- mochi.devkit.screenshot.opts
+- mochi.devkit.screenshot.result
+- mochi.playground: open, run, stress_test
+- mochi.playground.opts
+
 ## mochi.devkit
 
 Source: `lua/mochi/devkit/init.lua`

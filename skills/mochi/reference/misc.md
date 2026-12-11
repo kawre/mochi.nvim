@@ -4,6 +4,14 @@
 
 Logging, lists with methods, colors from the colorscheme, and utilities.
 
+Contents:
+
+- mochi.list: contains, every, extend, filter, find, is, map, new, some, unpack
+- mochi.logger
+- mochi.palette
+- mochi.palette.opts
+- mochi.util: blend, color, icon, is_transparent, nerd_font, palette, set_hl, theme, throttle
+
 ## mochi.list
 
 Source: `lua/mochi/list.lua`

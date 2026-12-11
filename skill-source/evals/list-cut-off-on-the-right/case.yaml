@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: list-cut-off-on-the-right
+expected_outcome: |
+  The list fits its width: long names end in an ellipsis instead of pushing the numbers out, using a grid or grow with basis 0, confirmed at 80x24.

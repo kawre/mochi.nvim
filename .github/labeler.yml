@@ -10,7 +10,7 @@
       - any-glob-to-any-file: ["docs/**", "README.md", "doc/**", "llms.txt"]
 "area: skill":
   - changed-files:
-      - any-glob-to-any-file: ["skills/**", "scripts/skill.md", "commands/**", ".claude-plugin/**"]
+      - any-glob-to-any-file: ["skills/**", "skill-source/**", "commands/**", ".claude-plugin/**"]
 "area: tests":
   - changed-files:
       - any-glob-to-any-file: ["tests/**"]

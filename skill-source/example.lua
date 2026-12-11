@@ -4,7 +4,7 @@
 --
 --   :luafile skills/mochi/example.lua
 --
--- The patterns are in recipes.md, one at a time.
+-- The patterns are in recipes/, one at a time.
 local m = require("mochi")
 
 ---------------------------------------------------------------------------
@@ -179,7 +179,7 @@ local function open_actions(i)
 	}))
 	pop:map("n", "q", function()
 		close(view, pop)
-	end)
+	end, { desc = "close" })
 end
 
 ---------------------------------------------------------------------------
@@ -193,13 +193,13 @@ local App = m.component(function()
 
 	m.use_key("j", function()
 		selected(selected() % #services + 1)
-	end)
+	end, { desc = "next service" })
 	m.use_key("k", function()
 		selected((selected() - 2) % #services + 1)
-	end)
+	end, { desc = "previous service" })
 	m.use_key("<CR>", function()
 		open_actions(selected())
-	end)
+	end, { desc = "actions for the service" })
 
 	local rows = {}
 	for i in ipairs(services) do
@@ -250,4 +250,4 @@ view:render(App())
 
 win:map("n", "q", function()
 	close(view, win)
-end)
+end, { desc = "close" })

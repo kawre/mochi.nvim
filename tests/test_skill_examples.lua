@@ -1,7 +1,7 @@
 ---@module 'mini.test'
 
--- The code the skill gives to agents, run: every block of docs/recipes.md
--- and the whole of scripts/skill/example.lua, so the examples keep working as
+-- The code the skill gives to agents, run: every block of docs/recipes/
+-- and the whole of skill-source/example.lua, so the examples keep working as
 -- the API changes, and what the text says about them stays true.
 
 local new_set = MiniTest.new_set
@@ -26,10 +26,32 @@ local function blocks(path)
 			else
 				code[#code + 1] = line
 			end
-		elseif line:match("^## ") then
-			heading = line:sub(4)
+		elseif line:match("^##? ") then
+			heading = line:match("^##? (.*)")
 		elseif line == "```lua" then
 			code = {}
+		end
+	end
+	return out
+end
+
+-- The recipes, a file each, and the index that lists them.
+local RECIPE_DIR = "docs/recipes"
+local RECIPE_FILES = {}
+for name in vim.fs.dir(RECIPE_DIR) do
+	if name:match("%.md$") and name ~= "README.md" then
+		RECIPE_FILES[#RECIPE_FILES + 1] = RECIPE_DIR .. "/" .. name
+	end
+end
+table.sort(RECIPE_FILES)
+
+--- The `lua` blocks of every recipe, each with its file.
+local function recipe_blocks()
+	local out = {}
+	for _, path in ipairs(RECIPE_FILES) do
+		for _, block in ipairs(blocks(path)) do
+			block.path = path
+			out[#out + 1] = block
 		end
 	end
 	return out
@@ -156,7 +178,12 @@ end
 
 --- The code of the recipe with this heading.
 local function recipe(heading)
-	return recipe_in("docs/recipes.md", heading)
+	for _, block in ipairs(recipe_blocks()) do
+		if block.heading == heading then
+			return block.code
+		end
+	end
+	error("no recipe '" .. heading .. "'")
 end
 
 local function wait(ms)
@@ -169,7 +196,7 @@ local function run(code)
 end
 
 -- Every recipe runs as it is, and shows what it is for.
-for _, block in ipairs(blocks("docs/recipes.md")) do
+for _, block in ipairs(recipe_blocks()) do
 	T["recipe: " .. block.heading] = function()
 		local shows = SHOWS[block.heading]
 		assert(shows, "recipe '" .. block.heading .. "' has no line in SHOWS")
@@ -195,19 +222,48 @@ T["the design guide has no Lua code to copy"] = function()
 	eq(#blocks("docs/design.md"), 0)
 	eq(read("docs/design.md"):find("for reference only", 1, true) ~= nil, true)
 	eq(
-		read("scripts/skill.md"):find("All code in this skill is for reference only", 1, true)
+		read("skill-source/skill.md"):find("All code in this skill is for reference only", 1, true)
 			~= nil,
 		true
 	)
 end
 
-T["every recipe is in the contents"] = function()
-	local text = read("docs/recipes.md")
-	local contents = text:match("Contents:(.-)\n\n")
-	for _, block in ipairs(blocks("docs/recipes.md")) do
-		local first = block.heading:sub(1, 1):lower() .. block.heading:sub(2)
-		eq(contents:lower():find(first:lower():sub(1, 12), 1, true) ~= nil, true)
+-- SKILL.md links every recipe and reference file itself: an agent may only
+-- skim a file that another reference file points to.
+T["SKILL.md links every recipe, with its heading"] = function()
+	local skill = read("skill-source/skill.md")
+	for _, block in ipairs(recipe_blocks()) do
+		local link = ("[%s](recipes/%s)"):format(block.heading, vim.fs.basename(block.path))
+		eq({ link, skill:find(link, 1, true) ~= nil }, { link, true })
 	end
+end
+
+T["SKILL.md names every reference file"] = function()
+	local skill = read("skill-source/skill.md")
+	for name in vim.fs.dir("skills/mochi/reference") do
+		if name ~= "README.md" then
+			local path = "`reference/" .. name .. "`"
+			eq({ path, skill:find(path, 1, true) ~= nil }, { path, true })
+		end
+	end
+end
+
+-- design.md has no numbered sections, so a "section 6" elsewhere points at
+-- nothing.
+T["nothing points at a numbered section of design.md"] = function()
+	for _, path in ipairs({ "skill-source/skill.md", "skill-source/api.md", unpack(RECIPE_FILES) }) do
+		eq({ path, read(path):find("section %d") }, { path, nil })
+	end
+end
+
+T["pages slide with <Tab> and <S-Tab>"] = function()
+	run(recipe("Pages that slide"))
+	child.type_keys("<Tab>")
+	child.lua("vim.wait(600, function() return false end)")
+	eq(child.lua_get("screen_text()"):find("Details", 1, true) ~= nil, true)
+	child.type_keys("<S-Tab>")
+	child.lua("vim.wait(600, function() return false end)")
+	eq(child.lua_get("screen_text()"):find("Overview", 1, true) ~= nil, true)
 end
 
 T["the details panel follows the selected row"] = function()
@@ -224,24 +280,11 @@ T["the details panel follows the selected row"] = function()
 	end
 end
 
--- An agent finds a recipe through the table in SKILL.md, by its heading.
-T["every recipe is in the skill's table, by its heading"] = function()
-	local skill = read("scripts/skill.md")
-	local table_text = skill:match("| You are building |.-\n\n")
-	for _, block in ipairs(blocks("docs/recipes.md")) do
-		local cell = "| " .. block.heading .. " |"
-		local listed = table_text:find(cell, 1, true)
-			or table_text:find("| " .. block.heading .. ";", 1, true)
-			or table_text:find("; " .. block.heading .. " |", 1, true)
-		eq({ block.heading, listed ~= nil }, { block.heading, true })
-	end
-end
-
 -- `Mochi.window` closes on `q`, and `:close` closes it too: either way the
 -- view must go, or it stays in `Mochi.views` with its timers.
 T["the short examples leave no view after q or :close"] = function()
 	local examples = {
-		["Minimal example"] = recipe_in("scripts/skill.md", "Minimal example"),
+		["Minimal example"] = recipe_in("skill-source/skill.md", "Minimal example"),
 		["List moved with keys"] = recipe("List moved with keys"),
 	}
 	for name, code in pairs(examples) do
@@ -339,16 +382,6 @@ T["the timer stops and the view unregisters on destroy, and does not when only t
 	eq(child.lua_get("timers()"), 1)
 end
 
-T["pages slide with l and h"] = function()
-	run(recipe("Pages that slide"))
-	child.type_keys("l")
-	child.lua("vim.wait(600, function() return false end)")
-	eq(child.lua_get("screen_text()"):find("Details", 1, true) ~= nil, true)
-	child.type_keys("h")
-	child.lua("vim.wait(600, function() return false end)")
-	eq(child.lua_get("screen_text()"):find("Overview", 1, true) ~= nil, true)
-end
-
 T["a reactive border_style switches its border highlight in place"] = function()
 	run(recipe("Border that lights up"))
 	eq(#child.lua_get([[marked("FloatBorder")]]) > 0, true)
@@ -409,7 +442,7 @@ T["a full-screen window fills the editor width and height"] = function()
 end
 
 T["example.lua runs, follows j, opens its actions and cleans up on q"] = function()
-	run(read("scripts/skill/example.lua"))
+	run(read("skill-source/example.lua"))
 	local text = child.lua_get("screen_text()")
 	eq(text:find("services", 1, true) ~= nil, true)
 	eq(text:find("api", 1, true) ~= nil, true)
@@ -601,7 +634,7 @@ end
 
 -- What the skill names must exist and be public, or an agent calls what is
 -- not there, or what the next release takes away.
-local SKILL_TEXT = { "scripts/skill.md", "scripts/skill/api.md", "docs/recipes.md" }
+local SKILL_TEXT = { "skill-source/skill.md", "skill-source/api.md", unpack(RECIPE_FILES) }
 
 T["every view method the skill names is public"] = function()
 	local source = read("lua/mochi/view/init.lua")
@@ -646,7 +679,7 @@ end
 T["the build script the skill tells agents to run is there"] = function()
 	eq(vim.fn.filereadable("build.lua"), 1)
 	MiniTest.expect.no_equality(
-		read("scripts/skill/setup.md"):find("nvim -l build.lua", 1, true),
+		read("skill-source/setup.md"):find("nvim -l build.lua", 1, true),
 		nil
 	)
 end

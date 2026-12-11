@@ -4,6 +4,17 @@
 
 `Mochi.animate`: animated values, frames, the clock and easings; the `transition` props and their presets in `m.motion`.
 
+Contents:
+
+- mochi.animate: color, count, fade_in, frames, highlight, mix, run, running, set_fps, tick, tint, value
+- mochi.animate.opts
+- mochi.animate.value_opts
+- mochi.motion: collapse, slide
+- mochi.motion.slide.opts
+- mochi.transition.box
+- mochi.transition.timing
+- Types
+
 ## mochi.animate
 
 Source: `lua/mochi/animate.lua`

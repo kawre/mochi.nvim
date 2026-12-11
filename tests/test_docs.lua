@@ -99,7 +99,7 @@ end
 T["the skill stays under 500 lines"] = function()
 	-- Agents read SKILL.md whole before they start: what does not fit goes in
 	-- the files it links to.
-	local lines = #vim.split(read("scripts/skill.md"), "\n", { trimempty = true })
+	local lines = #vim.split(read("skill-source/skill.md"), "\n", { trimempty = true })
 	eq(lines <= 500, true)
 end
 
@@ -153,7 +153,7 @@ end
 -- An agent believes the skill's list of tags: a tag it leaves out, as
 -- `m.input` was, reads as one that does not exist.
 T["the skill names every function of require('mochi')"] = function()
-	local skill = read("scripts/skill.md")
+	local skill = read("skill-source/skill.md")
 	local names = {}
 	for _, module in ipairs({ require("mochi"), require("mochi.factory.element") }) do
 		for name, value in pairs(module) do
@@ -469,13 +469,15 @@ end
 -- The text of the skill written by hand: what it names has to be there, as an
 -- agent writes code from it.
 local HAND_WRITTEN = {
-	"scripts/skill.md",
-	"scripts/skill/api.md",
-	"scripts/skill/setup.md",
-	"docs/recipes.md",
+	"skill-source/skill.md",
+	"skill-source/api.md",
+	"skill-source/setup.md",
 	"docs/design.md",
-	"scripts/skill/example.lua",
+	"skill-source/example.lua",
 }
+for name in vim.fs.dir("docs/recipes") do
+	HAND_WRITTEN[#HAND_WRITTEN + 1] = "docs/recipes/" .. name
+end
 
 T["every name the skill's own text uses exists"] = function()
 	local m = require("mochi")
@@ -543,7 +545,7 @@ T["facts the skill's api.md repeats match the code"] = function()
 	local props = read("lua/mochi/factory/element.lua")
 		:match("Read once, when the element mounts:(.-)\n%-%-%-@class")
 		:gsub("\n%-%-%-", " ")
-	local skill = read("scripts/skill/api.md")
+	local skill = read("skill-source/api.md")
 	eq(
 		backticked(
 			skill:match(

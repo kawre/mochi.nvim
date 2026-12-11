@@ -124,6 +124,17 @@ bench_check: $(if $(SKIP_BUILD),,build)
 bench_update: build
 	MOCHI_BENCH=update $(BENCH)
 
+# Run the skill's tests in skill-source/evals/ with `claude plugin eval`, on a
+# copy of the skill that holds them, so that users never get them. Each test
+# runs with and without the skill: these are real, paid model runs.
+.PHONY: skill_evals
+skill_evals:
+	rm -rf .tests/skill-evals
+	mkdir -p .tests/skill-evals
+	cp -R skills/mochi .tests/skill-evals/mochi
+	cp -R skill-source/evals .tests/skill-evals/mochi/evals
+	cd .tests/skill-evals/mochi && claude plugin eval . --allow-tools Write,Edit,Bash
+
 .PHONY: test_browser
 test_browser: build
 	nvim -u NONE -l tests/browser/compare.lua $(FILE)

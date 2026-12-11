@@ -102,9 +102,8 @@ jobs:
             docs:
               - "lua/**/*.lua"
               - "scripts/docs.lua"
-              - "scripts/skill.md"
-              - "scripts/skill/**"
-              - "docs/recipes.md"
+              - "skill-source/**"
+              - "docs/recipes/**"
               - "docs/design.md"
               - "Makefile"
             ci:
@@ -188,7 +187,7 @@ jobs:
               echo '```'
               echo "$differ"
               echo '```'
-              echo "Edit the source (\`docs/design.md\`, \`docs/recipes.md\`, \`scripts/skill.md\`, \`scripts/skill/\`, \`scripts/docs.lua\` or code comments) and run \`make docs\`, or leave the generated files out for the Docs workflow to write on master."
+              echo "Edit the source (\`docs/design.md\`, \`docs/recipes/\`, \`skill-source/\`, \`scripts/docs.lua\` or code comments) and run \`make docs\`, or leave the generated files out for the Docs workflow to write on master."
             } >> "$GITHUB_STEP_SUMMARY"
             echo "::error::Generated docs differ from their sources:"
             # shellcheck disable=SC2086

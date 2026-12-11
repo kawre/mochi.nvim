@@ -4,6 +4,44 @@
 
 What the view, the engine and the object system use inside. Plugins built on mochi.nvim do not need these.
 
+Contents:
+
+- mochi.animation
+- mochi.cmd: complete, exec, parse, rec_complete
+- mochi.config: merge, supports
+- mochi.core
+- mochi.core.children
+- mochi.core.engine
+- mochi.core.node
+- mochi.devkit.stress.timer
+- mochi.devkit.tree: activate, bind_events, bind_keys, clear_marks, close, close_options, collect, follow_cursor, get, marks_of, measure, new, open_options, panel, phases, pulse, refresh, request_refresh, reveal, row, sample, scroll_to, select, set_option, show_selection, stats, target_marks, toggle, totals, tree, update_perf, update_winbar
+- mochi.devkit.tree.option
+- mochi.element
+- mochi.factory
+- mochi.factory.element: block, button, component, flex, fragment, grid, inline, newl
+- mochi.input.cluster
+- mochi.picker.found
+- mochi.reactive.computation
+- mochi.reactive.owner
+- mochi.view.border_preset
+- mochi.view.canvas: context
+- mochi.view.commands: clear, create, create_text, insert, remove, resize, set_border, set_canvas, set_style, set_text, set_tracks
+- mochi.view.components: bar, code, highlight, loader, loader_names, loader_width, progress, slide
+- mochi.view.fixed: dispose, hide, new, place, reposition, show, sync, winhighlight
+- mochi.view.hl: canvas, canvas_background, edge, id, name, sync_edge
+- mochi.view.image
+- mochi.view.input: mount
+- mochi.view.input.instance: active_hl, apply_external_value, attach_focus_handlers, blur, col_to_cluster, cycle_focus, editor_config, editor_cursor, editor_position_at, editor_value, enforce_line_invariant, focus, focus_editor, is_disabled, limit_edit, mask_char, max_length, measure_editor, move_editor_cursor, move_editor_vertical, needs_editor, normalize, on_cursor_moved, on_cursor_moved_insert, place_cursor_at_col, place_editor, read_value, read_value_untracked, refresh_rect, render_decorations, render_editor, replace_editor_value, schedule_overflow_editor, set_editor_cursor, submit, sync_editor, sync_from_buffer, track_buffer_changes, update_editor, write_value
+- mochi.view.loader_def
+- mochi.view.motion: arrive, begin, bind, enter, go, jump, leave, move, own, settle, state, stay
+- mochi.view.motion.prop
+- mochi.view.mount: canvas, collapse, each, image, input, show, slide, unknown
+- mochi.view.presence
+- mochi.view.protocol: char_width, check_cell_widths, commands, expand_tabs
+- mochi.view.stats
+- mochi.window.Dim
+- Types
+
 ## mochi.animation
 
 Source: `lua/mochi/animate.lua`

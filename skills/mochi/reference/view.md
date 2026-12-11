@@ -4,6 +4,16 @@
 
 `Mochi.view`: drawing elements in a window, the cursor in it, and the props of `m.code`, `m.loader` and `m.progress`.
 
+Contents:
+
+- mochi.view: view, after_commit, click, columns, destroy, find, height, highlights, hold_cursor, node_at_cursor, on_commit, press, release_cursor, render, rows, scroll, snap_cursor, unmount, width
+- mochi.view.code
+- mochi.view.loader
+- mochi.view.loader_pick
+- mochi.view.opts
+- mochi.view.progress
+- Types
+
 ## mochi.view
 
 Source: `lua/mochi/view/init.lua`
