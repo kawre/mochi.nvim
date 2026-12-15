@@ -358,6 +358,11 @@ end
 ---@param style? mochi.factory.element.style
 function Context:line(x0, y0, x1, y1, char, style)
 	x0, y0, x1, y1 = floor(x0), floor(y0), floor(x1), floor(y1)
+	-- Bresenham breaks ties towards where it goes: always going the same way,
+	-- a line is the same cells whichever end it is given from.
+	if x1 < x0 or (x1 == x0 and y1 < y0) then
+		x0, y0, x1, y1 = x1, y1, x0, y0
+	end
 	local glyph = char or "█"
 	local hl_id = style_id(self, style)
 	local cw = #glyph == 1 and byte(glyph, 1) < 128 and 1 or protocol.char_width(glyph)
