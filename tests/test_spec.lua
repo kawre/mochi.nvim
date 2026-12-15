@@ -56,9 +56,10 @@ T["flex"]["justify places the items along the row"] = function()
 		"a          b",
 		"          ab",
 		"     ab",
-		-- What is left is shared out in whole cells, rounded down.
+		-- Around: 2.5 cells, then 7.5 and the a; evenly: 3.3, then 6.7 and the
+		-- a. Each to the nearest cell, as a browser draws it, halves left.
 		"  a     b",
-		"   a   b",
+		"   a    b",
 	})
 end
 
@@ -249,8 +250,11 @@ T["position"]["absolute sits against the nearest relative box"] = function()
 		}),
 	}))]])
 	local out = lines()
-	eq(vim.fn.strcharpart(out[3], 0, 1), "│")
-	eq(vim.fn.strcharpart(out[3], 5, 3), "abs")
+	-- As in CSS, top and left are from inside the border: row 1 of the box is
+	-- its border, so top = 1 is the row under the first inside it.
+	eq(vim.fn.strcharpart(out[2], 0, 1), "┌")
+	eq(vim.fn.strcharpart(out[4], 0, 1), "│")
+	eq(vim.fn.strcharpart(out[4], 6, 3), "abs")
 end
 
 T["position"]["absolute with right and bottom goes to the far corner"] = function()

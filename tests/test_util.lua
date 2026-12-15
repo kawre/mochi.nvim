@@ -52,7 +52,8 @@ end
 
 T["normkey"]["leader and localleader are the keys they are set to"] = function()
 	-- With none set, the leader is a backslash, spelled as keytrans() does.
-	eq(get([[util.normkey("<leader>f")]]), "<Bslash>f")
+	-- keytrans() spells it `\` before Neovim 0.13 and `<Bslash>` after.
+	eq(get([[util.normkey("<leader>f")]]), get([[vim.fn.keytrans("\\") .. "f"]]))
 	eq(get([[util.normkey("\\f")]]), get([[util.normkey("<leader>f")]]))
 	child.lua([[vim.g.mapleader = " "; vim.g.maplocalleader = ","]])
 	eq(get([[util.normkey("<Leader>f")]]), "<Space>f")
