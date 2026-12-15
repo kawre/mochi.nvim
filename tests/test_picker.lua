@@ -1070,6 +1070,163 @@ T["layouts"]["dim dims floats under the picker and restores them on close"] = fu
 	eq(child.lua_get("restored_ns"), child.lua_get("own_ns"))
 end
 
+T["edges"] = new_set()
+
+T["edges"]["on_select gets the value, and the item itself when it has none"] = function()
+	child.lua([[
+		got = {}
+		picker = Mochi.picker({
+			items = { { label = "with", value = "v" }, { label = "without" } },
+			on_select = function(value, item) got = { value = value, label = item.label } end,
+		})
+		reactive.flush()
+	]])
+	type("<CR>")
+	eq(child.lua_get("got"), { value = "v", label = "with" })
+	child.lua([[
+		picker = Mochi.picker({
+			items = { { label = "without", id = 7 } },
+			on_select = function(value, item) got = { id = value.id, same = value == item } end,
+		})
+		reactive.flush()
+	]])
+	type("<CR>")
+	eq(child.lua_get("got"), { id = 7, same = true })
+end
+
+T["edges"]["the selection stays on a row when the items shrink under it"] = function()
+	child.lua([[
+		items = m.signal({})
+		for i = 1, 6 do items(function(list) local copy = vim.deepcopy(list); copy[#copy + 1] = { label = "row " .. i, value = i }; return copy end) end
+		picker = Mochi.picker({ items = items, on_select = function(value) picked = value end })
+		reactive.flush()
+	]])
+	type("<C-n><C-n><C-n><C-n><C-n>")
+	child.lua(
+		[[items({ { label = "row 1", value = 1 }, { label = "row 2", value = 2 } }); reactive.flush()]]
+	)
+	eq(child.lua_get("picker.selected() >= 1 and picker.selected() <= 2"), true)
+	type("<CR>")
+	eq(child.lua_get("picked == 1 or picked == 2"), true)
+end
+
+T["edges"]["no items at all says so, and enter closes it as a close without a pick"] = function()
+	child.lua([[
+		closes = 0
+		picker = Mochi.picker({
+			items = {},
+			on_select = function(value) picked = value end,
+			on_close = function() closes = closes + 1 end,
+			empty = "Nothing here",
+		})
+		reactive.flush()
+	]])
+	eq(table.concat(child.lua_get("list_lines()"), "\n"):find("Nothing here", 1, true) ~= nil, true)
+	type("<CR>")
+	eq(child.lua_get("picked"), vim.NIL)
+	-- on_close is for closing without a pick, which this is.
+	eq(child.lua_get("{ picker.closed, closes }"), { true, 1 })
+end
+
+T["edges"]["items that come later can be picked"] = function()
+	child.lua([[
+		items = m.signal({})
+		picker = Mochi.picker({ items = items, on_select = function(value) picked = value end })
+		reactive.flush()
+		items({ { label = "late", value = "late" } })
+		reactive.flush()
+	]])
+	type("<CR>")
+	eq(child.lua_get("picked"), "late")
+end
+
+T["edges"]["the query can be set from code, and filters as typing does"] = function()
+	child.lua([[open(); picker.query("reverse"); reactive.flush()]])
+	eq(child.lua_get("#picker.filtered()"), 1)
+	type("<CR>")
+	eq(child.lua_get("picked"), 4)
+end
+
+T["edges"]["with close_on_select = false it stays for another pick"] = function()
+	child.lua([[
+		all = {}
+		open({ close_on_select = false, on_select = function(value) all[#all + 1] = value end })
+	]])
+	type("<CR>")
+	type("<C-n><CR>")
+	eq(child.lua_get("all"), { 1, 2 })
+	eq(child.lua_get("floats()") > 0, true)
+	child.lua("picker:close()")
+	eq(child.lua_get("floats()"), 0)
+end
+
+T["edges"]["closing twice is fine, and on_close comes once"] = function()
+	child.lua([[
+		closes = 0
+		open({ on_close = function() closes = closes + 1 end })
+		picker:close()
+		picker.close()
+	]])
+	eq(child.lua_get("closes"), 1)
+	eq(child.lua_get("picker.closed"), true)
+end
+
+T["edges"]["letters outside ASCII match"] = function()
+	child.lua([[
+		picker = Mochi.picker({
+			items = { { label = "Zażółć gęślą jaźń", value = 1 }, { label = "Plain", value = 2 } },
+			on_select = function(value) picked = value end,
+		})
+		reactive.flush()
+	]])
+	type("gęśl")
+	eq(child.lua_get("#picker.filtered()"), 1)
+	type("<CR>")
+	eq(child.lua_get("picked"), 1)
+end
+
+T["edges"]["prompt, title and count = false show as asked"] = function()
+	child.lua([[
+		open({ prompt = "? ", title = "Choose one", count = false })
+		texts = {}
+		for _, win in ipairs(vim.api.nvim_list_wins()) do
+			local config = vim.api.nvim_win_get_config(win)
+			if config.relative ~= "" then
+				for _, line in ipairs(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)) do
+					texts[#texts + 1] = line
+				end
+				if config.title then
+					for _, part in ipairs(config.title) do texts[#texts + 1] = part[1] end
+				end
+			end
+		end
+		-- What is drawn as virtual text too.
+		for _, ns in pairs(vim.api.nvim_get_namespaces()) do
+			for _, win in ipairs(vim.api.nvim_list_wins()) do
+				local buf = vim.api.nvim_win_get_buf(win)
+				for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })) do
+					for _, chunk in ipairs(mark[4].virt_text or {}) do texts[#texts + 1] = chunk[1] end
+				end
+			end
+		end
+		all = table.concat(texts, "\n")
+	]])
+	local all = child.lua_get("all")
+	eq(all:find("Choose one", 1, true) ~= nil, true)
+	eq(all:find("? ", 1, true) ~= nil, true)
+	eq(all:find("4/4", 1, true), nil)
+end
+
+T["edges"]["a query that matches nothing, then less, finds again"] = function()
+	child.lua("open()")
+	type("sumzz")
+	eq(child.lua_get("#picker.filtered()"), 0)
+	type("<BS><BS>")
+	eq(child.lua_get("#picker.filtered()"), 2)
+	type("<CR>")
+	eq(child.lua_get("picked == 1 or picked == 3"), true)
+end
+
 T["items function returning a fresh table works without looping"] = function()
 	child.lua([[
 		extra = m.signal(false)
