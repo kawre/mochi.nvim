@@ -14,7 +14,8 @@
 ---   edit in a window over the content box so wrapped screen lines stay inside it.
 ---   Masked inputs and very long single-line values on older Neovim also use it.
 --- - View buffers run with `undolevels = -1` so background frame renders never
----   grow undo history or let `u` undo unrelated view patches.
+---   grow undo history or let `u` undo unrelated view patches. An input edited
+---   in place keeps an undo of its own instead, for `u` and `<C-r>`.
 --- - Password masking relies on `conceallevel = 2` / `concealcursor = "nvic"`
 ---   while focused; the editor's scratch buffer holds the real text so
 ---   native Vim motions and operators work on it.
@@ -1362,6 +1363,10 @@ function Input:sync_from_buffer()
 	if cur[1] - 1 == self.row then
 		self.last_cursor_byte = cur[2]
 	end
+	-- What is typed in Insert mode is one change, kept as Insert mode ends.
+	if not vim.fn.mode():match("^[iR]") then
+		self:record_undo()
+	end
 	self:render_decorations()
 	self:schedule_overflow_editor()
 end
@@ -1425,6 +1430,79 @@ function Input:apply_external_value(new_val)
 	self.last_cursor_byte = col
 	self:render_decorations()
 	self:schedule_overflow_editor()
+end
+
+--- Keeps the text as a state of the input's own undo: the view's buffer has
+--- no undo, so that `u` never undoes what the view draws. A state is kept
+--- once each change is done: a Normal-mode command, or all that is typed
+--- between entering Insert mode and leaving it.
+function Input:record_undo()
+	local undo, text = self.undo, self.last_synced
+	if not undo or text == nil or undo[undo.index] == text then
+		return
+	end
+	for i = #undo, undo.index + 1, -1 do
+		undo[i] = nil
+	end
+	undo[#undo + 1] = text
+	undo.index = #undo
+end
+
+--- `u` and `<C-r>`: back or forward `delta` states of the input's own undo,
+--- with the cursor where the text changed, as Vim puts it.
+---@param delta integer
+function Input:step_undo(delta)
+	local undo, win = self.undo, self.view.win
+	if not undo or self.row == nil or not win:valid() then
+		return
+	end
+	self:record_undo()
+	local index = math.max(1, math.min(#undo, undo.index + delta))
+	if index == undo.index then
+		return
+	end
+	local from, text = undo[undo.index], undo[index]
+	undo.index = index
+
+	local start = 0
+	while start < #from and start < #text and byte(from, start + 1) == byte(text, start + 1) do
+		start = start + 1
+	end
+	-- On a character, the first byte of it, as Normal mode keeps the cursor.
+	if start >= #text then
+		start = #text > 0 and #text - 1 + vim.str_utf_start(text, #text) or 0
+	else
+		start = start + vim.str_utf_start(text, start + 1)
+	end
+
+	self._internal_edit = true
+	api.nvim_buf_set_lines(win.buf, self.row, self.row + 1, false, { text })
+	pcall(api.nvim_win_set_cursor, win.win, { self.row + 1, start })
+	self._internal_edit = false
+	self:sync_from_buffer()
+end
+
+--- A motion across words that keeps to the input's row: Vim's `w` on the last
+--- word, or `b` on the first, goes on to the next or the previous line, which
+--- would leave the input.
+---@param lhs string
+function Input:move_in_row(lhs)
+	local win = self.view.win
+	if self.row == nil or not win:valid() then
+		return
+	end
+	local row = self.row
+	vim.cmd(("normal! %d%s"):format(vim.v.count1, vim.keycode(lhs)))
+	local cursor = api.nvim_win_get_cursor(win.win)
+	if cursor[1] - 1 == row then
+		return
+	end
+	local line = api.nvim_buf_get_lines(win.buf, row, row + 1, false)[1] or ""
+	local col = 0
+	if cursor[1] - 1 > row and #line > 0 then
+		col = #line - 1 + vim.str_utf_start(line, #line)
+	end
+	api.nvim_win_set_cursor(win.win, { row + 1, col })
 end
 
 --- Called by `Mochi.view` on `CursorMoved` while this input is focused.
@@ -1695,6 +1773,26 @@ function Input:attach_focus_handlers()
 	-- Prevent Normal mode `o`/`O` from opening extra lines inside a single-line input.
 	save_and_map(saved, buf, "n", "o", "<Nop>")
 	save_and_map(saved, buf, "n", "O", "<Nop>")
+
+	if not self.edit_win then
+		-- The view's buffer keeps no undo, so the input keeps its own; a text
+		-- the input had when it last let go is where it goes on from.
+		local current = self.last_synced or self:read_value_untracked()
+		if not (self.undo and self.undo[self.undo.index] == current) then
+			self.undo = { current, index = 1 }
+		end
+		save_and_map(saved, buf, "n", "u", function()
+			self:step_undo(-vim.v.count1)
+		end)
+		save_and_map(saved, buf, "n", "<C-r>", function()
+			self:step_undo(vim.v.count1)
+		end)
+		for _, lhs in ipairs({ "w", "W", "b", "B", "e", "E", "ge", "gE", "<BS>", "<Space>" }) do
+			save_and_map(saved, buf, "n", lhs, function()
+				self:move_in_row(lhs)
+			end)
+		end
+	end
 
 	-- Readline shortcuts in Insert mode (default Neovim meanings copy/insert from
 	-- adjacent rendered lines or start digraphs, which aren't useful in an input).
@@ -2011,6 +2109,9 @@ function Input:blur(opts)
 
 	if not opts.unmounting and not opts.transfer and (editor or (buf_valid and win_valid)) then
 		self:sync_from_buffer()
+	end
+	if not editor then
+		self:record_undo()
 	end
 
 	if self.augroup then

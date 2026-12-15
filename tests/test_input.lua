@@ -296,6 +296,94 @@ T["vim"]["supports full Normal mode motions, operators, text objects, counts, an
 	eq(lines()[5], "footer")
 end
 
+T["vim"]["u and <C-r> undo and redo the input's own changes"] = function()
+	run([[
+			val = m.signal("one two three")
+			view:render(m.block({
+				m.block("header"),
+				m.input({ value = val, width = 30, ref = function(h) handle = h end }),
+				m.block("footer"),
+			}))
+			reactive.flush()
+			handle.focus({ insert = false })
+			reactive.flush()
+		]])
+	type_keys("0dw")
+	type_keys("x")
+	eq(child.lua_get("val()"), "wo three")
+	type_keys("u")
+	eq(child.lua_get("val()"), "two three")
+	eq(child.lua_get("handle.cursor()"), 0)
+	type_keys("u")
+	eq(child.lua_get("val()"), "one two three")
+	-- Past the oldest change it stays.
+	type_keys("u")
+	eq(child.lua_get("val()"), "one two three")
+	type_keys("2<C-r>")
+	eq(child.lua_get("val()"), "wo three")
+
+	-- All that is typed in Insert mode is one change.
+	type_keys("A!!<Esc>")
+	eq(child.lua_get("val()"), "wo three!!")
+	type_keys("u")
+	eq(child.lua_get("val()"), "wo three")
+
+	-- A new change drops what could be redone.
+	type_keys("0x<C-r>")
+	eq(child.lua_get("val()"), "o three")
+	eq(child.lua_get("view.focused_input ~= nil"), true)
+
+	-- The undo is the input's: the rows of the view stay as they are.
+	type_keys("<Esc>")
+	eq(lines()[1], "header")
+	eq(lines()[3], "footer")
+
+	-- Focused again with the same text, it goes on from where it was.
+	run([[handle.focus({ insert = false }); reactive.flush()]])
+	type_keys("u")
+	eq(child.lua_get("val()"), "wo three")
+end
+
+T["vim"]["word motions stay in the input at its first and last word"] = function()
+	run([[
+			val = m.signal("one two")
+			view:render(m.block({
+				m.block("header"),
+				m.input({ value = val, width = 30, ref = function(h) handle = h end }),
+				m.block("footer"),
+			}))
+			reactive.flush()
+			handle.focus({ insert = false })
+			reactive.flush()
+		]])
+	local function at()
+		return child.lua_get("{ view.focused_input ~= nil, vim.api.nvim_win_get_cursor(0)[2] }")
+	end
+	type_keys("0b")
+	eq(at(), { true, 0 })
+	type_keys("w")
+	eq(at(), { true, 4 })
+	-- On the last word, w goes to its end rather than to the next row.
+	type_keys("w")
+	eq(at(), { true, 6 })
+	type_keys("03w")
+	eq(at(), { true, 6 })
+	type_keys("0e")
+	eq(at(), { true, 2 })
+	type_keys("3e")
+	eq(at(), { true, 6 })
+	type_keys("5ge")
+	eq(at(), { true, 0 })
+	type_keys("$<Space>")
+	eq(at(), { true, 6 })
+	type_keys("0<BS>")
+	eq(at(), { true, 0 })
+
+	-- Moving to another row still lets go.
+	type_keys("k")
+	eq(child.lua_get("view.focused_input == nil"), true)
+end
+
 T["vim"]["supports Visual mode selection with d, c, and Esc back to Normal without blurring"] = function()
 	run([[
 			val = m.signal("abcdef ghij")
