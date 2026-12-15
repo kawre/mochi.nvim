@@ -216,8 +216,12 @@ function M.normkey(key)
 			return extracted[i] or ""
 		end)
 	end
-	key_cache[orig] = key
-	key_cache[key] = key
+	-- A key with the leader in it follows `mapleader`, which a config can set
+	-- after the first key was spelled: it is spelled again each time.
+	if not orig:lower():find("leader>", 1, true) then
+		key_cache[orig] = key
+		key_cache[key] = key
+	end
 	return key
 end
 

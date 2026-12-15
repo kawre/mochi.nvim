@@ -58,6 +58,11 @@ function cmd.rec_complete(args, options, cmds)
 	if not cmds._args and cmds[args[1]] then
 		return cmd.rec_complete(args, options, cmds[table.remove(args, 1)])
 	end
+	-- A word before the one completed that names no command: nothing after
+	-- it can be right.
+	if not cmds._args and #args > 1 then
+		return {}
+	end
 
 	local txt, keys = args[#args], cmds_keys(cmds)
 	if cmds._args then

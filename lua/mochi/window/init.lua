@@ -216,7 +216,8 @@ function M:new(opts)
 	for key, spec in pairs(opts.keys) do
 		if spec then
 			if type(spec) == "string" then
-				spec = { key, spec, desc = spec }
+				-- The desc comes from the action it names, or the name itself.
+				spec = { key, spec }
 			elseif type(spec) == "function" then
 				spec = { key, spec }
 			elseif type(spec) == "table" and spec[1] and not spec[2] then
@@ -496,9 +497,10 @@ function M:open_buf()
 	elseif self.opts.file then
 		self.buf = vim.fn.bufadd(self.opts.file)
 		if not vim.api.nvim_buf_is_loaded(self.buf) then
-			vim.bo[self.buf].readonly = true
 			vim.bo[self.buf].swapfile = false
 			vim.fn.bufload(self.buf)
+			-- After loading, which sets `readonly` from the file's permissions.
+			vim.bo[self.buf].readonly = true
 			vim.bo[self.buf].modifiable = false
 		end
 	elseif self.opts.buf then
@@ -1004,8 +1006,17 @@ function M:_keymap_set(spec)
 	if is_action then
 		local desc = spec.desc
 		---@cast rhs string|string[]
-		rhs, desc = self:action(rhs)
+		local action
+		action, desc = self:action(rhs)
 		opts.desc = opts.desc or desc
+		-- What it gives back are keys, typed as the mapping's own. Not an `expr`
+		-- mapping, which could not close windows or change text.
+		rhs = function()
+			local keys = action()
+			if type(keys) == "string" and keys ~= "" then
+				vim.api.nvim_feedkeys(vim.keycode(keys), "n", false)
+			end
+		end
 	else
 		rhs = function()
 			return spec[2](self)
