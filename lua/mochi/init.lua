@@ -44,8 +44,26 @@ local function describe(win, stack)
 	end
 end
 
+--- Gives a key back to Vim, as if no mapping had it: with the count and the
+--- register typed before it, and ahead of what is typed after it, so `d` of
+--- `dw` waits for its motion.
+---@param mode string
+---@param lhs string
+local function native(mode, lhs)
+	local keys = vim.keycode(lhs)
+	if mode == "n" then
+		local count = vim.v.count > 0 and tostring(vim.v.count) or ""
+		keys = "\"" .. vim.v.register .. count .. keys
+	end
+	vim.api.nvim_feedkeys(keys, "in", false)
+end
+
 --- Binds a key for as long as the calling component stays mounted. Give it a
 --- `desc`: the window's `?` lists it.
+---
+--- While an input of the view has the focus the key is Vim's: an input is
+--- edited with Vim's own keys, so a `d` of the view does not take the `d` of
+--- `dw`. Keys the input takes itself, such as `<CR>` and `<Esc>`, are its own.
 ---@param lhs string
 ---@param fn function
 ---@param opts? vim.keymap.set.Opts|{ mode?: string|string[] }
@@ -69,6 +87,11 @@ function M.use_key(lhs, fn, opts)
 			stack = {}
 			view.key_stacks[id] = stack
 			win:map(m, lhs, function()
+				-- An input in a window of its own never gets the view's keys;
+				-- one edited in place, in the view's buffer, gives them to Vim.
+				if view.focused_input then
+					return native(m, lhs)
+				end
 				stack[#stack].fn()
 			end, vim.deepcopy(opts))
 			stack.spec = win.keys[#win.keys]

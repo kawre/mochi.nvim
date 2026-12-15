@@ -296,6 +296,43 @@ T["vim"]["supports full Normal mode motions, operators, text objects, counts, an
 	eq(lines()[5], "footer")
 end
 
+T["vim"]["keys of the view's components are Vim's while the input has the focus"] = function()
+	run([[
+			val = m.signal("one two three four")
+			pressed = {}
+			local App = m.component(function()
+				for _, lhs in ipairs({ "d", "a", "r", "2" }) do
+					m.use_key(lhs, function() pressed[#pressed + 1] = lhs end)
+				end
+				return m.block({
+					m.block("header"),
+					m.input({ value = val, width = 30, ref = function(h) handle = h end }),
+				})
+			end)
+			view:render(App())
+			reactive.flush()
+			handle.focus({ insert = false })
+			reactive.flush()
+		]])
+	-- An operator with its motion, a count, a register, and keys that enter
+	-- Insert mode or replace a character.
+	type_keys("0dw")
+	eq(child.lua_get("val()"), "two three four")
+	type_keys("2dw")
+	eq(child.lua_get("val()"), "four")
+	type_keys("\"ayiwA <C-r>a<Esc>")
+	eq(child.lua_get("val()"), "four four")
+	type_keys("0rF")
+	eq(child.lua_get("val()"), "Four four")
+	eq(child.lua_get("pressed"), {})
+
+	-- Once it lets go, they are the components' again.
+	type_keys("<Esc>")
+	eq(child.lua_get("view.focused_input == nil"), true)
+	type_keys("d")
+	eq(child.lua_get("pressed"), { "d" })
+end
+
 T["vim"]["supports Visual mode selection with d, c, and Esc back to Normal without blurring"] = function()
 	run([[
 			val = m.signal("abcdef ghij")
