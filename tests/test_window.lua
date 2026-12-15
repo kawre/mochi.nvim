@@ -499,6 +499,33 @@ T["buffer"]["text fills its scratch buffer, from a string, lines or a function"]
 	eq(child.lua_get("vim.api.nvim_buf_get_lines(w.buf, 0, -1, false)"), { "made" })
 end
 
+T["buffer"]["a window is for editing until a view draws in it"] = function()
+	child.lua([[
+		m = require("mochi")
+		plain = Mochi.window({ text = "one", enter = true })
+		split = Mochi.window({ position = "right", text = "two", enter = true })
+		drawn = Mochi.window({ text = "three", enter = true })
+		view = Mochi.view(drawn)
+		view:render(m.block("x"))
+		require("mochi.reactive").flush()
+	]])
+	eq(
+		child.lua_get("{ vim.bo[plain.buf].modifiable, vim.bo[split.buf].modifiable }"),
+		{ true, true }
+	)
+	eq(child.lua_get("vim.bo[drawn.buf].modifiable"), false)
+	-- Typing in a plain one changes its text.
+	child.lua("vim.api.nvim_set_current_win(plain.win)")
+	child.type_keys("A", "!", "<Esc>")
+	eq(child.lua_get("vim.api.nvim_buf_get_lines(plain.buf, 0, -1, false)"), { "one!" })
+	-- A view gives the buffer back as it found it.
+	child.lua("view:destroy()")
+	eq(child.lua_get("vim.bo[drawn.buf].modifiable"), true)
+	-- bo still decides, either way.
+	child.lua([[locked = Mochi.window({ text = "four", bo = { modifiable = false } })]])
+	eq(child.lua_get("vim.bo[locked.buf].modifiable"), false)
+end
+
 T["buffer"]["a file shows read only"] = function()
 	child.lua([[
 		path = vim.fn.tempname()

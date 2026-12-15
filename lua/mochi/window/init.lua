@@ -73,7 +73,7 @@ local M = Mochi.object()
 ---@field backdrop? number|false|mochi.window.Backdrop a dark layer under a float: how see-through from 0 to 100, 60 by default, or its options
 ---@field dim? boolean|number dims everything under the window, floats included: `true`, or how dark from 0 to 1; over `backdrop`
 ---@field wo? vim.wo|{} window options, as `vim.wo`
----@field bo? vim.bo|{} buffer options, as `vim.bo`
+---@field bo? vim.bo|{} buffer options, as `vim.bo`. Its buffer can be edited, unless it shows a file or a view draws in it, which locks it while attached
 ---@field b? table<string, any> buffer variables, as `vim.b`
 ---@field w? table<string, any> window variables, as `vim.w`
 ---@field ft? string filetype to highlight the text as, for a buffer that has none

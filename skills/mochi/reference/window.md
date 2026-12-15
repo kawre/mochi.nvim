@@ -268,7 +268,7 @@ Fields:
 - `actions`: `table<string, mochi.window.Action.spec>?` - named actions, for `keys` to name
 - `b`: `table<string, any>?` - buffer variables, as `vim.b`
 - `backdrop`: `(number|false|mochi.window.Backdrop)?` - a dark layer under a float: how see-through from 0 to 100, 60 by default, or its options
-- `bo`: `(vim.bo|{})?` - buffer options, as `vim.bo`
+- `bo`: `(vim.bo|{})?` - buffer options, as `vim.bo`. Its buffer can be edited, unless it shows a file or a view draws in it, which locks it while attached
 - `border`: `("none"|"top"|"right"|"bottom"|"left"|"hpad"|"vpad"|"rounded"|"single"|"double"|"solid"|"shadow"|string[]|false)?` - as Neovim takes it, or one side alone; `hpad` and `vpad` are a blank column on each side or a blank row above and below
 - `buf`: `number?` - a buffer to show, instead of a scratch buffer of its own
 - `col`: `(number|fun(self:mochi.window):number)?` - column of a float: cells from the left, a fraction of the editor below 1, or cells from the right when negative; centered by default

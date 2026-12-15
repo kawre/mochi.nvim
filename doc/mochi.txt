@@ -4110,7 +4110,7 @@ mochi.window.config.backdrop                    *mochi.window.config.backdrop*
 
 mochi.window.config.bo                                *mochi.window.config.bo*
     (vim.bo|{})?
-    buffer options, as `vim.bo`
+    buffer options, as `vim.bo`. Its buffer can be edited, unless it shows a file or a view draws in it, which locks it while attached
 
 mochi.window.config.border                        *mochi.window.config.border*
     ("none"|"top"|"right"|"bottom"|"left"|"hpad"|"vpad"|"rounded"|"single"|"double"|"solid"|"shadow"|string[]|false)?
