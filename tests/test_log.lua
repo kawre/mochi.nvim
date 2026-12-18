@@ -52,4 +52,47 @@ T["logging = false silences notifications"] = function()
 	eq(child.lua_get("#notes"), 0)
 end
 
+T["an unknown level is an error that names it"] = function()
+	child.lua([[Mochi.log.loud("hello")]])
+	eq(child.lua_get("#notes"), 1)
+	eq(child.lua_get("notes[1].lvl"), vim.log.levels.ERROR)
+	eq(child.lua_get("notes[1].msg"), "Invalid log level: loud")
+end
+
+T["levels are named in any case"] = function()
+	child.lua([[
+		Mochi.log.WARN("upper")
+		Mochi.log.Error("mixed")
+	]])
+	eq(child.lua_get("vim.tbl_map(function(n) return n.lvl end, notes)"), {
+		vim.log.levels.WARN,
+		vim.log.levels.ERROR,
+	})
+end
+
+T["a message from a fast event waits for the main loop"] = function()
+	child.lua([[
+		local timer = vim.uv.new_timer()
+		timer:start(0, 0, function()
+			Mochi.log.warn("from a timer")
+			timer:close()
+		end)
+		vim.wait(500, function() return #notes > 0 end, 5)
+	]])
+	eq(child.lua_get("notes"), { { msg = "from a timer", lvl = vim.log.levels.WARN } })
+end
+
+T["the notification is titled and shown as markdown"] = function()
+	child.lua([[
+		vim.notify = function(msg, lvl, opts)
+			local buf = vim.api.nvim_create_buf(false, true)
+			local win = vim.api.nvim_open_win(buf, false, { relative = "editor", row = 0, col = 0, width = 10, height = 1 })
+			opts.on_open(win)
+			shown = { title = opts.title, ft = vim.bo[buf].filetype, spell = vim.wo[win].spell }
+		end
+		Mochi.log.info("**bold**")
+	]])
+	eq(child.lua_get("shown"), { title = "mochi.nvim", ft = "markdown", spell = false })
+end
+
 return T

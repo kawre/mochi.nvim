@@ -2039,7 +2039,9 @@ function Input:blur(opts)
 	then
 		local mode = vim.fn.mode()
 		local m0 = mode:sub(1, 1)
-		if m0 == "i" or m0 == "R" then
+		-- In Normal mode too: a `startinsert` from a focus in the same tick is
+		-- still waiting, and would start Insert mode after the input is gone.
+		if m0 == "i" or m0 == "R" or m0 == "n" then
 			vim.cmd.stopinsert()
 		elseif m0 == "v" or m0 == "V" or m0 == "\22" then
 			vim.cmd.normal({ "\27", bang = true })

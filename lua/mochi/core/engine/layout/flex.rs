@@ -384,7 +384,9 @@ pub(super) fn offsets(free: i32, count: usize, mode: Distribute) -> Vec<i32> {
             Distribute::Around => free_f * (2.0 * i + 1.0) / (2.0 * n),
             Distribute::Evenly => free_f * (i + 1.0) / (n + 1.0),
         };
-        value.floor() as i32
+        // To the nearest cell, as a browser's text lands, and half a cell to
+        // the left, as everywhere else.
+        (value - 0.5).ceil().max(0.0) as i32
     };
 
     let mut previous = 0;
@@ -708,8 +710,10 @@ mod tests {
             (Distribute::End, vec![7, 8, 9]),
             (Distribute::Center, vec![3, 4, 5]),
             (Distribute::Between, vec![0, 4, 9]),
-            (Distribute::Around, vec![1, 4, 7]),
-            (Distribute::Evenly, vec![1, 4, 7]),
+            // 7 spare cells: around puts 7/6, 7/2 and 35/6 before them, evenly
+            // 7/4, 7/2 and 21/4, each to the nearest cell, halves to the left.
+            (Distribute::Around, vec![1, 4, 8]),
+            (Distribute::Evenly, vec![2, 4, 7]),
         ];
 
         for (mode, expected) in cases {

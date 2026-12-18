@@ -378,4 +378,293 @@ T["use_key"]["a key says what it does now, and the window's own key comes back"]
 	eq(child.lua_get("win:win_valid() == true"), false)
 end
 
+T["size"] = new_set()
+
+--- Where a window is and how big, without its border.
+local function geom(expr)
+	return child.lua_get(([[(function(win)
+		local pos = vim.api.nvim_win_get_position(win)
+		return { row = pos[1], col = pos[2], width = vim.api.nvim_win_get_width(win), height = vim.api.nvim_win_get_height(win) }
+	end)(%s)]]):format(expr))
+end
+
+T["size"]["a float takes cells, fractions of the editor, or all of it"] = function()
+	child.lua([[w = Mochi.window({ width = 30, height = 0.5 })]])
+	local g = geom("w.win")
+	eq({ g.width, g.height }, { 30, 15 })
+	-- Centered.
+	eq(g.col, 35)
+	child.lua([[w:close(); w = Mochi.window({ width = 0, height = 0, border = "none" })]])
+	g = geom("w.win")
+	eq({ g.width, g.row, g.col }, { 100, 0, 0 })
+end
+
+T["size"]["min and max bound what it asks for"] = function()
+	child.lua([[w = Mochi.window({ width = 0.9, max_width = 40, height = 2, min_height = 6 })]])
+	local g = geom("w.win")
+	eq({ g.width, g.height }, { 40, 6 })
+end
+
+T["size"]["row and col place a float, from the far side when negative"] = function()
+	child.lua([[w = Mochi.window({ width = 10, height = 3, row = 2, col = 5, border = "none" })]])
+	local g = geom("w.win")
+	eq({ g.row, g.col }, { 2, 5 })
+	child.lua(
+		[[w:close(); w = Mochi.window({ width = 10, height = 3, row = -1, col = -1, border = "none" })]]
+	)
+	g = geom("w.win")
+	eq(g.row + g.height <= 30, true)
+	eq(g.col + g.width, 99)
+end
+
+T["size"]["width and height can be functions of the window"] = function()
+	child.lua(
+		[[w = Mochi.window({ width = function() return 17 end, height = function() return 4 end })]]
+	)
+	local g = geom("w.win")
+	eq({ g.width, g.height }, { 17, 4 })
+end
+
+T["size"]["a float follows the editor's size"] = function()
+	child.lua([[w = Mochi.window({ width = 0.5, height = 0.5 })]])
+	eq(geom("w.win").width, 50)
+	child.o.columns = 60
+	child.lua([[vim.wait(500, function() return vim.api.nvim_win_get_width(w.win) == 30 end, 10)]])
+	eq(geom("w.win").width, 30)
+end
+
+T["splits"] = new_set()
+
+T["splits"]["a split goes along the side it names"] = function()
+	child.lua([[w = Mochi.window({ position = "right", width = 25 })]])
+	local g = geom("w.win")
+	eq(g.width, 25)
+	eq(g.col + g.width, 100)
+	child.lua([[w:close(); w = Mochi.window({ position = "bottom", height = 5 })]])
+	g = geom("w.win")
+	eq(g.height, 5)
+	eq(child.lua_get("vim.api.nvim_win_get_config(w.win).relative"), "")
+end
+
+T["splits"]["two splits on one side share it"] = function()
+	child.lua([[
+		one = Mochi.window({ position = "bottom", height = 8 })
+		two = Mochi.window({ position = "bottom", height = 8 })
+	]])
+	local a, b = geom("one.win"), geom("two.win")
+	-- Side by side in the same band at the bottom, each half of it.
+	eq(a.row, b.row)
+	eq(math.abs(a.width - b.width) <= 1, true)
+	eq(a.width + b.width + 1, 100)
+end
+
+T["splits"]["another buffer opened in a split goes to the main window"] = function()
+	child.lua([[
+		main = vim.api.nvim_get_current_win()
+		w = Mochi.window({ position = "bottom", height = 5 })
+		other = vim.api.nvim_create_buf(true, false)
+		-- As the user would, from the split.
+		vim.api.nvim_set_current_win(w.win)
+		vim.cmd("buffer " .. other)
+	]])
+	child.lua([[vim.wait(100, function() return false end, 10)]])
+	eq(child.lua_get("vim.api.nvim_win_get_buf(w.win) == w.buf"), true)
+	eq(child.lua_get("vim.api.nvim_win_get_buf(main) == other"), true)
+	eq(child.lua_get("vim.api.nvim_get_current_win() == main"), true)
+end
+
+T["splits"]["with fixbuf = false it keeps the buffer opened in it"] = function()
+	child.lua([[
+		w = Mochi.window({ position = "bottom", height = 5, fixbuf = false })
+		other = vim.api.nvim_create_buf(true, false)
+		vim.api.nvim_win_set_buf(w.win, other)
+		vim.wait(50, function() return false end, 10)
+	]])
+	eq(child.lua_get("vim.api.nvim_win_get_buf(w.win) == other"), true)
+	eq(child.lua_get("w.buf == other"), true)
+end
+
+T["buffer"] = new_set()
+
+T["buffer"]["text fills its scratch buffer, from a string, lines or a function"] = function()
+	child.lua([[w = Mochi.window({ text = "one\ntwo" })]])
+	eq(child.lua_get("vim.api.nvim_buf_get_lines(w.buf, 0, -1, false)"), { "one", "two" })
+	eq(child.lua_get("vim.bo[w.buf].filetype"), "mochi_win")
+	child.lua(
+		[[w:close(); w = Mochi.window({ text = { "a", "b", "c" }, scratch_ft = "markdown" })]]
+	)
+	eq(child.lua_get("vim.api.nvim_buf_get_lines(w.buf, 0, -1, false)"), { "a", "b", "c" })
+	eq(child.lua_get("vim.bo[w.buf].filetype"), "markdown")
+	child.lua([[w:close(); w = Mochi.window({ text = function() return { "made" } end })]])
+	eq(child.lua_get("vim.api.nvim_buf_get_lines(w.buf, 0, -1, false)"), { "made" })
+end
+
+T["buffer"]["a window is for editing until a view draws in it"] = function()
+	child.lua([[
+		m = require("mochi")
+		plain = Mochi.window({ text = "one", enter = true })
+		split = Mochi.window({ position = "right", text = "two", enter = true })
+		drawn = Mochi.window({ text = "three", enter = true })
+		view = Mochi.view(drawn)
+		view:render(m.block("x"))
+		require("mochi.reactive").flush()
+	]])
+	eq(
+		child.lua_get("{ vim.bo[plain.buf].modifiable, vim.bo[split.buf].modifiable }"),
+		{ true, true }
+	)
+	eq(child.lua_get("vim.bo[drawn.buf].modifiable"), false)
+	-- Typing in a plain one changes its text.
+	child.lua("vim.api.nvim_set_current_win(plain.win)")
+	child.type_keys("A", "!", "<Esc>")
+	eq(child.lua_get("vim.api.nvim_buf_get_lines(plain.buf, 0, -1, false)"), { "one!" })
+	-- A view gives the buffer back as it found it.
+	child.lua("view:destroy()")
+	eq(child.lua_get("vim.bo[drawn.buf].modifiable"), true)
+	-- bo still decides, either way.
+	child.lua([[locked = Mochi.window({ text = "four", bo = { modifiable = false } })]])
+	eq(child.lua_get("vim.bo[locked.buf].modifiable"), false)
+end
+
+T["buffer"]["a file shows read only"] = function()
+	child.lua([[
+		path = vim.fn.tempname()
+		vim.fn.writefile({ "from the file" }, path)
+		w = Mochi.window({ file = path })
+	]])
+	eq(child.lua_get("vim.api.nvim_buf_get_lines(w.buf, 0, -1, false)"), { "from the file" })
+	eq(child.lua_get("{ vim.bo[w.buf].readonly, vim.bo[w.buf].modifiable }"), { true, false })
+end
+
+T["buffer"]["a buffer given is shown, and left when it closes"] = function()
+	child.lua([[
+		mine = vim.api.nvim_create_buf(false, true)
+		vim.api.nvim_buf_set_lines(mine, 0, -1, false, { "mine" })
+		w = Mochi.window({ buf = mine })
+	]])
+	eq(child.lua_get("w.buf == mine"), true)
+	child.lua("w:close()")
+	child.lua([[vim.wait(100, function() return not w:win_valid() end, 10)]])
+	eq(child.lua_get("vim.api.nvim_buf_is_valid(mine)"), true)
+end
+
+T["buffer"]["options, variables and callbacks are set as it opens"] = function()
+	child.lua([[
+		calls = {}
+		w = Mochi.window({
+			bo = { shiftwidth = 7 }, wo = { number = true },
+			b = { tag = "buf" }, w = { tag = "win" },
+			on_buf = function(self) calls[#calls + 1] = "buf " .. tostring(self.win == nil or not vim.api.nvim_win_is_valid(self.win)) end,
+			on_win = function(self) calls[#calls + 1] = "win " .. tostring(vim.api.nvim_win_is_valid(self.win)) end,
+			on_close = function() calls[#calls + 1] = "close" end,
+		})
+	]])
+	eq(
+		child.lua_get(
+			"{ vim.bo[w.buf].shiftwidth, vim.wo[w.win].number, vim.b[w.buf].tag, vim.w[w.win].tag }"
+		),
+		{ 7, true, "buf", "win" }
+	)
+	child.lua("w:close()")
+	child.lua([[vim.wait(100, function() return #calls == 3 end, 10)]])
+	eq(child.lua_get("calls"), { "buf true", "win true", "close" })
+end
+
+T["show"] = new_set()
+
+T["show"]["toggle hides and shows it again, with the same buffer"] = function()
+	child.lua([[w = Mochi.window({ text = "kept", enter = false }); buf = w.buf]])
+	child.lua("w:toggle()")
+	eq(child.lua_get("w:valid() == true"), false)
+	child.lua("w:toggle()")
+	eq(child.lua_get("w:valid() == true"), true)
+	eq(child.lua_get("w.buf == buf"), true)
+	eq(child.lua_get("vim.api.nvim_buf_get_lines(w.buf, 0, -1, false)"), { "kept" })
+end
+
+T["show"]["show = false waits for show(), and enter = false keeps the cursor"] = function()
+	child.lua([[before = vim.api.nvim_get_current_win(); w = Mochi.window({ show = false })]])
+	eq(child.lua_get("w.win == nil or not vim.api.nvim_win_is_valid(w.win)"), true)
+	child.lua([[w:close(); w = Mochi.window({ enter = false })]])
+	eq(child.lua_get("vim.api.nvim_get_current_win() == before"), true)
+	eq(child.lua_get("w:valid() == true"), true)
+end
+
+T["show"]["the last window closes too"] = function()
+	child.lua([[
+		w = Mochi.window({ position = "current" })
+		vim.cmd("only")
+		w:close()
+		vim.wait(100, function() return false end, 10)
+	]])
+	eq(child.lua_get("w:win_valid() == true"), false)
+	eq(child.lua_get("#vim.api.nvim_list_wins() >= 1"), true)
+end
+
+T["keys"] = new_set()
+
+T["keys"]["take a string of keys, a function, an action or a table"] = function()
+	child.lua([[
+		pressed = {}
+		w = Mochi.window({
+			keys = {
+				a = function() pressed[#pressed + 1] = "fn" end,
+				b = { function() pressed[#pressed + 1] = "table" end, desc = "from a table" },
+				c = "mine",
+				d = { "<cmd>let g:typed = 1<cr>", mode = { "n", "x" } },
+				q = false,
+			},
+			actions = {
+				mine = { action = function() pressed[#pressed + 1] = "action" end, desc = "my action" },
+			},
+		})
+	]])
+	child.type_keys("a", "b", "c", "d")
+	eq(child.lua_get("pressed"), { "fn", "table", "action" })
+	eq(child.lua_get("vim.g.typed"), 1)
+	eq(child.lua_get("vim.fn.maparg('b', 'n', false, true).desc"), "from a table")
+	eq(child.lua_get("vim.fn.maparg('c', 'n', false, true).desc"), "my action")
+	eq(child.lua_get("vim.fn.maparg('d', 'x') ~= ''"), true)
+	-- q = false leaves q alone.
+	eq(child.lua_get("vim.fn.maparg('q', 'n')"), "")
+end
+
+T["keys"]["an action that returns keys has them typed"] = function()
+	child.lua([[
+		w = Mochi.window({
+			text = "abc",
+			keys = { x = "jump" },
+			actions = { jump = function() return "$" end },
+		})
+		vim.api.nvim_win_set_cursor(w.win, { 1, 0 })
+	]])
+	child.type_keys("x")
+	eq(child.lua_get("vim.api.nvim_win_get_cursor(w.win)[2]"), 2)
+end
+
+T["keys"]["q closes it, and a key twice in one mode warns"] = function()
+	child.lua([[
+		notes = {}
+		vim.notify = function(msg, lvl) notes[#notes + 1] = { msg = msg, lvl = lvl } end
+		w = Mochi.window({ keys = { ["<c-x>"] = function() end, ["<C-X>"] = function() end } })
+	]])
+	eq(child.lua_get("#notes"), 1)
+	eq(child.lua_get("notes[1].lvl"), vim.log.levels.WARN)
+	child.type_keys("q")
+	child.lua([[vim.wait(100, function() return not w:win_valid() end, 10)]])
+	eq(child.lua_get("w:win_valid() == true"), false)
+end
+
+T["events"] = new_set()
+
+T["events"]["on() runs for the buffer and is removed when it returns true"] = function()
+	child.lua([[
+		seen = 0
+		w = Mochi.window({ text = "x" })
+		w:on("User", function() seen = seen + 1; return seen == 2 end, { pattern = "MochiTest" })
+		for _ = 1, 4 do vim.api.nvim_exec_autocmds("User", { pattern = "MochiTest" }) end
+	]])
+	eq(child.lua_get("seen"), 2)
+end
+
 return T

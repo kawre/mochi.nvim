@@ -474,8 +474,9 @@ end
 function M.mix(from, to, t)
 	local r1, g1, b1 = channels(from)
 	local r2, g2, b2 = channels(to)
+	-- An easing such as out_back goes past the ends: a channel still is a byte.
 	local function blend(a, b)
-		return math.floor(a + (b - a) * t + 0.5)
+		return math.min(255, math.max(0, math.floor(a + (b - a) * t + 0.5)))
 	end
 	return blend(r1, r2) * 65536 + blend(g1, g2) * 256 + blend(b1, b2)
 end

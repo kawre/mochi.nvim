@@ -1,7 +1,7 @@
 //! Places nodes taken out of flow, once everything in flow has its size.
 
 use super::{Constraints, measure, place};
-use crate::engine::style::Length;
+use crate::engine::style::{Edges, Length, Position};
 use crate::engine::tree::{Index, Tree};
 
 fn depth(tree: &Tree, index: Index) -> usize {
@@ -29,9 +29,18 @@ pub fn layout(tree: &mut Tree) {
 
 fn position(tree: &mut Tree, index: Index) {
     let block = tree.node(tree.containing_block(index));
-    let padding = block.style.inner();
-    let width = block.geometry.content.width + padding.horizontal();
-    let height = block.geometry.content.height + padding.vertical();
+    // As in CSS, offsets are from the padding box of a positioned box: inside
+    // its border. The root, when nothing is positioned, stands for the
+    // viewport, which has no border to be inside of.
+    let positioned = block.style.position() != Position::Static;
+    let border = if positioned {
+        block.style.border_edges()
+    } else {
+        Edges::default()
+    };
+    let inner = block.style.inner();
+    let width = block.geometry.content.width + inner.horizontal() - border.left - border.right;
+    let height = block.geometry.content.height + inner.vertical() - border.top - border.bottom;
 
     let style = &tree.node(index).style;
     let inset = style.extra().inset;
@@ -75,5 +84,10 @@ fn position(tree: &mut Tree, index: Index) {
     let y = inset
         .top
         .or(inset.bottom.map(|bottom| height - bottom - outer.height));
-    place(tree, index, x.unwrap_or(0), y.unwrap_or(0));
+    place(
+        tree,
+        index,
+        border.left + x.unwrap_or(0),
+        border.top + y.unwrap_or(0),
+    );
 }
