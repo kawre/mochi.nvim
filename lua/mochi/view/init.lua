@@ -12,6 +12,11 @@ local util = require("mochi.util")
 
 local api = vim.api
 
+---@class mochi.view.Placing
+---@field place fun(): integer[]? puts the cursor on the input's row as it is drawn
+---@field placed? integer[] where it was put, once it was
+---@field autocmd? integer waits for Insert mode to end
+
 ---@class mochi.view.stats
 ---@field commands integer values sent in the last commit
 ---@field lines integer lines rewritten by the last commit
@@ -33,6 +38,7 @@ local api = vim.api
 ---@field package input_ns integer
 ---@field package inputs mochi.view.input.instance[]
 ---@field package focused_input? mochi.view.input.instance
+---@field package placing? mochi.view.Placing an input that let go puts the cursor back on its text after the next frame
 ---@field package shadow_lines? string[]
 ---@field package commit_job fun()
 ---@overload fun(win: mochi.window, opts?: mochi.view.opts): mochi.view
@@ -276,7 +282,8 @@ function M:new(win, opts)
 		if self.focused_input and self.focused_input:on_cursor_moved() then
 			return
 		end
-		if opts.snap then
+		-- An input that let go puts the cursor back on its text with the frame.
+		if opts.snap and not self.placing then
 			self:snap_cursor()
 		end
 		self:update_hover()
@@ -690,13 +697,49 @@ function M:update_scroll()
 	end
 end
 
+--- An input that let go put the cursor on its text, on the row from before
+--- its edit: once the frame drew the row, the cursor goes on its character
+--- again, wherever the row is now, unless something else moved it meanwhile.
+---@package
+---@param before integer[]|false|nil the cursor before the frame was applied
+function M:settle_placing(before)
+	local placing = self.placing
+	if not placing or not placing.placed then
+		-- Still in Insert mode, which has not ended yet.
+		return
+	end
+	self:stop_placing()
+	if self.focused_input then
+		return
+	end
+	if before and vim.deep_equal(before, placing.placed) then
+		placing.place()
+	end
+	-- What the cursor did meanwhile was not snapped: it is now, from where it
+	-- is, which an input put it on.
+	if self.snap and self.win:win_valid() and api.nvim_get_current_win() == self.win.win then
+		self.cursor = nil
+		self:snap_cursor()
+	end
+end
+
+--- Forgets where an input that let go was to put the cursor.
+---@package
+function M:stop_placing()
+	local placing = self.placing
+	self.placing = nil
+	if placing and placing.autocmd then
+		pcall(api.nvim_del_autocmd, placing.autocmd)
+	end
+end
+
 --- After a frame, a cursor that snaps and is on no button moves onto the
 --- nearest one in sight: buttons that came in later, such as rows of loaded
 --- data or an entrance, take it without a key press, and so does the first
 --- frame. A cursor scrolled past every button, or held, stays.
 ---@package
 function M:keep_on_node()
-	if self.snap ~= true or self.held or self.focused_input then
+	if self.snap ~= true or self.held or self.focused_input or self.placing then
 		return
 	end
 	if not self.win:valid() or api.nvim_get_current_win() ~= self.win.win then
@@ -838,6 +881,7 @@ function M:destroy()
 		unsubscribe()
 	end
 	self.subscriptions = {}
+	self:stop_placing()
 	self.stop_resize()
 	for id in pairs(self.images) do
 		self:set_image(id, nil)
@@ -924,6 +968,7 @@ function M:commit()
 	end
 
 	started = vim.uv.hrtime()
+	local before = self.placing and self.win:win_valid() and api.nvim_win_get_cursor(self.win.win)
 	stats.lines = self.attached and self:apply(frame.patches) or 0
 	stats.apply = (vim.uv.hrtime() - started) / 1e6
 	if stats.lines > 0 then
@@ -937,6 +982,12 @@ function M:commit()
 		for _, listener in ipairs(vim.list_slice(self.commit_listeners, 1)) do
 			listener()
 		end
+	end
+
+	-- Once the inputs know the rows they are drawn on.
+	if self.placing then
+		self:settle_placing(before)
+		self:keep_on_node()
 	end
 
 	self:update_hover()

@@ -296,6 +296,101 @@ T["vim"]["supports full Normal mode motions, operators, text objects, counts, an
 	eq(lines()[5], "footer")
 end
 
+T["vim"]["u and <C-r> undo and redo the input's own changes"] = function()
+	run([[
+			val = m.signal("one two three")
+			view:render(m.block({
+				m.block("header"),
+				m.input({ value = val, width = 30, ref = function(h) handle = h end }),
+				m.block("footer"),
+			}))
+			reactive.flush()
+			handle.focus({ insert = false })
+			reactive.flush()
+		]])
+	type_keys("0dw")
+	type_keys("x")
+	eq(child.lua_get("val()"), "wo three")
+	type_keys("u")
+	eq(child.lua_get("val()"), "two three")
+	eq(child.lua_get("handle.cursor()"), 0)
+	type_keys("u")
+	eq(child.lua_get("val()"), "one two three")
+	-- Past the oldest change it stays.
+	type_keys("u")
+	eq(child.lua_get("val()"), "one two three")
+	type_keys("2<C-r>")
+	eq(child.lua_get("val()"), "wo three")
+
+	-- All that is typed in Insert mode is one change, with what c took away.
+	type_keys("A!!<Esc>")
+	eq(child.lua_get("val()"), "wo three!!")
+	type_keys("u")
+	eq(child.lua_get("val()"), "wo three")
+	type_keys("0ciwtwo<Esc>")
+	eq(child.lua_get("val()"), "two three")
+	type_keys("u")
+	eq(child.lua_get("val()"), "wo three")
+	type_keys("<C-r>")
+	eq(child.lua_get("val()"), "two three")
+	type_keys("u")
+
+	-- A new change drops what could be redone.
+	type_keys("0x<C-r>")
+	eq(child.lua_get("val()"), "o three")
+	eq(child.lua_get("view.focused_input ~= nil"), true)
+
+	-- The undo is the input's: the rows of the view stay as they are.
+	type_keys("<Esc>")
+	eq(lines()[1], "header")
+	eq(lines()[3], "footer")
+
+	-- Focused again with the same text, it goes on from where it was.
+	run([[handle.focus({ insert = false }); reactive.flush()]])
+	type_keys("u")
+	eq(child.lua_get("val()"), "wo three")
+end
+
+T["vim"]["word motions stay in the input at its first and last word"] = function()
+	run([[
+			val = m.signal("one two")
+			view:render(m.block({
+				m.block("header"),
+				m.input({ value = val, width = 30, ref = function(h) handle = h end }),
+				m.block("footer"),
+			}))
+			reactive.flush()
+			handle.focus({ insert = false })
+			reactive.flush()
+		]])
+	local function at()
+		return child.lua_get("{ view.focused_input ~= nil, vim.api.nvim_win_get_cursor(0)[2] }")
+	end
+	type_keys("0b")
+	eq(at(), { true, 0 })
+	type_keys("w")
+	eq(at(), { true, 4 })
+	-- On the last word, w goes to its end rather than to the next row.
+	type_keys("w")
+	eq(at(), { true, 6 })
+	type_keys("03w")
+	eq(at(), { true, 6 })
+	type_keys("0e")
+	eq(at(), { true, 2 })
+	type_keys("3e")
+	eq(at(), { true, 6 })
+	type_keys("5ge")
+	eq(at(), { true, 0 })
+	type_keys("$<Space>")
+	eq(at(), { true, 6 })
+	type_keys("0<BS>")
+	eq(at(), { true, 0 })
+
+	-- Moving to another row still lets go.
+	type_keys("k")
+	eq(child.lua_get("view.focused_input == nil"), true)
+end
+
 T["vim"]["supports Visual mode selection with d, c, and Esc back to Normal without blurring"] = function()
 	run([[
 			val = m.signal("abcdef ghij")
@@ -428,6 +523,444 @@ end
 -- =============================================================================
 -- Unicode, Multibyte UTF-8, Wide Characters, and max_length
 -- =============================================================================
+
+T["moving"] = new_set()
+
+--- A labelled input between two rows of text, and a second input below them:
+--- `val` and `other` hold their values.
+local function labelled(opts)
+	run(([[
+		view:destroy()
+		view = Mochi.view(win, { snap = %s })
+		val, other = m.signal(%q), m.signal("zzz")
+		hovers = {}
+		local function input(name, value)
+			return m.input({
+				value = value, width = %d,
+				ref = function(h) _G[name] = h end,
+				on_hover = function(on) if on then hovers[#hovers + 1] = name end end,
+			})
+		end
+		view:render(m.block({
+			m.block("header"),
+			m.flex({ m.inline({ "Name: ", shrink = 0 }), input("first", val) }),
+			m.block({ snap = false, "label" }),
+			m.flex({ m.inline({ "Also: ", shrink = 0 }), input("second", other) }),
+			m.block("footer"),
+		}))
+		reactive.flush()
+	]]):format(opts.snap or "true", opts.value or "one 12 three", opts.width or 20))
+end
+
+local function cursor()
+	return child.lua_get("vim.api.nvim_win_get_cursor(0)")
+end
+
+local function focused()
+	return child.lua_get("view.focused_input ~= nil")
+end
+
+T["moving"]["letting go leaves the cursor on the character it was on"] = function()
+	-- With snap, the cursor goes to the start of the input, as on any node.
+	labelled({ snap = "false" })
+	run([[first.focus({ insert = false }); reactive.flush()]])
+	-- On the 12, in the row drawn again after "Name: ".
+	type_keys("0w<Esc>")
+	eq(focused(), false)
+	eq(cursor(), { 2, 10 })
+
+	-- From the end of what was typed in Insert mode, on the last character.
+	run([[first.focus(); reactive.flush()]])
+	type_keys("<End>!<Esc><Esc>")
+	eq(child.lua_get("val()"), "one 12 three!")
+	eq(cursor(), { 2, 18 })
+end
+
+T["moving"]["letting go of a value wider than the box keeps the cursor in it"] = function()
+	labelled({ snap = "false", width = 8, value = "abcdefghijklmnop" })
+	run([[first.focus({ insert = false }); reactive.flush()]])
+	type_keys("$<Esc>")
+	eq(focused(), false)
+	local row = child.lua_get("vim.api.nvim_buf_get_lines(0, 1, 2, false)[1]")
+	local col = cursor()[2]
+	eq(col >= 6 and col < 6 + 8 and col < #row, true)
+end
+
+T["moving"]["after letting go, k and j reach the other input, which hovers"] = new_set({
+	parametrize = { { "true" }, { "\"text\"" } },
+})
+
+T["moving"]["after letting go, k and j reach the other input, which hovers"]["with snap"] = function(
+	snap
+)
+	labelled({ snap = snap })
+	run([[second.focus(); reactive.flush()]])
+	type_keys("<Esc><Esc>")
+	eq(focused(), false)
+	run([[hovers = {}]])
+	type_keys("k")
+	eq(cursor()[1], 2)
+	eq(child.lua_get("hovers"), { "first" })
+	-- <CR> there types into the input k went to.
+	type_keys("<CR>x<Esc><Esc>")
+	eq(child.lua_get("{ val(), other() }"), { "one 12 threex", "zzz" })
+	type_keys("j")
+	eq(cursor()[1], 4)
+	eq(child.lua_get("hovers[#hovers]"), "second")
+end
+
+T["moving"]["j and k in Normal mode leave the input for the row they go to"] = function()
+	labelled({})
+	run([[first.focus({ insert = false }); reactive.flush()]])
+	type_keys("j")
+	eq(focused(), false)
+	eq(cursor()[1], 4)
+	run([[second.focus({ insert = false }); reactive.flush()]])
+	type_keys("k")
+	eq(focused(), false)
+	eq(cursor()[1], 2)
+	eq(child.lua_get("{ val(), other() }"), { "one 12 three", "zzz" })
+end
+
+T["moving"]["motions along the row stay in the input"] = function()
+	labelled({ value = "one (12) three" })
+	run([[first.focus({ insert = false }); reactive.flush()]])
+	local function col()
+		return child.lua_get("first.cursor()")
+	end
+	type_keys("0f(")
+	eq(col(), 4)
+	type_keys("%")
+	eq(col(), 7)
+	type_keys("0t)")
+	eq(col(), 6)
+	type_keys("0fe;")
+	eq(col(), 12)
+	type_keys("3h")
+	eq(col(), 9)
+	type_keys("$l")
+	eq(col(), 13)
+	type_keys("0h^")
+	eq(col(), 0)
+	type_keys("10l")
+	eq(col(), 10)
+	eq(focused(), true)
+end
+
+T["moving"]["operators across rows leave the rows of the view alone"] = function()
+	labelled({})
+	run([[first.focus({ insert = false }); reactive.flush()]])
+	for _, keys in ipairs({ "dj", "dk", "J", "gJ", "yjP", "2dd", "dd" }) do
+		run([[val("one 12 three"); reactive.flush()]])
+		type_keys("0" .. keys)
+		eq(lines()[1], "header")
+		eq(lines()[3], "label")
+		eq(lines()[4], "Also: zzz")
+		eq(lines()[5], "footer")
+		eq(child.lua_get("other()"), "zzz")
+		eq(focused(), true)
+	end
+	-- dd clears the input, as a line of its own.
+	eq(child.lua_get("val()"), "")
+end
+
+T["moving"]["Normal-mode commands change only the input's text"] = function()
+	labelled({})
+	run([[first.focus({ insert = false }); reactive.flush()]])
+	local function after(keys, expected)
+		type_keys(keys)
+		eq(child.lua_get("val()"), expected)
+		eq(lines()[4], "Also: zzz")
+	end
+	after("0w<C-a>", "one 13 three")
+	after("5<C-x>", "one 8 three")
+	after(":s/one/ONE/<CR>", "ONE 8 three")
+	after("0g~w", "one 8 three")
+	after("0Rtwo<Esc>", "two 8 three")
+	after("0xp", "wto 8 three")
+	after("0x..", " 8 three")
+	-- With 'autoindent', cc keeps the space the text starts with.
+	after("ccnew<Esc>", " new")
+	after(":let @a = \"line\\n\"<CR>\"ap", " new line")
+	eq(focused(), true)
+end
+
+T["moving"]["two inputs on one row: each edits only its own text"] = function()
+	run([[
+		left, right = m.signal("abc"), m.signal("xyz")
+		view:render(m.block({
+			m.block("header"),
+			m.flex({
+				gap = 1,
+				m.input({ value = left, width = 8, ref = function(h) a = h end }),
+				m.input({ value = right, width = 8, ref = function(h) b = h end }),
+			}),
+		}))
+		reactive.flush()
+		a.focus({ insert = false })
+		reactive.flush()
+	]])
+	-- The end of one is not the start of the other.
+	type_keys("$lllx")
+	eq(child.lua_get("{ left(), right() }"), { "ab", "xyz" })
+	type_keys("A!<Esc>wD")
+	eq(child.lua_get("{ left(), right() }"), { "ab", "xyz" })
+	eq(child.lua_get("a.cursor()"), 1)
+
+	-- Tab takes the focus over to the other.
+	type_keys("<Tab><Esc>0x")
+	eq(child.lua_get("{ left(), right() }"), { "ab", "yz" })
+end
+
+--- A labelled input that `<Esc>` lets go of straight from Insert mode.
+local function blurs_from_insert(snap, value)
+	run(([[
+		view:destroy()
+		view = Mochi.view(win, { snap = %s })
+		val = m.signal(%q)
+		view:render(m.block({
+			m.block("header"),
+			m.flex({
+				m.inline({ "Name: ", shrink = 0 }),
+				m.input({ value = val, width = 20, esc = "blur", ref = function(h) first = h end }),
+			}),
+			m.block("footer"),
+		}))
+		reactive.flush()
+	]]):format(snap, value))
+end
+
+T["moving"]["letting go from Insert mode leaves the cursor in the input"] = new_set({
+	parametrize = { { "true" }, { "false" }, { "\"text\"" } },
+})
+
+T["moving"]["letting go from Insert mode leaves the cursor in the input"]["with snap"] = function(
+	snap
+)
+	-- With snap, the cursor goes to the start of the input, as on any node.
+	local function at(col)
+		return { 2, snap == "true" and 6 or col }
+	end
+	-- From the start of the text, on its first character, as Vim's <Esc> keeps it.
+	blurs_from_insert(snap, "one 12 three")
+	run([[first.focus(); reactive.flush()]])
+	type_keys("<Home><Esc>")
+	eq(focused(), false)
+	eq(cursor(), at(6))
+
+	-- From the end of a one-character text.
+	blurs_from_insert(snap, "x")
+	run([[first.focus(); reactive.flush()]])
+	type_keys("<End><C-c>")
+	eq(focused(), false)
+	eq(cursor(), at(6))
+
+	-- What was typed into an empty input: on its last character.
+	blurs_from_insert(snap, "")
+	run([[first.focus(); reactive.flush()]])
+	type_keys("hello<Esc>")
+	eq(child.lua_get("val()"), "hello")
+	eq(focused(), false)
+	eq(cursor(), at(10))
+end
+
+T["moving"]["letting go follows the input to the row it is drawn on"] = new_set({
+	parametrize = { { "true" }, { "false" }, { "\"text\"" } },
+})
+
+T["moving"]["letting go follows the input to the row it is drawn on"]["with snap"] = function(snap)
+	-- With snap, the cursor goes to the start of the input, as on any node.
+	local function at(col)
+		return { 2, snap == "true" and 6 or col }
+	end
+	run(([[
+		view:destroy()
+		view = Mochi.view(win, { snap = %s })
+		val, editing = m.signal("one 12 three"), m.signal(false)
+		view:render(m.block({
+			m.block("header"),
+			m.show(editing, function() return m.block("editing") end),
+			m.flex({
+				m.inline({ "Name: ", shrink = 0 }),
+				m.input({
+					value = val,
+					width = 20,
+					on_focus = function() editing(true) end,
+					on_blur = function() editing(false) end,
+					ref = function(h) first = h end,
+				}),
+			}),
+			-- Shorter than where the cursor goes: it is on this row for a frame.
+			m.block("footer"),
+		}))
+		reactive.flush()
+		first.focus({ insert = false })
+		reactive.flush()
+	]]):format(snap))
+	eq(lines()[2], "editing")
+	type_keys("0w<Esc>")
+	eq(focused(), false)
+	eq(lines()[2], "Name: one 12 three")
+	eq(cursor(), at(10))
+
+	-- Past the end of the row from before the edit, which the frame draws longer.
+	run([[first.focus({ insert = false }); reactive.flush()]])
+	eq(lines()[2], "editing")
+	type_keys("A++++<Esc><Esc>")
+	eq(focused(), false)
+	eq(lines()[2], "Name: one 12 three++++")
+	eq(cursor(), at(21))
+
+	-- From Insert mode.
+	run([[first.focus(); reactive.flush()]])
+	type_keys("<End><Esc><Esc>")
+	eq(focused(), false)
+	eq(cursor(), at(21))
+end
+
+T["moving"]["letting go into another input leaves the cursor with it"] = function()
+	run([[
+		view:destroy()
+		view = Mochi.view(win, { snap = false })
+		view:render(m.block({
+			m.input({
+				value = m.signal("one two"),
+				width = 20,
+				esc = "blur",
+				on_blur = function() second.focus({ insert = false }) end,
+				ref = function(h) first = h end,
+			}),
+			m.input({ value = m.signal("three four"), width = 20, ref = function(h) second = h end }),
+		}))
+		reactive.flush()
+		first.focus()
+		reactive.flush()
+	]])
+	type_keys("<End><Esc>")
+	eq(child.lua_get("second.is_focused()"), true)
+	eq(cursor()[1], 2)
+	type_keys("0w")
+	eq(child.lua_get("second.is_focused()"), true)
+	eq(cursor(), { 2, 6 })
+end
+
+T["moving"]["after a word motion, j aims for the screen column"] = function()
+	run([[
+		view:destroy()
+		view = Mochi.view(win, { snap = false })
+		view:render(m.block({
+			m.input({ value = m.signal("你好 世界"), width = 20, ref = function(h) first = h end }),
+			m.block("abcdefghijkl"),
+		}))
+		reactive.flush()
+		first.focus({ insert = false })
+		reactive.flush()
+	]])
+	type_keys("0w")
+	eq(cursor(), { 1, 7 })
+	type_keys("j")
+	eq(focused(), false)
+	eq(cursor(), { 2, 5 })
+end
+
+T["moving"]["letting go with snap stays on the input, not on a button beside it"] = function()
+	run([[
+		view:destroy()
+		view = Mochi.view(win, { snap = true })
+		view:render(m.flex({
+			m.input({ value = m.signal("one two"), width = 10, esc = "blur", ref = function(h) first = h end }),
+			m.block({ "Go", on_press = function() end }),
+		}))
+		reactive.flush()
+		first.focus({ insert = false })
+		reactive.flush()
+	]])
+	type_keys("0w<Esc>")
+	eq(focused(), false)
+	eq(cursor(), { 1, 0 })
+
+	run([[first.focus(); reactive.flush()]])
+	type_keys("<End>hello<Esc>")
+	eq(focused(), false)
+	eq(cursor(), { 1, 0 })
+end
+
+T["moving"]["letting go into another window leaves the view snapping"] = function()
+	run([[
+		view:destroy()
+		view = Mochi.view(win, { snap = true })
+		view:render(m.block({
+			m.block({ "top", on_press = function() end }),
+			m.input({
+				value = m.signal("one"),
+				width = 10,
+				esc = "blur",
+				on_blur = function()
+					other = vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), true, {
+						relative = "editor", row = 1, col = 30, width = 10, height = 2,
+					})
+				end,
+				ref = function(h) first = h end,
+			}),
+			m.block({ snap = false, "label" }),
+			m.block({ "bottom", on_press = function() end }),
+		}))
+		reactive.flush()
+		first.focus()
+		reactive.flush()
+	]])
+	type_keys("<Esc>")
+	eq(focused(), false)
+	run([[vim.api.nvim_win_close(other, true)]])
+	eq(child.lua_get("view.placing == nil"), true)
+	-- j over the label reaches the button below it.
+	run([[vim.api.nvim_win_set_cursor(0, { 2, 0 })]])
+	type_keys("j")
+	eq(cursor()[1], 4)
+end
+
+T["moving"]["motions across words keep the window where it is"] = function()
+	run([[
+		local rows = {}
+		for i = 1, 40 do
+			rows[i] = m.block("row " .. i)
+		end
+		rows[30] = m.input({ value = m.signal("one two three"), width = 20, ref = function(h) first = h end })
+		view:render(m.block(rows))
+		reactive.flush()
+		vim.api.nvim_win_set_cursor(0, { 30, 0 })
+		vim.fn.winrestview({ topline = 30 })
+		first.focus({ insert = false })
+		reactive.flush()
+	]])
+	local function topline()
+		return child.lua_get("vim.fn.winsaveview().topline")
+	end
+	eq(topline(), 30)
+	-- On the first row of the window, `b` from the start looks at the row above.
+	type_keys("0b")
+	eq(cursor(), { 30, 0 })
+	eq(topline(), 30)
+	-- A count that would go past the last row of the window.
+	type_keys("20w")
+	eq(cursor()[1], 30)
+	eq(topline(), 30)
+	eq(focused(), true)
+
+	-- On the last row of the window, `w` from the end looks at the row below.
+	run([[
+		first.blur()
+		reactive.flush()
+		vim.fn.winrestview({ topline = 30 - vim.api.nvim_win_get_height(0) + 1 })
+		vim.api.nvim_win_set_cursor(0, { 30, 0 })
+		first.focus({ insert = false })
+		reactive.flush()
+	]])
+	local before = topline()
+	type_keys("$w")
+	eq(cursor()[1], 30)
+	eq(topline(), before)
+end
 
 T["unicode"] = new_set()
 
