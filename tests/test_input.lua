@@ -712,6 +712,143 @@ T["moving"]["two inputs on one row: each edits only its own text"] = function()
 	eq(child.lua_get("{ left(), right() }"), { "ab", "yz" })
 end
 
+--- A labelled input that `<Esc>` lets go of straight from Insert mode.
+local function blurs_from_insert(snap, value)
+	run(([[
+		view:destroy()
+		view = Mochi.view(win, { snap = %s })
+		val = m.signal(%q)
+		view:render(m.block({
+			m.block("header"),
+			m.flex({
+				m.inline({ "Name: ", shrink = 0 }),
+				m.input({ value = val, width = 20, esc = "blur", ref = function(h) first = h end }),
+			}),
+			m.block("footer"),
+		}))
+		reactive.flush()
+	]]):format(snap, value))
+end
+
+T["moving"]["letting go from Insert mode leaves the cursor in the input"] = new_set({
+	parametrize = { { "true" }, { "false" }, { "\"text\"" } },
+})
+
+T["moving"]["letting go from Insert mode leaves the cursor in the input"]["with snap"] = function(
+	snap
+)
+	-- With snap, the cursor goes to the start of the input, as on any node.
+	local function at(col)
+		return { 2, snap == "true" and 6 or col }
+	end
+	-- From the start of the text, on its first character, as Vim's <Esc> keeps it.
+	blurs_from_insert(snap, "one 12 three")
+	run([[first.focus(); reactive.flush()]])
+	type_keys("<Home><Esc>")
+	eq(focused(), false)
+	eq(cursor(), at(6))
+
+	-- From the end of a one-character text.
+	blurs_from_insert(snap, "x")
+	run([[first.focus(); reactive.flush()]])
+	type_keys("<End><C-c>")
+	eq(focused(), false)
+	eq(cursor(), at(6))
+
+	-- What was typed into an empty input: on its last character.
+	blurs_from_insert(snap, "")
+	run([[first.focus(); reactive.flush()]])
+	type_keys("hello<Esc>")
+	eq(child.lua_get("val()"), "hello")
+	eq(focused(), false)
+	eq(cursor(), at(10))
+end
+
+T["moving"]["letting go follows the input to the row it is drawn on"] = new_set({
+	parametrize = { { "false" }, { "\"text\"" } },
+})
+
+T["moving"]["letting go follows the input to the row it is drawn on"]["with snap"] = function(snap)
+	run(([[
+		view:destroy()
+		view = Mochi.view(win, { snap = %s })
+		val, editing = m.signal("one 12 three"), m.signal(false)
+		view:render(m.block({
+			m.block("header"),
+			m.show(editing, function() return m.block("editing") end),
+			m.flex({
+				m.inline({ "Name: ", shrink = 0 }),
+				m.input({
+					value = val,
+					width = 20,
+					on_focus = function() editing(true) end,
+					on_blur = function() editing(false) end,
+					ref = function(h) first = h end,
+				}),
+			}),
+		}))
+		reactive.flush()
+		first.focus({ insert = false })
+		reactive.flush()
+	]]):format(snap))
+	eq(lines()[2], "editing")
+	type_keys("0w<Esc>")
+	eq(focused(), false)
+	eq(lines()[2], "Name: one 12 three")
+	eq(cursor(), { 2, 10 })
+
+	-- Past the end of the row from before the edit, which the frame draws longer.
+	run([[first.focus({ insert = false }); reactive.flush()]])
+	eq(lines()[2], "editing")
+	type_keys("A++++<Esc><Esc>")
+	eq(focused(), false)
+	eq(lines()[2], "Name: one 12 three++++")
+	eq(cursor(), { 2, 21 })
+end
+
+T["moving"]["motions across words keep the window where it is"] = function()
+	run([[
+		local rows = {}
+		for i = 1, 40 do
+			rows[i] = m.block("row " .. i)
+		end
+		rows[30] = m.input({ value = m.signal("one two three"), width = 20, ref = function(h) first = h end })
+		view:render(m.block(rows))
+		reactive.flush()
+		vim.api.nvim_win_set_cursor(0, { 30, 0 })
+		vim.fn.winrestview({ topline = 30 })
+		first.focus({ insert = false })
+		reactive.flush()
+	]])
+	local function topline()
+		return child.lua_get("vim.fn.winsaveview().topline")
+	end
+	eq(topline(), 30)
+	-- On the first row of the window, `b` from the start looks at the row above.
+	type_keys("0b")
+	eq(cursor(), { 30, 0 })
+	eq(topline(), 30)
+	-- A count that would go past the last row of the window.
+	type_keys("20w")
+	eq(cursor()[1], 30)
+	eq(topline(), 30)
+	eq(focused(), true)
+
+	-- On the last row of the window, `w` from the end looks at the row below.
+	run([[
+		first.blur()
+		reactive.flush()
+		vim.fn.winrestview({ topline = 30 - vim.api.nvim_win_get_height(0) + 1 })
+		vim.api.nvim_win_set_cursor(0, { 30, 0 })
+		first.focus({ insert = false })
+		reactive.flush()
+	]])
+	local before = topline()
+	type_keys("$w")
+	eq(cursor()[1], 30)
+	eq(topline(), before)
+end
+
 T["unicode"] = new_set()
 
 T["unicode"]["handles CJK, emoji, and combining marks across typing, deletion, and motions"] = function()

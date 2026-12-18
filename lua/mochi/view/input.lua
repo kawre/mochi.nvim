@@ -1488,17 +1488,27 @@ function Input:move_in_row(lhs)
 		return
 	end
 	local row = self.row
+	-- A motion that looks at the row past the edge of the window scrolls it
+	-- before it comes back: the window stays where it was.
+	local saved = vim.fn.winsaveview()
 	vim.cmd(("normal! %d%s"):format(vim.v.count1, vim.keycode(lhs)))
 	local cursor = api.nvim_win_get_cursor(win.win)
-	if cursor[1] - 1 == row then
-		return
+	local col = cursor[2]
+	if cursor[1] - 1 ~= row then
+		local line = api.nvim_buf_get_lines(win.buf, row, row + 1, false)[1] or ""
+		col = 0
+		if cursor[1] - 1 > row and #line > 0 then
+			col = #line - 1 + vim.str_utf_start(line, #line)
+		end
 	end
-	local line = api.nvim_buf_get_lines(win.buf, row, row + 1, false)[1] or ""
-	local col = 0
-	if cursor[1] - 1 > row and #line > 0 then
-		col = #line - 1 + vim.str_utf_start(line, #line)
-	end
-	api.nvim_win_set_cursor(win.win, { row + 1, col })
+	vim.fn.winrestview({
+		lnum = row + 1,
+		col = col,
+		curswant = col,
+		topline = saved.topline,
+		topfill = saved.topfill,
+		leftcol = saved.leftcol,
+	})
 end
 
 --- Once the row is drawn again around the text, the cursor goes on the same
@@ -1515,11 +1525,24 @@ function Input:keep_cursor_in_row(opts)
 		return
 	end
 	local text = self.last_synced or ""
-	local before = sub(text, 1, math.min(self.last_cursor_byte or 0, #text))
-	local cell =
-		math.min(vim.fn.strdisplaywidth(before), math.max((self.content_width or 1) - 1, 0))
-	local row = self.row
+	local byte = math.min(self.last_cursor_byte or 0, #text)
+	-- Leaving Insert mode, Vim's <Esc> puts the cursor on the character before
+	-- it, and does so once this key is done: it is placed after that.
+	local leaving = vim.fn.mode():match("^[iR]") ~= nil and api.nvim_get_current_win() == win.win
+	if leaving and byte > 0 then
+		byte = byte - 1 + vim.str_utf_start(text, byte)
+	end
+	local cell = math.min(
+		vim.fn.strdisplaywidth(sub(text, 1, byte)),
+		math.max((self.content_width or 1) - 1, 0)
+	)
+	local view = self.view
+	-- Where the row is drawn when it is placed: a frame can move it.
 	local function place()
+		if self.row == nil or not win:win_valid() then
+			return nil
+		end
+		local row = self.row
 		local col = vim.fn.virtcol2col(win.win, row + 1, (self.content_x or 0) + cell + 1)
 		if col > 0 then
 			pcall(api.nvim_win_set_cursor, win.win, { row + 1, col - 1 })
@@ -1529,10 +1552,34 @@ function Input:keep_cursor_in_row(opts)
 	-- The row put back is the one from before the edit, which the next frame
 	-- draws with the text as it is now: a cursor past its end is pulled back,
 	-- so it goes on its character again once that frame is drawn, if nothing
-	-- moved it meanwhile.
-	local placed = place()
-	self.view:after_commit(function()
-		if win:win_valid() and vim.deep_equal(api.nvim_win_get_cursor(win.win), placed) then
+	-- else moved it meanwhile. Until then the view does not snap it away.
+	local placed
+	view.placing = self
+	if leaving then
+		api.nvim_create_autocmd("InsertLeave", {
+			once = true,
+			callback = function()
+				if not self.disposed and view.focused_input ~= self then
+					placed = place()
+				end
+			end,
+		})
+	else
+		placed = place()
+	end
+	view:after_commit(function()
+		if view.placing ~= self then
+			return
+		end
+		view.placing = nil
+		if not (placed and win:win_valid()) then
+			return
+		end
+		-- Rows drawn or taken away above carry the cursor along with the input's
+		-- row: still on it, at the column it was put on, nothing else moved it.
+		local cursor = api.nvim_win_get_cursor(win.win)
+		local on_row = cursor[1] == placed[1] or (self.row ~= nil and cursor[1] - 1 == self.row)
+		if on_row and cursor[2] == placed[2] then
 			place()
 		end
 	end)

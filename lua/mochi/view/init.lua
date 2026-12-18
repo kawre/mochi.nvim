@@ -33,6 +33,7 @@ local api = vim.api
 ---@field package input_ns integer
 ---@field package inputs mochi.view.input.instance[]
 ---@field package focused_input? mochi.view.input.instance
+---@field package placing? mochi.view.input.instance an input that let go and puts the cursor back on its text after the next frame
 ---@field package shadow_lines? string[]
 ---@field package commit_job fun()
 ---@overload fun(win: mochi.window, opts?: mochi.view.opts): mochi.view
@@ -696,7 +697,7 @@ end
 --- frame. A cursor scrolled past every button, or held, stays.
 ---@package
 function M:keep_on_node()
-	if self.snap ~= true or self.held or self.focused_input then
+	if self.snap ~= true or self.held or self.focused_input or self.placing then
 		return
 	end
 	if not self.win:valid() or api.nvim_get_current_win() ~= self.win.win then
