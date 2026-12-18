@@ -863,6 +863,62 @@ T["moving"]["after a word motion, j aims for the screen column"] = function()
 	eq(cursor(), { 2, 5 })
 end
 
+T["moving"]["letting go with snap stays on the input, not on a button beside it"] = function()
+	run([[
+		view:destroy()
+		view = Mochi.view(win, { snap = true })
+		view:render(m.flex({
+			m.input({ value = m.signal("one two"), width = 10, esc = "blur", ref = function(h) first = h end }),
+			m.block({ "Go", on_press = function() end }),
+		}))
+		reactive.flush()
+		first.focus({ insert = false })
+		reactive.flush()
+	]])
+	type_keys("0w<Esc>")
+	eq(focused(), false)
+	eq(cursor(), { 1, 0 })
+
+	run([[first.focus(); reactive.flush()]])
+	type_keys("<End>hello<Esc>")
+	eq(focused(), false)
+	eq(cursor(), { 1, 0 })
+end
+
+T["moving"]["letting go into another window leaves the view snapping"] = function()
+	run([[
+		view:destroy()
+		view = Mochi.view(win, { snap = true })
+		view:render(m.block({
+			m.block({ "top", on_press = function() end }),
+			m.input({
+				value = m.signal("one"),
+				width = 10,
+				esc = "blur",
+				on_blur = function()
+					other = vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), true, {
+						relative = "editor", row = 1, col = 30, width = 10, height = 2,
+					})
+				end,
+				ref = function(h) first = h end,
+			}),
+			m.block({ snap = false, "label" }),
+			m.block({ "bottom", on_press = function() end }),
+		}))
+		reactive.flush()
+		first.focus()
+		reactive.flush()
+	]])
+	type_keys("<Esc>")
+	eq(focused(), false)
+	run([[vim.api.nvim_win_close(other, true)]])
+	eq(child.lua_get("view.placing == nil"), true)
+	-- j over the label reaches the button below it.
+	run([[vim.api.nvim_win_set_cursor(0, { 2, 0 })]])
+	type_keys("j")
+	eq(cursor()[1], 4)
+end
+
 T["moving"]["motions across words keep the window where it is"] = function()
 	run([[
 		local rows = {}

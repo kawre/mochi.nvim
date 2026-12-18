@@ -1534,11 +1534,13 @@ function Input:keep_cursor_in_row(opts)
 	if leaving and byte > 0 then
 		byte = byte - 1 + vim.str_utf_start(text, byte)
 	end
-	local cell = math.min(
-		vim.fn.strdisplaywidth(sub(text, 1, byte)),
-		math.max((self.content_width or 1) - 1, 0)
-	)
 	local view = self.view
+	-- With snap, the cursor goes to the start of the input, as on any node.
+	local cell = view.snap == true and 0
+		or math.min(
+			vim.fn.strdisplaywidth(sub(text, 1, byte)),
+			math.max((self.content_width or 1) - 1, 0)
+		)
 	-- Where the row is drawn when it is placed: a frame can move it.
 	local function place()
 		if self.row == nil or not win:win_valid() then
@@ -1559,14 +1561,20 @@ function Input:keep_cursor_in_row(opts)
 	local placing = { place = place }
 	view.placing = placing
 	if leaving then
+		-- In whichever buffer Insert mode ends: a callback can go to another
+		-- window first, and then there is nothing to put back.
 		placing.autocmd = api.nvim_create_autocmd("InsertLeave", {
-			buffer = win.buf,
 			once = true,
-			callback = function()
+			callback = function(ev)
 				placing.autocmd = nil
-				if view.placing == placing and not self.disposed and not view.focused_input then
+				if view.placing ~= placing then
+					return
+				end
+				if ev.buf == win.buf and not self.disposed and not view.focused_input then
 					placing.placed = place()
 					view:request_commit()
+				else
+					view:stop_placing()
 				end
 			end,
 		})

@@ -715,8 +715,10 @@ function M:settle_placing(before)
 	if before and vim.deep_equal(before, placing.placed) then
 		placing.place()
 	end
-	-- What the cursor did meanwhile was not snapped: it is, from where it is.
+	-- What the cursor did meanwhile was not snapped: it is now, from where it
+	-- is, which an input put it on.
 	if self.snap and self.win:win_valid() and api.nvim_get_current_win() == self.win.win then
+		self.cursor = nil
 		self:snap_cursor()
 	end
 end
@@ -879,6 +881,7 @@ function M:destroy()
 		unsubscribe()
 	end
 	self.subscriptions = {}
+	self:stop_placing()
 	self.stop_resize()
 	for id in pairs(self.images) do
 		self:set_image(id, nil)
