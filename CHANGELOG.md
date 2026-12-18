@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.1](https://github.com/kawre/mochi.nvim/compare/v0.14.0...v0.14.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **input:** keys of the view's components are Vim's while an input has the focus ([#134](https://github.com/kawre/mochi.nvim/issues/134)) ([58fbee3](https://github.com/kawre/mochi.nvim/commit/58fbee3dc958c4aa476aed22987ea8285cb70513))
+* **input:** u, &lt;C-r&gt; and word motions in an input edited in place ([#135](https://github.com/kawre/mochi.nvim/issues/135)) ([9c9e796](https://github.com/kawre/mochi.nvim/commit/9c9e796ca990cc5c753afa7924de6134711bd8a8))
+
 ## [0.14.0](https://github.com/kawre/mochi.nvim/compare/v0.13.1...v0.14.0) (2026-12-11)
 
 
