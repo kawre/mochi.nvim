@@ -10,7 +10,7 @@ signatures and types, from the LuaCATS annotations in `lua/`.
 - [reactive.md](reactive.md): Signals, memos, effects, owners and scopes: what makes a view update.
   Classes: `mochi.reactive`, `mochi.signal`
 - [view.md](view.md): `Mochi.view`: drawing elements in a window, the cursor in it, and the props of `m.code`, `m.loader` and `m.progress`.
-  Classes: `mochi.view`, `mochi.view.code`, `mochi.view.loader`, `mochi.view.loader_name`, `mochi.view.loader_pick`, `mochi.view.opts`, `mochi.view.progress`
+  Classes: `mochi.view`, `mochi.view.code`, `mochi.view.loader`, `mochi.view.loader_name`, `mochi.view.loader_pick`, `mochi.view.opts`, `mochi.view.Placing`, `mochi.view.progress`
 - [window.md](window.md): `Mochi.window`: floats and splits, their options, backdrop and dimming, keys and events.
   Classes: `mochi.window`, `mochi.window.Action`, `mochi.window.Action.fn`, `mochi.window.Action.spec`, `mochi.window.Backdrop`, `mochi.window.config`, `mochi.window.Event`, `mochi.window.Keys`
 - [animate.md](animate.md): `Mochi.animate`: animated values, frames, the clock and easings; the `transition` props and their presets in `m.motion`.

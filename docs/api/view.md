@@ -11,6 +11,7 @@ Contents:
 - mochi.view.loader
 - mochi.view.loader_pick
 - mochi.view.opts
+- mochi.view.Placing
 - mochi.view.progress
 - Types
 
@@ -239,6 +240,16 @@ Fields:
 - `hide_cursor`: `boolean?` - hide the cursor in normal mode while in this window, for views that show where it is by themselves
 - `press_key`: `(string|string[]|false)?` - the keys that press what is under the cursor, as a click does: `<CR>` unless set. Over anything without `on_press` they do what they always do. `false` binds none.
 - `snap`: `(boolean|"text")?` - keep the cursor on interactive nodes, like a menu, or with `"text"` on those and on text, like a document. Text under an element with `snap = false` is passed over. Up and down keep to the column, and sideways crosses to the box beside it, such as the next card of a grid; a cursor on no node moves onto the nearest one in sight after every frame.
+
+## mochi.view.Placing
+
+Source: `lua/mochi/view/init.lua`
+
+Fields:
+
+- `autocmd`: `integer?` - waits for Insert mode to end
+- `place`: `fun(): integer[]?` - puts the cursor on the input's row as it is drawn
+- `placed`: `integer[]?` - where it was put, once it was
 
 ## mochi.view.progress
 

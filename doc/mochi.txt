@@ -107,6 +107,7 @@ CONTENTS                                                      *mochi-contents*
     mochi.view.motion.prop..........................|mochi.view.motion.prop|
     mochi.view.mount......................................|mochi.view.mount|
     mochi.view.opts........................................|mochi.view.opts|
+    mochi.view.Placing..................................|mochi.view.Placing|
     mochi.view.presence................................|mochi.view.presence|
     mochi.view.progress................................|mochi.view.progress|
     mochi.view.protocol................................|mochi.view.protocol|
@@ -3392,6 +3393,13 @@ mochi.view.input.instance:is_disabled()
     mochi.view.input.instance:is_disabled()
       -> boolean
 
+mochi.view.input.instance:keep_cursor_in_row()
+                              *mochi.view.input.instance:keep_cursor_in_row()*
+    mochi.view.input.instance:keep_cursor_in_row(opts: table)
+    Once the row is drawn again around the text, the cursor goes on the same
+    character of it: while focused the text began the line, and drawn it
+    begins where the box does, after what is beside it.
+
 mochi.view.input.instance:limit_edit()
                                       *mochi.view.input.instance:limit_edit()*
     mochi.view.input.instance:limit_edit(text: any)
@@ -3423,6 +3431,13 @@ mochi.view.input.instance:move_editor_vertical()
                             *mochi.view.input.instance:move_editor_vertical()*
     mochi.view.input.instance:move_editor_vertical(delta: any)
     Moves through display rows, then continues into the surrounding view.
+
+mochi.view.input.instance:move_in_row()
+                                     *mochi.view.input.instance:move_in_row()*
+    mochi.view.input.instance:move_in_row(lhs: string)
+    A motion across words that keeps to the input's row: Vim's `w` on the last
+    word, or `b` on the first, goes on to the next or the previous line, which
+    would leave the input.
 
 mochi.view.input.instance:needs_editor()
                                     *mochi.view.input.instance:needs_editor()*
@@ -3468,6 +3483,14 @@ mochi.view.input.instance:read_value_untracked()
       -> string
     Reads the current value without subscribing to reactive signals.
 
+mochi.view.input.instance:record_undo()
+                                     *mochi.view.input.instance:record_undo()*
+    mochi.view.input.instance:record_undo()
+    Keeps the text as a state of the input's own undo: the view's buffer has
+    no undo, so that `u` never undoes what the view draws. A state is kept
+    once each change is done: a Normal-mode command, or all that is typed
+    between entering Insert mode and leaving it.
+
 mochi.view.input.instance:refresh_rect()
                                     *mochi.view.input.instance:refresh_rect()*
     mochi.view.input.instance:refresh_rect()
@@ -3495,6 +3518,11 @@ mochi.view.input.instance:schedule_overflow_editor()
 mochi.view.input.instance:set_editor_cursor()
                                *mochi.view.input.instance:set_editor_cursor()*
     mochi.view.input.instance:set_editor_cursor(pos: any)
+
+mochi.view.input.instance:step_undo()  *mochi.view.input.instance:step_undo()*
+    mochi.view.input.instance:step_undo(delta: integer)
+    `u` and `<C-r>`: back or forward `delta` states of the input's own undo,
+    with the cursor where the text changed, as Vim puts it.
 
 mochi.view.input.instance:submit()        *mochi.view.input.instance:submit()*
     mochi.view.input.instance:submit()
@@ -3785,6 +3813,23 @@ mochi.view.opts.press_key                          *mochi.view.opts.press_key*
 mochi.view.opts.snap                                    *mochi.view.opts.snap*
     (boolean|"text")?
     keep the cursor on interactive nodes, like a menu, or with `"text"` on those and on text, like a document. Text under an element with `snap = false` is passed over. Up and down keep to the column, and sideways crosses to the box beside it, such as the next card of a grid; a cursor on no node moves onto the nearest one in sight after every frame.
+
+==============================================================================
+mochi.view.Placing                                        *mochi.view.Placing*
+
+    lua/mochi/view/init.lua
+
+mochi.view.Placing.autocmd                        *mochi.view.Placing.autocmd*
+    integer?
+    waits for Insert mode to end
+
+mochi.view.Placing.place                            *mochi.view.Placing.place*
+    fun(): integer[]?
+    puts the cursor on the input's row as it is drawn
+
+mochi.view.Placing.placed                          *mochi.view.Placing.placed*
+    integer[]?
+    where it was put, once it was
 
 ==============================================================================
 mochi.view.presence                                      *mochi.view.presence*

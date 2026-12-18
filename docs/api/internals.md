@@ -31,7 +31,7 @@ Contents:
 - mochi.view.hl: canvas, canvas_background, edge, id, name, sync_edge
 - mochi.view.image
 - mochi.view.input: mount
-- mochi.view.input.instance: active_hl, apply_external_value, attach_focus_handlers, blur, col_to_cluster, cycle_focus, editor_config, editor_cursor, editor_position_at, editor_value, enforce_line_invariant, focus, focus_editor, is_disabled, limit_edit, mask_char, max_length, measure_editor, move_editor_cursor, move_editor_vertical, needs_editor, normalize, on_cursor_moved, on_cursor_moved_insert, place_cursor_at_col, place_editor, read_value, read_value_untracked, refresh_rect, render_decorations, render_editor, replace_editor_value, schedule_overflow_editor, set_editor_cursor, submit, sync_editor, sync_from_buffer, track_buffer_changes, update_editor, write_value
+- mochi.view.input.instance: active_hl, apply_external_value, attach_focus_handlers, blur, col_to_cluster, cycle_focus, editor_config, editor_cursor, editor_position_at, editor_value, enforce_line_invariant, focus, focus_editor, is_disabled, keep_cursor_in_row, limit_edit, mask_char, max_length, measure_editor, move_editor_cursor, move_editor_vertical, move_in_row, needs_editor, normalize, on_cursor_moved, on_cursor_moved_insert, place_cursor_at_col, place_editor, read_value, read_value_untracked, record_undo, refresh_rect, render_decorations, render_editor, replace_editor_value, schedule_overflow_editor, set_editor_cursor, step_undo, submit, sync_editor, sync_from_buffer, track_buffer_changes, update_editor, write_value
 - mochi.view.loader_def
 - mochi.view.motion: arrive, begin, bind, enter, go, jump, leave, move, own, settle, state, stay
 - mochi.view.motion.prop
@@ -1107,6 +1107,16 @@ mochi.view.input.instance:is_disabled()
   -> boolean
 ```
 
+### mochi.view.input.instance:keep_cursor_in_row()
+
+```lua
+mochi.view.input.instance:keep_cursor_in_row(opts: table)
+```
+
+Once the row is drawn again around the text, the cursor goes on the same
+character of it: while focused the text began the line, and drawn it
+begins where the box does, after what is beside it.
+
 ### mochi.view.input.instance:limit_edit()
 
 ```lua
@@ -1154,6 +1164,16 @@ mochi.view.input.instance:move_editor_vertical(delta: any)
 ```
 
 Moves through display rows, then continues into the surrounding view.
+
+### mochi.view.input.instance:move_in_row()
+
+```lua
+mochi.view.input.instance:move_in_row(lhs: string)
+```
+
+A motion across words that keeps to the input's row: Vim's `w` on the last
+word, or `b` on the first, goes on to the next or the previous line, which
+would leave the input.
 
 ### mochi.view.input.instance:needs_editor()
 
@@ -1222,6 +1242,17 @@ mochi.view.input.instance:read_value_untracked()
 
 Reads the current value without subscribing to reactive signals.
 
+### mochi.view.input.instance:record_undo()
+
+```lua
+mochi.view.input.instance:record_undo()
+```
+
+Keeps the text as a state of the input's own undo: the view's buffer has
+no undo, so that `u` never undoes what the view draws. A state is kept
+once each change is done: a Normal-mode command, or all that is typed
+between entering Insert mode and leaving it.
+
 ### mochi.view.input.instance:refresh_rect()
 
 ```lua
@@ -1263,6 +1294,15 @@ mochi.view.input.instance:schedule_overflow_editor()
 ```lua
 mochi.view.input.instance:set_editor_cursor(pos: any)
 ```
+
+### mochi.view.input.instance:step_undo()
+
+```lua
+mochi.view.input.instance:step_undo(delta: integer)
+```
+
+`u` and `<C-r>`: back or forward `delta` states of the input's own undo,
+with the cursor where the text changed, as Vim puts it.
 
 ### mochi.view.input.instance:submit()
 
