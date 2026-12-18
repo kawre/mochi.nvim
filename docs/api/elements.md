@@ -214,6 +214,10 @@ function mochi.use_key(lhs: string, fn: function, opts?: vim.keymap.set.Opts|{ m
 Binds a key for as long as the calling component stays mounted. Give it a
 `desc`: the window's `?` lists it.
 
+While an input of the view has the focus the key is Vim's: an input is
+edited with Vim's own keys, so a `d` of the view does not take the `d` of
+`dw`. Keys the input takes itself, such as `<CR>` and `<Esc>`, are its own.
+
 ### mochi.use_view()
 
 ```lua
