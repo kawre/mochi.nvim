@@ -30,32 +30,35 @@ end
 ---@param win mochi.window
 ---@param stack { spec: mochi.window.Keys, [integer]: { opts?: table, desc?: string } }
 local function describe(win, stack)
-	local top = stack[#stack]
+	-- A focused input that took the key is on the stack too, but it is not a
+	-- binding of the view: it keeps the key, and sets it again, with the desc
+	-- given here, once it lets go.
+	local bindings, taken = {}, false
+	for _, entry in ipairs(stack) do
+		if entry.input then
+			taken = true
+		else
+			bindings[#bindings + 1] = entry
+		end
+	end
+	local top = bindings[#bindings]
+	if not top then
+		return
+	end
 	local desc = top.opts and top.opts.desc or top.desc
 	-- The view's press is the window's own key until a component takes it.
 	if stack.spec._window ~= nil then
-		stack.spec._window = #stack == 1
+		stack.spec._window = #bindings == 1
 	end
 	if stack.spec.desc ~= desc then
 		stack.spec.desc = desc
+		if taken then
+			return
+		end
 		if win:buf_valid() then
 			win:_keymap_set(stack.spec)
 		end
 	end
-end
-
---- Gives a key back to Vim, as if no mapping had it: with the count and the
---- register typed before it, and ahead of what is typed after it, so `d` of
---- `dw` waits for its motion.
----@param mode string
----@param lhs string
-local function native(mode, lhs)
-	local keys = vim.keycode(lhs)
-	if mode == "n" then
-		local count = vim.v.count > 0 and tostring(vim.v.count) or ""
-		keys = "\"" .. vim.v.register .. count .. keys
-	end
-	vim.api.nvim_feedkeys(keys, "in", false)
 end
 
 --- Binds a key for as long as the calling component stays mounted. Give it a
@@ -86,15 +89,7 @@ function M.use_key(lhs, fn, opts)
 		if not stack then
 			stack = {}
 			view.key_stacks[id] = stack
-			win:map(m, lhs, function()
-				-- An input in a window of its own never gets the view's keys;
-				-- one edited in place, in the view's buffer, gives them to Vim.
-				if view.focused_input then
-					return native(m, lhs)
-				end
-				stack[#stack].fn()
-			end, vim.deepcopy(opts))
-			stack.spec = win.keys[#win.keys]
+			view:map_key_stack(m, lhs, stack, opts)
 		end
 
 		local entry = { fn = fn, opts = opts }
