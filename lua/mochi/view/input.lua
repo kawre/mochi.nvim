@@ -1493,18 +1493,20 @@ function Input:move_in_row(lhs)
 	local saved = vim.fn.winsaveview()
 	vim.cmd(("normal! %d%s"):format(vim.v.count1, vim.keycode(lhs)))
 	local cursor = api.nvim_win_get_cursor(win.win)
-	local col = cursor[2]
-	if cursor[1] - 1 ~= row then
-		local line = api.nvim_buf_get_lines(win.buf, row, row + 1, false)[1] or ""
-		col = 0
-		if cursor[1] - 1 > row and #line > 0 then
-			col = #line - 1 + vim.str_utf_start(line, #line)
-		end
+	if cursor[1] - 1 == row then
+		-- Vim kept to the row, and the window with it.
+		return
+	end
+	local line = api.nvim_buf_get_lines(win.buf, row, row + 1, false)[1] or ""
+	local col = 0
+	if cursor[1] - 1 > row and #line > 0 then
+		col = #line - 1 + vim.str_utf_start(line, #line)
 	end
 	vim.fn.winrestview({
 		lnum = row + 1,
 		col = col,
-		curswant = col,
+		-- The screen column, which `j` and `k` aim for.
+		curswant = vim.fn.strdisplaywidth(sub(line, 1, col)),
 		topline = saved.topline,
 		topfill = saved.topfill,
 		leftcol = saved.leftcol,
@@ -1553,36 +1555,25 @@ function Input:keep_cursor_in_row(opts)
 	-- draws with the text as it is now: a cursor past its end is pulled back,
 	-- so it goes on its character again once that frame is drawn, if nothing
 	-- else moved it meanwhile. Until then the view does not snap it away.
-	local placed
-	view.placing = self
+	view:stop_placing()
+	local placing = { place = place }
+	view.placing = placing
 	if leaving then
-		api.nvim_create_autocmd("InsertLeave", {
+		placing.autocmd = api.nvim_create_autocmd("InsertLeave", {
+			buffer = win.buf,
 			once = true,
 			callback = function()
-				if not self.disposed and view.focused_input ~= self then
-					placed = place()
+				placing.autocmd = nil
+				if view.placing == placing and not self.disposed and not view.focused_input then
+					placing.placed = place()
+					view:request_commit()
 				end
 			end,
 		})
 	else
-		placed = place()
+		placing.placed = place()
 	end
-	view:after_commit(function()
-		if view.placing ~= self then
-			return
-		end
-		view.placing = nil
-		if not (placed and win:win_valid()) then
-			return
-		end
-		-- Rows drawn or taken away above carry the cursor along with the input's
-		-- row: still on it, at the column it was put on, nothing else moved it.
-		local cursor = api.nvim_win_get_cursor(win.win)
-		local on_row = cursor[1] == placed[1] or (self.row ~= nil and cursor[1] - 1 == self.row)
-		if on_row and cursor[2] == placed[2] then
-			place()
-		end
-	end)
+	view:request_commit()
 end
 
 --- Called by `Mochi.view` on `CursorMoved` while this input is focused.
@@ -1953,6 +1944,7 @@ function Input:focus_editor(opts, transfer)
 	wo.fillchars = "eob: "
 	wo.conceallevel, wo.concealcursor = 2, "nvic"
 	self.last_synced = text
+	self.view:stop_placing()
 	self.view.focused_input = self
 	self.focused(true)
 	api.nvim_set_current_win(editor)
@@ -2131,6 +2123,7 @@ function Input:focus(opts)
 	api.nvim_set_option_value("wrap", true, { scope = "local", win = win.win })
 
 	self.last_synced = current
+	self.view:stop_placing()
 	self.view.focused_input = self
 	self.focused(true)
 	self:track_buffer_changes(buf)

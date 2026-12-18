@@ -765,10 +765,14 @@ T["moving"]["letting go from Insert mode leaves the cursor in the input"]["with 
 end
 
 T["moving"]["letting go follows the input to the row it is drawn on"] = new_set({
-	parametrize = { { "false" }, { "\"text\"" } },
+	parametrize = { { "true" }, { "false" }, { "\"text\"" } },
 })
 
 T["moving"]["letting go follows the input to the row it is drawn on"]["with snap"] = function(snap)
+	-- With snap, the cursor goes to the start of the input, as on any node.
+	local function at(col)
+		return { 2, snap == "true" and 6 or col }
+	end
 	run(([[
 		view:destroy()
 		view = Mochi.view(win, { snap = %s })
@@ -786,6 +790,8 @@ T["moving"]["letting go follows the input to the row it is drawn on"]["with snap
 					ref = function(h) first = h end,
 				}),
 			}),
+			-- Shorter than where the cursor goes: it is on this row for a frame.
+			m.block("footer"),
 		}))
 		reactive.flush()
 		first.focus({ insert = false })
@@ -795,7 +801,7 @@ T["moving"]["letting go follows the input to the row it is drawn on"]["with snap
 	type_keys("0w<Esc>")
 	eq(focused(), false)
 	eq(lines()[2], "Name: one 12 three")
-	eq(cursor(), { 2, 10 })
+	eq(cursor(), at(10))
 
 	-- Past the end of the row from before the edit, which the frame draws longer.
 	run([[first.focus({ insert = false }); reactive.flush()]])
@@ -803,7 +809,58 @@ T["moving"]["letting go follows the input to the row it is drawn on"]["with snap
 	type_keys("A++++<Esc><Esc>")
 	eq(focused(), false)
 	eq(lines()[2], "Name: one 12 three++++")
-	eq(cursor(), { 2, 21 })
+	eq(cursor(), at(21))
+
+	-- From Insert mode.
+	run([[first.focus(); reactive.flush()]])
+	type_keys("<End><Esc><Esc>")
+	eq(focused(), false)
+	eq(cursor(), at(21))
+end
+
+T["moving"]["letting go into another input leaves the cursor with it"] = function()
+	run([[
+		view:destroy()
+		view = Mochi.view(win, { snap = false })
+		view:render(m.block({
+			m.input({
+				value = m.signal("one two"),
+				width = 20,
+				esc = "blur",
+				on_blur = function() second.focus({ insert = false }) end,
+				ref = function(h) first = h end,
+			}),
+			m.input({ value = m.signal("three four"), width = 20, ref = function(h) second = h end }),
+		}))
+		reactive.flush()
+		first.focus()
+		reactive.flush()
+	]])
+	type_keys("<End><Esc>")
+	eq(child.lua_get("second.is_focused()"), true)
+	eq(cursor()[1], 2)
+	type_keys("0w")
+	eq(child.lua_get("second.is_focused()"), true)
+	eq(cursor(), { 2, 6 })
+end
+
+T["moving"]["after a word motion, j aims for the screen column"] = function()
+	run([[
+		view:destroy()
+		view = Mochi.view(win, { snap = false })
+		view:render(m.block({
+			m.input({ value = m.signal("你好 世界"), width = 20, ref = function(h) first = h end }),
+			m.block("abcdefghijkl"),
+		}))
+		reactive.flush()
+		first.focus({ insert = false })
+		reactive.flush()
+	]])
+	type_keys("0w")
+	eq(cursor(), { 1, 7 })
+	type_keys("j")
+	eq(focused(), false)
+	eq(cursor(), { 2, 5 })
 end
 
 T["moving"]["motions across words keep the window where it is"] = function()
