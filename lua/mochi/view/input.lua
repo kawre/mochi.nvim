@@ -368,7 +368,7 @@ local function save_and_map(saved, buf, mode, lhs, rhs, opts)
 		return vim.fn.maparg(lhs, mode, false, true)
 	end)
 	local prev = (type(existing) == "table" and existing.buffer == 1) and existing or nil
-	local entry = { mode = mode, lhs = lhs, prev = prev }
+	local entry = { mode = mode, lhs = lhs, prev = prev, input = true }
 	saved[#saved + 1] = entry
 	if saved.view then
 		local id = mode .. " " .. lhs
@@ -412,9 +412,14 @@ local function restore_maps(saved)
 					remove = false
 				end
 			elseif not entry.had_stack then
-				view.win:map(entry.mode, entry.lhs, function()
-					stack[#stack].fn()
-				end, stack[1].opts)
+				-- Components bound the key while the input had it: it is theirs now.
+				view:map_key_stack(entry.mode, entry.lhs, stack, stack[#stack].opts)
+				stack.spec.desc = stack[#stack].opts and stack[#stack].opts.desc
+				entry.prev = nil
+				remove = false
+			elseif stack.spec and view.win:buf_valid() then
+				-- The key goes back to the view, with the desc of its binding now.
+				view.win:_keymap_set(stack.spec)
 				entry.prev = nil
 				remove = false
 			end

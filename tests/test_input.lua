@@ -1692,4 +1692,217 @@ T["concurrent"]["works alongside a real m.loader spinning on the same row and vi
 	eq(lines(), { "replaced" })
 end
 
+T["view keys"] = new_set()
+
+T["view keys"]["are Vim's while the input has the focus"] = function()
+	run([[
+			val = m.signal("one two three four")
+			pressed = {}
+			local App = m.component(function()
+				for _, lhs in ipairs({ "d", "a", "r", "2" }) do
+					m.use_key(lhs, function() pressed[#pressed + 1] = lhs end)
+				end
+				return m.block({
+					m.block("header"),
+					m.input({ value = val, width = 30, ref = function(h) handle = h end }),
+				})
+			end)
+			view:render(App())
+			reactive.flush()
+			handle.focus({ insert = false })
+			reactive.flush()
+		]])
+	-- An operator with its motion, a count, a register, and keys that enter
+	-- Insert mode or replace a character.
+	type_keys("0dw")
+	eq(child.lua_get("val()"), "two three four")
+	type_keys("2dw")
+	eq(child.lua_get("val()"), "four")
+	type_keys("\"ayiwA <C-r>a<Esc>")
+	eq(child.lua_get("val()"), "four four")
+	type_keys("0rF")
+	eq(child.lua_get("val()"), "Four four")
+	eq(child.lua_get("pressed"), {})
+
+	-- Once it lets go, they are the components' again.
+	type_keys("<Esc>")
+	eq(child.lua_get("view.focused_input == nil"), true)
+	type_keys("d")
+	eq(child.lua_get("pressed"), { "d" })
+end
+
+T["view keys"]["are Vim's in Visual mode, with the count and the register"] = function()
+	run([[
+			val = m.signal("abcdef")
+			pressed = {}
+			local App = m.component(function()
+				m.use_key("d", function() pressed[#pressed + 1] = "d" end, { mode = { "n", "x" } })
+				m.use_key("l", function() pressed[#pressed + 1] = "l" end, { mode = "x" })
+				return m.input({ value = val, width = 30, ref = function(h) handle = h end })
+			end)
+			view:render(App())
+			reactive.flush()
+			handle.focus({ insert = false })
+			reactive.flush()
+		]])
+	type_keys("0v2l\"ad")
+	eq(child.lua_get("val()"), "def")
+	eq(child.fn.getreg("a"), "abc")
+	eq(child.lua_get("pressed"), {})
+end
+
+T["view keys"]["are Vim's when bound for every mode, and as motions of an operator"] = function()
+	run([[
+			val = m.signal("one two three four five")
+			pressed = {}
+			local App = m.component(function()
+				m.use_key("d", function() pressed[#pressed + 1] = "d" end, { mode = "" })
+				m.use_key("w", function() pressed[#pressed + 1] = "w" end, { mode = "o" })
+				return m.input({ value = val, width = 40, ref = function(h) handle = h end })
+			end)
+			view:render(App())
+			reactive.flush()
+			handle.focus({ insert = false })
+			reactive.flush()
+		]])
+	type_keys("02dw")
+	eq(child.lua_get("val()"), "three four five")
+	type_keys("\"ad2w")
+	eq(child.lua_get("val()"), "five")
+	eq(child.fn.getreg("a"), "three four ")
+	eq(child.lua_get("pressed"), {})
+
+	-- Without the focus the operator-pending key is the component's again.
+	type_keys("<Esc>")
+	eq(child.lua_get("view.focused_input == nil"), true)
+	type_keys("d")
+	eq(child.lua_get("pressed"), { "d" })
+	type_keys("yw<Esc>")
+	eq(child.lua_get("pressed"), { "d", "w" })
+end
+
+T["view keys"]["put the value of the expression register"] = function()
+	run([[
+			val = m.signal("x")
+			pressed = {}
+			local App = m.component(function()
+				m.use_key("p", function() pressed[#pressed + 1] = "p" end)
+				return m.input({ value = val, width = 30, ref = function(h) handle = h end })
+			end)
+			view:render(App())
+			reactive.flush()
+			handle.focus({ insert = false })
+			reactive.flush()
+		]])
+	type_keys("0\"=1+1<CR>p")
+	eq(child.lua_get("val()"), "x2")
+	eq(child.lua_get("pressed"), {})
+end
+
+T["view keys"]["a press key of the view is Vim's while the input has the focus"] = function()
+	run([[
+			view:render(m.block("gone"))
+			view = Mochi.view(win, { press_key = { "<CR>", "l", "h" } })
+			val = m.signal("abc")
+			pressed = {}
+			local App = m.component(function()
+				m.use_key("l", function() pressed[#pressed + 1] = "l" end)
+				return m.input({ value = val, width = 30, ref = function(h) handle = h end })
+			end)
+			view:render(App())
+			reactive.flush()
+			handle.focus({ insert = false })
+			reactive.flush()
+		]])
+	-- `l` is bound by a component on top of the press, and `h` is the press alone.
+	type_keys("0lx")
+	eq(child.lua_get("val()"), "ac")
+	type_keys("$hx")
+	eq(child.lua_get("val()"), "c")
+	eq(child.lua_get("pressed"), {})
+	eq(child.lua_get("view.focused_input ~= nil"), true)
+end
+
+T["view keys"]["a key bound while the input has the focus leaves the input's own key alone"] = function()
+	run([[
+			val = m.signal("abc")
+			more = m.signal(false)
+			pressed = {}
+			local Extra = m.component(function()
+				m.use_key("<CR>", function() pressed[#pressed + 1] = "extra" end, { desc = "extra" })
+				return m.block("extra")
+			end)
+			local App = m.component(function()
+				m.use_key("<CR>", function() pressed[#pressed + 1] = "app" end, { desc = "app" })
+				return m.block({
+					m.input({
+						value = val,
+						width = 30,
+						on_submit = function(v) pressed[#pressed + 1] = "submit " .. v end,
+						ref = function(h) handle = h end,
+					}),
+					m.show(more, function() return Extra() end),
+				})
+			end)
+			view:render(App())
+			reactive.flush()
+			handle.focus({ insert = false })
+			reactive.flush()
+			more(true)
+			reactive.flush()
+		]])
+	-- `<CR>` still submits the input.
+	type_keys("<CR>")
+	eq(child.lua_get("pressed"), { "submit abc" })
+	-- Once it lets go, the key is the latest component's, with its desc.
+	type_keys("<Esc>")
+	eq(child.lua_get("view.focused_input == nil"), true)
+	type_keys("<CR>")
+	eq(child.lua_get("pressed"), { "submit abc", "extra" })
+	eq(child.lua_get([[vim.fn.maparg("<CR>", "n", false, true).desc]]), "extra")
+end
+
+T["view keys"]["a key bound while an input has the focus is Vim's in the next input"] = function()
+	run([[
+			a = m.signal("first")
+			b = m.signal("second")
+			more = m.signal(false)
+			pressed = {}
+			local Extra = m.component(function()
+				m.use_key("<Esc>", function() pressed[#pressed + 1] = "esc" end, { mode = "i" })
+				return m.block("extra")
+			end)
+			local App = m.component(function()
+				return m.block({
+					m.input({ value = a, width = 20, esc = "blur", ref = function(h) first = h end }),
+					m.input({ value = b, width = 20, ref = function(h) second = h end }),
+					m.show(more, function() return Extra() end),
+				})
+			end)
+			view:render(App())
+			reactive.flush()
+			first.focus({ insert = true })
+			reactive.flush()
+			more(true)
+			reactive.flush()
+		]])
+	type_keys("<Esc>")
+	eq(child.lua_get("view.focused_input == nil"), true)
+	run([[second.focus({ insert = true }); reactive.flush()]])
+	-- The `<Esc>` of the component does not take Insert mode's own.
+	type_keys("<Esc>")
+	eq(child.fn.mode(), "n")
+	eq(child.lua_get("pressed"), {})
+	eq(child.lua_get("view.focused_input ~= nil"), true)
+
+	-- Once the component goes, so does its key.
+	run([[second.blur(); more(false); reactive.flush()]])
+	eq(
+		child.lua_get(
+			[[#vim.tbl_filter(function(k) return k[1] == "<Esc>" and k.mode == "i" end, win.keys)]]
+		),
+		0
+	)
+end
+
 return T

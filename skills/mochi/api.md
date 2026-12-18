@@ -50,7 +50,9 @@ Props (all of them are in `reference/elements.md` under `mochi.node.props`):
 
 `m.input` is a box like any other, with the props of `m.block`, that turns
 into an editor when it is pressed (`<CR>` or a click). The user types with
-Vim's own keys: Insert mode, motions, registers, counts.
+Vim's own keys: Insert mode, motions, registers, counts. While it has
+the focus, keys of the view's components (`m.use_key`) are Vim's: a `d` of
+the view does not take the `d` of `dw`.
 
 ```lua
 local name = m.signal("")

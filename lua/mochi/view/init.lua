@@ -1392,6 +1392,55 @@ end, api.nvim_create_namespace("mochi_clicks"))
 
 --- Binds the keys that press, under whatever `m.use_key` binds to them later:
 --- a component can take one over while it is mounted.
+--- What the keys of the views run, by the number in their mapping: a mapping
+--- can only name a function in a string. Weak, so a key taken away lets go
+--- of what it ran.
+local key_runs = setmetatable({}, { __mode = "v" }) ---@type table<integer, fun()>
+local last_key_run = 0
+
+--- Runs what a key of a view runs now.
+---@param n integer
+---@package
+function M.run_key(n)
+	local run = key_runs[n]
+	if run then
+		run()
+	end
+end
+
+--- Binds a key of the view to the top of its stack: the latest component that
+--- binds it, or the view's own press. While an input of the view has the
+--- focus the key is Vim's instead, as if nothing mapped it. The mapping gives
+--- back the key itself, so the count and the register typed before it stay
+--- Vim's, in every mode, and an operator goes on to wait for its motion.
+---@param mode string
+---@param lhs string
+---@param stack { spec?: mochi.window.Keys, run?: fun(), [integer]: { fn: fun() } }
+---@param opts? table
+---@package
+function M:map_key_stack(mode, lhs, stack, opts)
+	opts = vim.deepcopy(opts or {})
+	opts.expr = true
+	opts.replace_keycodes = true
+	stack.run = function()
+		for i = #stack, 1, -1 do
+			if stack[i].fn then
+				return stack[i].fn()
+			end
+		end
+	end
+	last_key_run = last_key_run + 1
+	key_runs[last_key_run] = stack.run
+	local call = ("<Cmd>lua require('mochi.view').run_key(%d)<CR>"):format(last_key_run)
+	self.win:map(mode, lhs, function()
+		if self.focused_input then
+			return lhs
+		end
+		return call
+	end, opts)
+	stack.spec = self.win.keys[#self.win.keys]
+end
+
 ---@param keys? string|string[]|false
 ---@package
 function M:bind_press(keys)
@@ -1414,10 +1463,7 @@ function M:bind_press(keys)
 			},
 		}
 		self.key_stacks["n " .. lhs] = stack
-		self.win:map("n", lhs, function()
-			stack[#stack].fn()
-		end, { desc = PRESS_DESC, _window = true })
-		stack.spec = self.win.keys[#self.win.keys]
+		self:map_key_stack("n", lhs, stack, { desc = PRESS_DESC, _window = true })
 		self.press_keys = self.press_keys or {}
 		table.insert(self.press_keys, lhs)
 	end
